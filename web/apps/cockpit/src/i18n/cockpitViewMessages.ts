@@ -651,6 +651,12 @@ const cockpitViewMessageTree = {
     },
     emptyTitle: { fr: "Aucun paramètre", en: "No parameters" },
   },
+  workspaceModels: {
+    quoting: { fr: "Cotation", en: "Quoting" },
+    volatility: { fr: "Volatilité", en: "Volatility" },
+    risk: { fr: "Risque", en: "Risk" },
+    expiry: { fr: "Échéance", en: "Expiry" },
+  },
   workspaceGroups: {
     deleted: {
       fr: "L'espace de travail de ce widget n'existe plus",

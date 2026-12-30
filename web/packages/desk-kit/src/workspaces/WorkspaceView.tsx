@@ -7,7 +7,6 @@ import {
   ArrowUpIcon,
   ChevronsDownIcon,
   ChevronsUpIcon,
-  CopyPlusIcon,
   MaximizeIcon,
   MinimizeIcon,
   MinusIcon,
@@ -111,18 +110,28 @@ export function WorkspaceView({
           <PlusIcon />
           {t("workspaces.create")}
         </Button>
-        {models.map((model) => (
-          <Button
-            key={model.name}
-            variant="ghost"
-            size="sm"
-            disabled={workspaces.workspaces.length >= mostWorkspaces}
-            onClick={() => onChange((current) => createWorkspace(current, model.name, newId(), model.widgetsOf(newId)))}
-          >
-            <CopyPlusIcon />
-            {model.name}
-          </Button>
-        ))}
+        {models.length > 0 && (
+          <label className="workspace-add">
+            {t("workspaces.startFrom")}
+            <select
+              value=""
+              disabled={workspaces.workspaces.length >= mostWorkspaces}
+              onChange={(event) => {
+                const model = models.find((offered) => offered.name === event.target.value);
+                if (model) {
+                  onChange((current) => createWorkspace(current, model.name, newId(), model.widgetsOf(newId)));
+                }
+              }}
+            >
+              <option value="">{t("workspaces.chooseModel")}</option>
+              {models.map((model) => (
+                <option key={model.name} value={model.name}>
+                  {model.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {renaming === active.id ? (
           <form
             className="workspace-rename"

@@ -191,7 +191,7 @@ describe("workspaces of a trader", () => {
     );
     expect(names()).toEqual(blocks);
 
-    fireEvent.click(screen.getByRole("button", { name: i18next.t("station.copyName") }));
+    startFrom(i18next.t("station.copyName"));
 
     expect(screen.getByRole("tab", { name: i18next.t("station.copyName") })).toHaveAttribute("aria-selected", "true");
     expect(names()).toEqual(blocks);
@@ -289,6 +289,21 @@ describe("workspaces of a trader", () => {
 
     unmount();
     expect(onHedgesShown).toHaveBeenLastCalledWith(false);
+  });
+
+  const startFrom = (model: string) =>
+    fireEvent.change(screen.getByRole("combobox", { name: i18next.t("workspaces.startFrom") }), {
+      target: { value: model },
+    });
+
+  it("starts a workspace from a ready-made one and keeps those already saved", async () => {
+    await workspaceOf(["risk"]);
+
+    startFrom(i18next.t("workspaceModels.volatility"));
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Desk", "Volatilité"]);
+    expect(await screen.findAllByText(/^smile in night of BTC 2026-12-25/)).toHaveLength(2);
+    expect(screen.getByText("the chain of BTC 2026-12-25")).toBeInTheDocument();
   });
 
   const followedBy = async (kind: WidgetKind) =>

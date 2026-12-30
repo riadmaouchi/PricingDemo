@@ -6,7 +6,7 @@
 
 .market-cards-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: 0.75rem;
   margin: 0;
   padding: 0;
@@ -52,6 +52,7 @@
 
 .market-card-change {
   grid-column: 2;
+  justify-self: end;
   grid-row: 1;
   font-family: var(--font-numeric);
   font-size: var(--type-sm);
@@ -67,6 +68,20 @@
 
 .market-card-change--flat {
   color: var(--text-muted);
+}
+
+.market-card-figure {
+  display: grid;
+  gap: 0.125rem;
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.market-card-label,
+.market-cards-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
 }
 
 .market-card-sparkline {

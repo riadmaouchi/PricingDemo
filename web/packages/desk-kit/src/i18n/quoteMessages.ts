@@ -46,14 +46,32 @@ const quoteMessageTree = {
         en: "Profit or loss by the underlying price at expiry",
       },
       atThePrice: { fr: "À l'achat au prix de {{price}}", en: "Bought at {{price}}" },
+      sides: { fr: "Gain selon votre sens", en: "Payoff by your side" },
+      ifIBuy: { fr: "Si j'achète", en: "If I buy" },
+      ifISell: { fr: "Si je vends", en: "If I sell" },
+      withoutWhatYouHold: {
+        fr: "Sans compter les options que vous détenez déjà.",
+        en: "Without counting the options you already hold.",
+      },
+      soldAtThePrice: { fr: "À la vente au prix de {{price}}", en: "Sold at {{price}}" },
+      estimated: {
+        fr: "Estimation, vers {{price}} : le prix ferme vient avec votre demande",
+        en: "Estimate, around {{price}}: the firm price comes with your request",
+      },
       beforeThePrice: { fr: "Forme du gain, avant le prix", en: "Shape of the payoff, before the price" },
       maxGain: { fr: "Gain max", en: "Max gain" },
       maxLoss: { fr: "Perte max", en: "Max loss" },
       breakevens: { fr: "Points morts", en: "Breakevens" },
       unlimited: { fr: "Illimité", en: "Unlimited" },
       sentence: {
-        pays: { fr: "Vous payez {{amount}}", en: "You pay {{amount}}" },
-        receives: { fr: "Vous recevez {{amount}}", en: "You receive {{amount}}" },
+        firm: {
+          pays: { fr: "Vous payez {{amount}}", en: "You pay {{amount}}" },
+          receives: { fr: "Vous recevez {{amount}}", en: "You receive {{amount}}" },
+        },
+        estimated: {
+          pays: { fr: "Environ {{amount}} à payer", en: "About {{amount}} to pay" },
+          receives: { fr: "Environ {{amount}} à recevoir", en: "About {{amount}} to receive" },
+        },
         mostLoss: { fr: "vous perdez au plus {{amount}}", en: "the most you can lose is {{amount}}" },
         unlimitedLoss: { fr: "la perte n'a pas de limite", en: "the loss has no limit" },
         profit: {

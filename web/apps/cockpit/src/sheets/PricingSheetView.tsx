@@ -291,7 +291,6 @@ export function PricingSheetView({
         <DynamicDataSheetGrid<ValuedRow>
           key={index}
           ref={grid}
-          className="pricing-sheet-grid"
           value={rows.map((row, place) => ({ ...row, value: values[place] }))}
           onChange={(changed) => changeRows(() => changed.map(withoutItsValue))}
           columns={columns}

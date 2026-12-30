@@ -852,7 +852,12 @@ describe("trader blotter", () => {
     expect(detail).toHaveTextContent("Demande réglée : plus aucune action possible.");
     const actionsOnTheRequest = within(detail)
       .queryAllByRole("button")
-      .filter((button) => button.closest(".client-card") === null);
+      .filter(
+        (button) =>
+          !within(detail)
+            .getByRole("region", { name: /^Client / })
+            .contains(button),
+      );
     expect(actionsOnTheRequest).toEqual([]);
   });
 });

@@ -174,7 +174,7 @@ describe("the alerts of the desk", () => {
     expect(
       lines.map((line) => [
         line.getAttribute("data-severity"),
-        plain(line.querySelector(".desk-alert-text")?.textContent),
+        plain(line.querySelector('[data-testid="desk-alert-text"]')?.textContent),
         within(line).getByRole("link").getAttribute("href"),
       ]),
     ).toEqual([

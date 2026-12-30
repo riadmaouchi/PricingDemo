@@ -51,14 +51,14 @@ test.describe("workspaces of a trader on a 1280 px screen", () => {
     }
 
     const hedges = workspace
-      .locator(".workspace-widget")
+      .getByTestId("workspace-widget")
       .filter({ has: page.getByRole("region", { name: "Couvertures" }) });
     const before = await boxOf(hedges);
     await dragBy(page, hedges.locator(".workspace-widget-handle"), -200, 0);
     await expect.poll(async () => (await boxOf(hedges)).x).toBeLessThan(before.x - 50);
 
     const chain = workspace
-      .locator(".workspace-widget")
+      .getByTestId("workspace-widget")
       .filter({ has: page.getByRole("region", { name: "Chaîne d'options" }) });
     const atFirst = await boxOf(chain);
     await dragBy(page, chain.locator(".react-resizable-handle-s"), 0, 120);

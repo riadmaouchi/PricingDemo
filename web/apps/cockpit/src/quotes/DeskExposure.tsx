@@ -1,13 +1,14 @@
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { amountOf, type DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import { useTranslation } from "react-i18next";
+import "./DeskExposure.css";
 
 export function DeskExposure({ desk }: Readonly<{ desk: DeskQuotingMessage }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const dollars = (wire: string) => formatters.amount.format(Math.round(amountOf(wire)));
   return (
-    <section className="desk-exposure" aria-label={t("blotter.exposure")}>
+    <section aria-label={t("blotter.exposure")}>
       <h3 className="provider-section-title">{t("blotter.exposure")}</h3>
       {desk.Exposure.length === 0 ? (
         <p className="panel-hint">{t("blotter.noExposure")}</p>

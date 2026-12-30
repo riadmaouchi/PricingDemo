@@ -35,7 +35,7 @@ export function PricedWith({ stream }: Readonly<{ stream: QuoteStreamMessage }>)
     return null;
   }
   return (
-    <section className="request-priced-with" aria-label={t("blotter.pricedWith")}>
+    <section aria-label={t("blotter.pricedWith")}>
       <h4 className="provider-section-title">{t("blotter.pricedWith")}</h4>
       <table className="request-priced-with-table">
         <thead>

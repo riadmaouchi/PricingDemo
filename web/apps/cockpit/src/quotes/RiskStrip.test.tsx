@@ -111,7 +111,7 @@ describe("RiskStrip", () => {
     const strip = await screen.findByRole("region", { name: i18next.t("riskStrip.title") });
     const limits = within(strip).getAllByRole("listitem");
     expect(limits.map((limit) => limit.dataset.level)).toEqual(["close", "comfortable", "beyond"]);
-    expect(limits.map((limit) => limit.querySelector(".risk-strip-name")?.textContent)).toEqual([
+    expect(limits.map((limit) => limit.querySelector('[data-testid="risk-strip-name"]')?.textContent)).toEqual([
       i18next.t("riskStrip.delta", { underlying: "BTC" }),
       i18next.t("riskStrip.netVega"),
       i18next.t("riskStrip.stressLoss"),

@@ -59,7 +59,7 @@ export function NotificationCentrePopover({ onShowChain }: Readonly<Notification
                   data-kind={notification.kind}
                   onClick={() => openNotification(notification)}
                 >
-                  <span className="notification-text">{textOf(notification)}</span>
+                  <span data-testid="notification-text">{textOf(notification)}</span>
                   <time
                     className="notification-time"
                     dateTime={new Date(notification.atUnixMilliseconds).toISOString()}

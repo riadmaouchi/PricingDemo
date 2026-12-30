@@ -140,9 +140,7 @@ export function PriceScale({ stream, onPriceManually, onFailure }: Readonly<Pric
           <li key={mark.mark} className={`price-scale-item price-scale-item--${mark.mark}`}>
             <span>{t(`blotter.priceScale.${mark.mark}`)}</span>{" "}
             <span className="price-scale-price">{formatters.price.format(mark.price)}</span>{" "}
-            <span className="price-scale-ticks">
-              {t("blotter.priceScale.ticks", { ticks: formatters.ticks.format(mark.ticksFromFair) })}
-            </span>
+            <span>{t("blotter.priceScale.ticks", { ticks: formatters.ticks.format(mark.ticksFromFair) })}</span>
           </li>
         ))}
       </ol>

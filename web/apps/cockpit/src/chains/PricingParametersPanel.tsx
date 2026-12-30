@@ -105,7 +105,7 @@ function CurrentParameters({ parameters }: Readonly<{ parameters: UnderlyingPric
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   return (
-    <div className="pricing-parameters-current" data-testid="pricing-parameters-current">
+    <div data-testid="pricing-parameters-current">
       <h4 className="provider-section-title">{t("parameters.desk", { version: parameters.version })}</h4>
       <dl className="pricing-parameters-used">
         <dt>{t("parameters.volatility")}</dt>
@@ -203,7 +203,7 @@ function ChangeParametersForm({
         />
         {t("parameters.forceCarry")}
       </label>
-      <label className="pricing-parameters-field pricing-parameters-reason-field" htmlFor={`${formId}-reason`}>
+      <label className="pricing-parameters-field" htmlFor={`${formId}-reason`}>
         <span>{t("parameters.reason")}</span>
         <Input
           id={`${formId}-reason`}
@@ -292,7 +292,7 @@ function DeskMarksSection({
     </label>
   );
   return (
-    <section className="pricing-parameters-marks" aria-label={t("parameters.marks.title")}>
+    <section aria-label={t("parameters.marks.title")}>
       <h4 className="provider-section-title">
         {t("parameters.marks.title")} · v{marks.data.Version}
       </h4>
@@ -307,7 +307,7 @@ function DeskMarksSection({
       >
         {field("atTheMoneyShift")}
         {field("skewShift")}
-        <label className="pricing-parameters-field pricing-parameters-reason-field" htmlFor={`${formId}-reason`}>
+        <label className="pricing-parameters-field" htmlFor={`${formId}-reason`}>
           <span>{t("parameters.marks.reason")}</span>
           <Input
             id={`${formId}-reason`}

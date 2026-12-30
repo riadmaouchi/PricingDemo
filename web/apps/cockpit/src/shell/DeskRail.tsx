@@ -13,6 +13,7 @@ import {
   NewspaperIcon,
   SlidersHorizontalIcon,
   TableIcon,
+  WrenchIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -34,6 +35,7 @@ const viewIcons: Record<DeskView, LucideIcon> = {
   news: NewspaperIcon,
   markets: ActivityIcon,
   instruments: LibraryIcon,
+  operations: WrenchIcon,
 };
 
 type DeskRailProps = {
@@ -67,6 +69,7 @@ export function DeskRail({ view, availableViews = allDeskViews, onViewChange }: 
                 key={option.view}
                 value={option.view}
                 className="desk-rail-view"
+                data-view={option.view}
                 title={`${t(option.label)} (${viewShortcutOf(option.view)})`}
               >
                 <Icon aria-hidden="true" />

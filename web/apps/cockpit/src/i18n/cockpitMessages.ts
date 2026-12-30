@@ -271,6 +271,7 @@ const cockpitMessageTree = {
     news: { fr: "Actualités", en: "News" },
     markets: { fr: "Marchés", en: "Markets" },
     instruments: { fr: "Référentiel", en: "Referential" },
+    operations: { fr: "Opérations", en: "Operations" },
   },
   palette: {
     title: { fr: "Palette de commandes", en: "Command palette" },

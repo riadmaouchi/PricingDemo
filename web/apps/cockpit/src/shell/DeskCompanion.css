@@ -1,0 +1,32 @@
+.desk-companion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 26rem;
+  height: 100vh;
+  min-width: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface-1);
+}
+
+.desk-companion-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
+}
+
+.desk-companion-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+@media (max-width: 1100px) {
+  .desk-companion {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 20;
+    width: min(26rem, 100vw);
+  }
+}

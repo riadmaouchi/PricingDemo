@@ -29,6 +29,7 @@ describe("rail of the desk views", () => {
         "news",
         "markets",
         "instruments",
+        "operations",
       ].map((label) => i18next.t(`deskViews.${label}`)),
     );
     expect(
@@ -66,6 +67,7 @@ describe("rail of the desk views", () => {
       "parameters",
       "tokens",
       "news",
+      "operations",
     ]);
   });
 });

@@ -16,7 +16,8 @@ export type DeskView =
   | "tokens"
   | "news"
   | "markets"
-  | "instruments";
+  | "instruments"
+  | "operations";
 
 export const allDeskViews: readonly DeskView[] = [
   "station",
@@ -31,6 +32,7 @@ export const allDeskViews: readonly DeskView[] = [
   "news",
   "markets",
   "instruments",
+  "operations",
 ];
 
 export const traderOnlyViews: readonly DeskView[] = [
@@ -43,6 +45,7 @@ export const traderOnlyViews: readonly DeskView[] = [
   "parameters",
   "tokens",
   "news",
+  "operations",
 ];
 
 type TopBarProps = {
@@ -69,6 +72,7 @@ export const deskViewOptions = (
     "news",
     "markets",
     "instruments",
+    "operations",
   ] as const satisfies readonly DeskView[]
 ).map((view) => ({ view, label: `deskViews.${view}` as const }));
 

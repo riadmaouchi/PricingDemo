@@ -34,6 +34,7 @@ import { useDesktopAgent } from "../interop/useDesktopAgent";
 import type { NoteOfExpiry } from "../news/ExpiryEvents";
 import type { WidgetInAWindow } from "../workspaces/widgetWindow";
 import { ChainTabs } from "./ChainTabs";
+import type { Companion } from "./companions";
 import { DeskRail } from "./DeskRail";
 import { deskLocationOf, deskPathOf } from "./deskPaths";
 import { noShortcutPending, readShortcut } from "./deskShortcuts";
@@ -60,6 +61,9 @@ const DeskAssistant = lazy(() =>
 );
 const ExpiryEvents = lazy(() => import("../news/ExpiryEvents").then((module) => ({ default: module.ExpiryEvents })));
 const DeskInterop = lazy(() => import("../interop/DeskInterop").then((module) => ({ default: module.DeskInterop })));
+
+const CompanionButtons = lazy(() => import("./DeskCompanion").then((module) => ({ default: module.CompanionButtons })));
+const CompanionPanel = lazy(() => import("./DeskCompanion").then((module) => ({ default: module.CompanionPanel })));
 
 const viewsOfOneChain: ReadonlySet<DeskView> = new Set(["station", "chain", "workspaces"]);
 
@@ -143,6 +147,7 @@ export function DeskShell({
   const [selection, setSelection] = useChainInTheAddress(chainAddress);
   const [areHedgesInTheWorkspace, setAreHedgesInTheWorkspace] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [companion, setCompanion] = useState<Companion | null>(null);
   const [areShortcutsShown, setAreShortcutsShown] = useState(false);
   const [chainSlot, setChainSlot] = useState<HTMLElement | null>(null);
   const chainTopLine = useMemo(() => ({ slot: chainSlot }), [chainSlot]);
@@ -185,7 +190,9 @@ export function DeskShell({
   const arrangesPanels = trader.data !== undefined && trader.data !== null && canMakePrices(trader.data);
   const { layout, change: changeLayout } = useDeskLayout(arrangesPanels);
   const offersAssistant = useAssistantStatus(mayAskTheAssistant(trader.data)) !== null;
-  const sidePanel = layout.sidePanel === "assistant" && !offersAssistant ? "none" : layout.sidePanel;
+  const shownCompanion = companion === "assistant" && !offersAssistant ? null : companion;
+  const mayStandBesideTheChain = offersAssistant && shownCompanion !== "assistant";
+  const sidePanel = layout.sidePanel === "assistant" && !mayStandBesideTheChain ? "none" : layout.sidePanel;
   const streamedSelection = selection.expiryDate ? selection : null;
   const { board, status } = useOptionChainStream(streamedSelection);
   useScreenDelays(board);
@@ -316,6 +323,9 @@ export function DeskShell({
               chainSlot={setChainSlot}
               windowOpener={
                 <Suspense fallback={null}>
+                  {arrangesPanels && !isPanelWindow && (
+                    <CompanionButtons shown={shownCompanion} offersAssistant={offersAssistant} onShow={setCompanion} />
+                  )}
                   {isPanelWindow ? <KeepOnTopButton /> : <PanelWindowOpener view={shownView} selection={selection} />}
                 </Suspense>
               }
@@ -410,6 +420,16 @@ export function DeskShell({
               <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
             </Suspense>
           </div>
+          {arrangesPanels && !isPanelWindow && shownCompanion !== null && (
+            <Suspense fallback={null}>
+              <CompanionPanel
+                shown={shownCompanion}
+                underlyingSymbol={selection.underlyingSymbol}
+                chains={followedChains}
+                onClose={() => setCompanion(null)}
+              />
+            </Suspense>
+          )}
         </div>
       </ChainTopLineContext.Provider>
     </QuoteTicketsProvider>

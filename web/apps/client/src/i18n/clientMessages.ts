@@ -77,6 +77,14 @@ const clientMessageTree = {
       },
       waiting: { fr: "Recherche de l'option…", en: "Finding the option…" },
     },
+    ticket: {
+      title: { fr: "Votre ticket", en: "Your ticket" },
+      empty: { fr: "Choisissez un prix", en: "Choose a price" },
+      emptyHint: {
+        fr: "Touchez un prix de la chaîne : le ticket dit ce que vous payez, ce que vous pouvez gagner et ce que vous risquez avant de demander un prix ferme.",
+        en: "Tap a price of the chain: the ticket tells what you pay, what you may gain and what you risk before you request a firm price.",
+      },
+    },
     chain: {
       hideTicket: { fr: "Réduire le ticket", en: "Collapse the ticket" },
       showTicket: { fr: "Ouvrir le ticket", en: "Open the ticket" },

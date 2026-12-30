@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { unitsOf } from "../chains/contractUnits";
 import { describeExpiry } from "../chains/expiryCalendar";
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
@@ -13,7 +12,6 @@ import { type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } fro
 import { useClientQuoteRequests } from "./clientQuoteRequests";
 import { useLaterExpiryOption } from "./laterExpiryOption";
 import { DeltaHedgeLine } from "./PackageHedge";
-import { PayoffPreview } from "./PayoffPreview";
 import type { SeenPrice } from "./priceImprovement";
 import { QuoteRequestForm } from "./QuoteRequestForm";
 import {
@@ -28,9 +26,9 @@ import {
 } from "./quoteStreams";
 import { useQuoteTickets } from "./quoteTickets";
 import { RequestSteps } from "./RequestSteps";
-import { StrategySensitivities } from "./StrategySensitivities";
 import { StreamOutcome } from "./StreamOutcome";
 import { availableStrategyKinds, describeLegs, type StrategyKind, strategyLegsOf, strategyNames } from "./strategies";
+import { TicketPayoff } from "./TicketPayoff";
 import { kindOfName, payoffLegsOf, shownLegsOf } from "./ticketLegs";
 import { useStreamNotices } from "./useStreamNotices";
 import { reasonOf, useTicker } from "./useTicker";
@@ -151,6 +149,7 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
   const shownLegs = shownLegsOf(stream, strategyKind, legs);
   const payoffLegs = payoffLegsOf(shownLegs, option);
   const shownQuantity = stream ? amountOf(stream.Quantity) : amountOf(quantity ?? "1");
+  const firstSide = option.side ?? option.asked?.side ?? "Buy";
   const chainBoard = boardOfTheChain(board, option);
   const strategyLabel = t(`quotes.strategy.${stream ? kindOfName(stream.StrategyName) : strategyKind}`);
   const title = shownLegs
@@ -246,14 +245,15 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
           </div>
         )}
         {payoffLegs ? (
-          <>
-            <PayoffPreview
-              legs={payoffLegs}
-              premiumPerPackage={stream?.Ask ? amountOf(stream.Ask) : null}
-              units={unitsOf(option.underlyingSymbol, shownQuantity)}
-            />
-            {chainBoard && <StrategySensitivities legs={payoffLegs} board={chainBoard} quantity={shownQuantity} />}
-          </>
+          <TicketPayoff
+            key={firstSide}
+            legs={payoffLegs}
+            underlyingSymbol={option.underlyingSymbol}
+            quantity={shownQuantity}
+            firstSide={firstSide}
+            stream={stream}
+            board={chainBoard}
+          />
         ) : (
           <p className="quote-context">{t("quotes.payoff.calendar")}</p>
         )}

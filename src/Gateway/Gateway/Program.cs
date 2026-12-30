@@ -45,6 +45,7 @@ builder.Services.AddSingleton<IChainPricingInputs, OrleansChainPricingInputs>();
 builder.Services.AddSingleton<IDeskVolatilityMarks, OrleansDeskVolatilityMarks>();
 builder.Services.AddSingleton<IPricingSheetBook>(services => new ValkeyPricingSheetBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<IDeskLayoutBook>(services => new ValkeyDeskLayoutBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
+builder.Services.AddSingleton<IHandoverBook>(services => new ValkeyHandoverBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<IFavouriteChainBook>(services => new ValkeyFavouriteChainBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<IChainLayoutBook>(services => new ValkeyChainLayoutBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<ISeenGuideBook>(services => new ValkeySeenGuideBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));

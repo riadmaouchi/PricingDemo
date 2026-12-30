@@ -246,6 +246,56 @@ const cockpitViewMessageTree = {
       en: "Rules refused: half spread ≥ 1, skew ≤ 50, deltas between 0 and 1, at most 50 rules",
     },
   },
+  review: { pages: { fr: "Pages du bilan", en: "Pages of the review" } },
+  handover: {
+    title: { fr: "Relève", en: "Handover" },
+    text: { fr: "Note au trader suivant", en: "Note to the next trader" },
+    placeholder: {
+      fr: "Ce qu'il faut surveiller, ce qui reste à faire, ce qui a été convenu avec un client…",
+      en: "What to watch, what remains to be done, what was agreed with a client…",
+    },
+    joined: { fr: "Joint à la note", en: "Joined to the note" },
+    nothingToJoin: {
+      fr: "Aucune position sensible, aucune demande ouverte, aucun ordre en cours.",
+      en: "No sensitive position, no open request, no order at work.",
+    },
+    incomplete: {
+      fr: "Les positions et les ordres ne répondent pas : écrivez dans la note ce que le trader suivant doit savoir.",
+      en: "Positions and orders do not answer: write in the note what the next trader must know.",
+    },
+    leave: { fr: "Laisser la note", en: "Leave the note" },
+    kept: { fr: "Note laissée au trader suivant.", en: "Note left to the next trader." },
+    notKept: {
+      fr: "La note n'a pas été enregistrée. Votre texte est toujours là : réessayez.",
+      en: "The note was not kept. Your text is still here: try again.",
+    },
+    latest: { fr: "Dernières notes", en: "Latest notes" },
+    none: { fr: "Aucune note pour le moment.", en: "No note yet." },
+    unavailable: { fr: "Les notes de relève ne répondent pas.", en: "The handover notes do not answer." },
+    writtenBy: { fr: "Note de {{trader}}, {{at}}", en: "Note of {{trader}}, {{at}}" },
+    kinds: {
+      Position: { fr: "Position", en: "Position" },
+      Request: { fr: "Demande", en: "Request" },
+      ClientOrder: { fr: "Ordre client", en: "Client order" },
+      HedgeOrder: { fr: "Couverture", en: "Hedge" },
+    },
+    nearExpiry: { fr: "{{quantity}} contrats, échéance proche", en: "{{quantity}} contracts, near expiry" },
+    deltaLimit: {
+      fr: "{{quantity}} contrats, delta proche de sa limite",
+      en: "{{quantity}} contracts, delta close to its limit",
+    },
+    request: { fr: "{{client}}, {{quantity}} contrats", en: "{{client}}, {{quantity}} contracts" },
+    clientOrder: {
+      fr: "{{client}} {{side}}, {{done}} faits sur {{quantity}}, jusqu'au {{until}}",
+      en: "{{client}} {{side}}, {{done}} of {{quantity}} done, until {{until}}",
+    },
+    hedgeOrder: {
+      fr: "le desk {{side}}, {{done}} faits sur {{quantity}}, jusqu'au {{until}}",
+      en: "the desk {{side}}, {{done}} of {{quantity}} done, until {{until}}",
+    },
+    buy: { fr: "achète", en: "buys" },
+    sell: { fr: "vend", en: "sells" },
+  },
   takingOver: {
     title: { fr: "Prise de main", en: "Taking over" },
     loading: { fr: "Lecture de ce qui a changé…", en: "Reading what changed…" },

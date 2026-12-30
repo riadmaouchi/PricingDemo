@@ -84,6 +84,7 @@ public sealed class FavouriteChainTests
     [InlineData("/bff/desk-layout", true)]
     [InlineData("/bff/chain-layout", true)]
     [InlineData("/bff/workspaces", true)]
+    [InlineData("/bff/handover-notes", true)]
     [InlineData("/bff/web-vitals", true)]
     [InlineData("/bff/screen-delays", true)]
     [InlineData("/bff/clock", true)]

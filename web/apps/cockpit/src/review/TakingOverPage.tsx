@@ -8,7 +8,9 @@ import { LoadingState } from "@/components/kit/LoadingState";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { totalFeesOf } from "../quotes/executionFees";
 import { limitNamesOf } from "../quotes/limitUsage";
+import { HandoverNoteCard } from "./HandoverNoteCard";
 import type { TakingOver as Reading } from "./takingOver";
+import { useHandoverNotes } from "./useHandoverNotes";
 import { useTakingOver } from "./useTakingOver";
 import "./TakingOverPage.css";
 
@@ -245,6 +247,16 @@ function News({ reading }: Readonly<{ reading: Reading }>) {
   );
 }
 
+function LatestHandover() {
+  const { t } = useTranslation();
+  const { data: notes, isError } = useHandoverNotes();
+  const latest = notes?.[0];
+  if (isError) {
+    return <p role="alert">{t("handover.unavailable")}</p>;
+  }
+  return latest ? <HandoverNoteCard note={latest} /> : null;
+}
+
 export function TakingOverPage() {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -264,6 +276,7 @@ export function TakingOverPage() {
           {t(isKnown ? "takingOver.since" : "takingOver.sinceMidnight", { at: formatters.appointment.format(since) })}
         </p>
       </header>
+      <LatestHandover />
       <div className="taking-over-parts">
         <Changes reading={takingOver} />
         <Result reading={takingOver} />

@@ -49,6 +49,7 @@ export const deskOnlyMarkers = [
   "DescribeOptionRoute",
   "ValueSheetRows",
   "/bff/pricing-sheets",
+  "/bff/handover-notes",
   "/api/positions",
 ];
 

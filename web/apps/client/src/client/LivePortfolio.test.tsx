@@ -88,6 +88,25 @@ describe("live portfolio of a client", () => {
     await waitFor(() => expect(stops[0]).toHaveTextContent(shown(formatters.price.format(2_100))));
   });
 
+  it("tells the next expiry with the days left, and the margin given by the page", async () => {
+    streamed.board = boardOf();
+
+    render(<LivePortfolio portfolio={portfolio} margin={<div>margin of the client</div>} />);
+
+    const next = screen.getByText(i18next.t("client.portfolio.nextExpiry")).nextElementSibling;
+    expect(next).toHaveTextContent(shown(formatters.expiry.format(new Date("2026-12-25T00:00:00Z"))));
+    expect(next?.nextElementSibling).toHaveTextContent(i18next.t("client.market.days", { count: 22 }));
+    expect(screen.getByText("margin of the client")).toBeInTheDocument();
+  });
+
+  it("tells no next expiry when every position has expired", () => {
+    const expired = portfolio.lines.map((line) => ({ ...line, expiryDate: "2026-11-27", isExpired: true }));
+
+    render(<LivePortfolio portfolio={{ ...portfolio, lines: expired }} />);
+
+    expect(screen.getByText(i18next.t("client.portfolio.nextExpiry")).nextElementSibling).toHaveTextContent("—");
+  });
+
   it("estimates the result of the day from the move of each underlying over 24 hours", async () => {
     streamed.board = boardOf();
     const readSpotHistory = vi.fn(async () => ({

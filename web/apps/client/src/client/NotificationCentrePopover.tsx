@@ -25,6 +25,10 @@ export function NotificationCentrePopover({ onShowChain }: Readonly<Notification
   const openNotification = (notification: ClientNotification) => {
     markRead(notification.id);
     setIsOpen(false);
+    if (notification.kind === "priceReached") {
+      onShowChain({ underlyingSymbol: notification.underlyingSymbol, expiryDate: "" });
+      return;
+    }
     open(notification.option);
     onShowChain({ underlyingSymbol: notification.option.underlyingSymbol, expiryDate: notification.option.expiryDate });
   };

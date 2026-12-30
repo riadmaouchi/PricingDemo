@@ -3,11 +3,20 @@ import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import { QuoteTicketsProvider } from "@pricing/desk-kit/quotes/quoteTickets";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { page } from "vitest/browser";
 import { ClientDesk } from "../apps/client/src/client/ClientDesk";
 import { SimpleChain } from "../apps/client/src/client/SimpleChain";
+
+vi.mock("../apps/client/src/client/spotHistory", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  describeSpotHistory: async () => ({ SampledAtUnixMilliseconds: [], Prices: [], PriceADayBefore: null, Spot: null }),
+}));
+vi.mock("../apps/client/src/client/atTheMoneyTerms", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  describeAtTheMoneyTerms: async () => [],
+}));
 
 const height = 844;
 const widths = [360, 390, 1280];
@@ -101,6 +110,33 @@ describe("the client site in a real browser", () => {
       expect(price.getBoundingClientRect().right).toBeLessThanOrEqual(width);
       expect(price.scrollWidth).toBeLessThanOrEqual(price.clientWidth);
     }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+  });
+
+  it.each(widths)("keeps the ticket beside the chain or in a sheet at the bottom at %i px", async (width) => {
+    await page.viewport(width, height);
+    shown(
+      <QuoteTicketsProvider>
+        <div className="client-app">
+          <main className="client-main">
+            <SimpleChain board={pricedBoard()} now={now} canRequestPrices />
+          </main>
+        </div>
+      </QuoteTicketsProvider>,
+    );
+    const prices = await screen.findAllByRole("button", { name: /Request a price/ });
+    fireEvent.click(prices[0] as HTMLElement);
+    await screen.findByRole("button", { name: "Request a price" });
+
+    const ticket = screen.getByRole("complementary", { name: "Your ticket" }).getBoundingClientRect();
+    const chain = screen.getByRole("table").getBoundingClientRect();
+    if (width > 990) {
+      expect(ticket.left).toBeGreaterThanOrEqual(chain.right);
+    } else {
+      expect(ticket.bottom).toBe(height);
+      expect(ticket.top).toBeGreaterThan(0);
+    }
+    expect(screen.getByRole("radio", { name: "If I sell" })).toBeChecked();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   });
 });

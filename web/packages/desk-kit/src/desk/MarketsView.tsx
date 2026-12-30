@@ -1,15 +1,23 @@
 import { CloudOffIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDeskClock } from "../shell/deskClock";
-import { MarketDataProviders } from "./MarketDataProviders";
 import { OptionQuotesTable, SpotIndexTable } from "./MarketTables";
 import { describeVenues, useVenueHealth } from "./venueHealth";
 
-type MarketsViewProps = { underlyingSymbol: string; readVenueHealth?: typeof describeVenues };
+type MarketsViewProps = {
+  underlyingSymbol: string;
+  readVenueHealth?: typeof describeVenues;
+  children?: ReactNode;
+};
 
-export function MarketsView({ underlyingSymbol, readVenueHealth = describeVenues }: Readonly<MarketsViewProps>) {
+export function MarketsView({
+  underlyingSymbol,
+  readVenueHealth = describeVenues,
+  children,
+}: Readonly<MarketsViewProps>) {
   const { t } = useTranslation();
   const venueHealth = useVenueHealth(underlyingSymbol, readVenueHealth);
   const now = useDeskClock().now();
@@ -47,7 +55,7 @@ export function MarketsView({ underlyingSymbol, readVenueHealth = describeVenues
           </CardContent>
         </Card>
       </div>
-      <MarketDataProviders sections={["listings", "volatility", "rates"]} readVenueHealth={readVenueHealth} />
+      {children}
     </div>
   );
 }

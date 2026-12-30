@@ -37,7 +37,8 @@
 .simple-chain-price {
   width: 100%;
   min-height: 2.25rem;
-  border: 0;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-panel);
   background: transparent;
   color: inherit;
@@ -95,8 +96,18 @@
 }
 
 @media (max-width: 640px) {
+  .simple-chain-table {
+    font-size: var(--type-xs);
+  }
+
+  .simple-chain-table th,
+  .simple-chain-table td {
+    padding-inline: 0.125rem;
+  }
+
   .simple-chain-price {
     min-height: 2.75rem;
+    padding-inline: 0.25rem;
   }
 }
 

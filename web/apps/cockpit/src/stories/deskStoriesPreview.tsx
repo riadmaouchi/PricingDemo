@@ -12,7 +12,7 @@ function ThemedStory({ theme, children }: Readonly<{ theme: string; children: Re
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-  return <div className="desk-story">{children}</div>;
+  return <div>{children}</div>;
 }
 
 export const deskStoriesPreview: Preview = {

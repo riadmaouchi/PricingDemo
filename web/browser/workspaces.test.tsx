@@ -52,7 +52,7 @@ it("keeps the edge of a widget within reach when its content stands above its ow
     </div>,
   );
   const chain = await screen.findByRole("region", { name: "Option chain" });
-  const edge = chain.closest(".workspace-widget")?.querySelector(".react-resizable-handle-s");
+  const edge = chain.closest('[data-testid="workspace-widget"]')?.querySelector(".react-resizable-handle-s");
   await waitFor(() => expect(chain.getBoundingClientRect().width).toBeGreaterThan(300));
 
   edge?.scrollIntoView({ block: "center" });

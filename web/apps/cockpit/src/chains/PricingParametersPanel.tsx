@@ -105,7 +105,7 @@ function CurrentParameters({ parameters }: Readonly<{ parameters: UnderlyingPric
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   return (
-    <div className="pricing-parameters-current" data-testid="pricing-parameters-current">
+    <div data-testid="pricing-parameters-current">
       <h4 className="provider-section-title">{t("parameters.desk", { version: parameters.version })}</h4>
       <dl className="pricing-parameters-used">
         <dt>{t("parameters.volatility")}</dt>
@@ -128,6 +128,20 @@ function CurrentParameters({ parameters }: Readonly<{ parameters: UnderlyingPric
         })}
       </p>
     </div>
+  );
+}
+
+function ReasonField({
+  label,
+  reason,
+  onChange,
+}: Readonly<{ label: string; reason: string; onChange: (reason: string) => void }>) {
+  const id = useId();
+  return (
+    <label className="pricing-parameters-field" htmlFor={id}>
+      <span>{label}</span>
+      <Input id={id} value={reason} maxLength={200} onChange={(event) => onChange(event.target.value)} />
+    </label>
   );
 }
 
@@ -203,15 +217,11 @@ function ChangeParametersForm({
         />
         {t("parameters.forceCarry")}
       </label>
-      <label className="pricing-parameters-field pricing-parameters-reason-field" htmlFor={`${formId}-reason`}>
-        <span>{t("parameters.reason")}</span>
-        <Input
-          id={`${formId}-reason`}
-          value={draft.reason}
-          maxLength={200}
-          onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
-        />
-      </label>
+      <ReasonField
+        label={t("parameters.reason")}
+        reason={draft.reason}
+        onChange={(reason) => setDraft({ ...draft, reason })}
+      />
       {problems.length > 0 && (
         <p className="pricing-parameters-problem">
           {problems.map((problem) => t(`parameters.problems.${problem}`)).join(" · ")}
@@ -292,7 +302,7 @@ function DeskMarksSection({
     </label>
   );
   return (
-    <section className="pricing-parameters-marks" aria-label={t("parameters.marks.title")}>
+    <section aria-label={t("parameters.marks.title")}>
       <h4 className="provider-section-title">
         {t("parameters.marks.title")} · v{marks.data.Version}
       </h4>
@@ -307,15 +317,11 @@ function DeskMarksSection({
       >
         {field("atTheMoneyShift")}
         {field("skewShift")}
-        <label className="pricing-parameters-field pricing-parameters-reason-field" htmlFor={`${formId}-reason`}>
-          <span>{t("parameters.marks.reason")}</span>
-          <Input
-            id={`${formId}-reason`}
-            value={draft.reason}
-            maxLength={200}
-            onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
-          />
-        </label>
+        <ReasonField
+          label={t("parameters.marks.reason")}
+          reason={draft.reason}
+          onChange={(reason) => setDraft({ ...draft, reason })}
+        />
         {problems.length > 0 && (
           <p className="pricing-parameters-problem">
             {problems.map((problem) => t(`parameters.marks.problems.${problem}`)).join(" · ")}

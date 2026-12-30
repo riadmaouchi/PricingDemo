@@ -149,7 +149,7 @@ function PositionGauge({
   const clamped =
     position && !Number.isNaN(position.placeInSpread) ? Math.min(Math.max(position.placeInSpread, -0.5), 1.5) : null;
   return (
-    <div className="position-gauge" data-testid={`position-${label}`}>
+    <div data-testid={`position-${label}`}>
       <div className="position-gauge-header">
         <span className="position-gauge-side">{label}</span>
         <span className={`position-gauge-place position-gauge-place--${place}`}>{t(`position.${place}`)}</span>

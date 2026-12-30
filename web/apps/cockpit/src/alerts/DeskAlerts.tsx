@@ -37,7 +37,7 @@ function AlertLine({ alert, onFollowed }: Readonly<{ alert: DeskAlert; onFollowe
   return (
     <li className="desk-alert" data-severity={alert.severity}>
       <span className="desk-alert-severity">{t(`deskAlerts.severities.${alert.severity}`)}</span>
-      <span className="desk-alert-text">{alert.text}</span>
+      <span data-testid="desk-alert-text">{alert.text}</span>
       <Link href={alert.href} className="desk-alert-action" onClick={follow}>
         {alert.action}
       </Link>

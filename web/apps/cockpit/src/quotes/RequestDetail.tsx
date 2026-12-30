@@ -120,7 +120,7 @@ function ClientCardOf({
   const formatters = useDeskFormatters();
   const card = clientCardOf(stream.ClientId, streams);
   return (
-    <section className="client-card" aria-label={t("blotter.clientCard.title", { client: clientLabelOf(stream) })}>
+    <section aria-label={t("blotter.clientCard.title", { client: clientLabelOf(stream) })}>
       <h4 className="panel-title" title={card.clientId}>
         {t("blotter.clientCard.title", { client: clientLabelOf(stream) })}
       </h4>

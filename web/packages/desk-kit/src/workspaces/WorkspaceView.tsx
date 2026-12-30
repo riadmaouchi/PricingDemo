@@ -225,7 +225,7 @@ export function WorkspaceView({
             onLayoutChange={(layout) => onChange((current) => placeWidgets(current, layout))}
           >
             {shownWidgets.map((widget) => (
-              <div key={widget.id} className="workspace-widget">
+              <div key={widget.id} data-testid="workspace-widget">
                 <WidgetFrame widget={widget} onChange={onChange} control={controlOf?.(widget)}>
                   {renderWidget(widget.kind, widget)}
                 </WidgetFrame>

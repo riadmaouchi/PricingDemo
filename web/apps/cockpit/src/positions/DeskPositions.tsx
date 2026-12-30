@@ -32,7 +32,7 @@ function BookExpiryCalendar({ positions, now }: Readonly<{ positions: readonly D
   const formatters = useDeskFormatters();
   const expiries = bookExpiriesOf(positions, now);
   return (
-    <section className="book-expiries" aria-label={t("positions.expiries.title")}>
+    <section aria-label={t("positions.expiries.title")}>
       <h3 className="provider-section-title">{t("positions.expiries.title")}</h3>
       <ol className="book-expiries-list">
         {expiries.map((expiry) => {

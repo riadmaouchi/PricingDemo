@@ -90,7 +90,7 @@ describe("notification centre of the client", () => {
       { underlyingSymbol: "BTC", expiryDate: "2026-12-25", strike: 60_000, right: "Call" },
       formattersFor(i18next.language === "en" ? "en" : "fr"),
     );
-    expect(items.map((item) => item.querySelector(".notification-text")?.textContent)).toEqual([
+    expect(items.map((item) => item.querySelector('[data-testid="notification-text"]')?.textContent)).toEqual([
       i18next.t("client.notifications.kinds.priced", { option }),
       i18next.t("client.notifications.kinds.sent", { option }),
     ]);

@@ -4,6 +4,7 @@ import { containerizedTestProjects, coveredTestProjects, migrationsMatchTheModel
 import { compiledWorkspace, dotnetWorkspace } from "./dotnetWorkspace.js";
 import type { Pipeline } from "./pipeline.js";
 import { ciModuleWorkspace, engWorkspace } from "./pipelineTools.js";
+import { startedAgainWhenItFails } from "../startedAgain.js";
 
 const qualityExclusions = [
   "**/Persistence/Migrations/**",
@@ -59,7 +60,7 @@ export async function qualityAnalysis(pipeline: Pipeline, token: Secret, pullReq
   ];
   const scanned = dotnetWorkspace(pipeline)
     .withSecretVariable("SONAR_TOKEN", token)
-    .withExec(["sh", "-c", `dotnet sonarscanner begin ${analysis.map(quotedForTheShell).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`])
+    .withExec(["sh", "-c", startedAgainWhenItFails(`dotnet sonarscanner begin ${analysis.map(quotedForTheShell).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`)])
     .withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]);
   const moduleCoverage = ciModuleWorkspace(pipeline)
     .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/ci-coverage.info test/*.test.ts && sed -i 's|^SF:|SF:ci/|' /ci-coverage.info"])

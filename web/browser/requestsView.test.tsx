@@ -42,6 +42,7 @@ describe("the requests page in a real browser", () => {
     requestsShownIn(width);
     await screen.findAllByRole("row");
     await screen.findByRole("region", { name: "Client orders over time" });
+    expect(await document.fonts.load('13px "JetBrains Mono Variable"')).not.toHaveLength(0);
 
     const view = document.querySelector<HTMLElement>(".requests-view") as HTMLElement;
     const parts = [...view.children].map((part) => part.getBoundingClientRect());
@@ -53,6 +54,5 @@ describe("the requests page in a real browser", () => {
       expect(part.top).toBeGreaterThanOrEqual(parts[index - 1]?.bottom ?? 0);
     }
     expect(view.scrollWidth).toBeLessThanOrEqual(view.clientWidth);
-    expect(document.fonts.check('13px "JetBrains Mono Variable"')).toBe(true);
   });
 });

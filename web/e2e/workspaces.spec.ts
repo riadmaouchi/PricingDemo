@@ -57,14 +57,17 @@ test.describe("workspaces of a trader on a 1280 px screen", () => {
     await dragBy(page, hedges.locator(".workspace-widget-handle"), -200, 0);
     await expect.poll(async () => (await boxOf(hedges)).x).toBeLessThan(before.x - 50);
 
-    const moved = await boxOf(hedges);
-    await dragBy(page, hedges.locator(".react-resizable-handle-s"), 0, 120);
-    await expect.poll(async () => (await boxOf(hedges)).height).toBeGreaterThan(moved.height + 60);
+    const chain = workspace
+      .locator(".workspace-widget")
+      .filter({ has: page.getByRole("region", { name: "Chaîne d'options" }) });
+    const atFirst = await boxOf(chain);
+    await dragBy(page, chain.locator(".react-resizable-handle-s"), 0, 120);
+    await expect.poll(async () => (await boxOf(chain)).height).toBeGreaterThan(atFirst.height + 60);
 
-    const grown = await boxOf(hedges);
-    await hedges.getByRole("button", { name: "Disposer Couvertures au clavier" }).click();
-    await page.getByRole("button", { name: "Raccourcir Couvertures" }).click();
-    await expect.poll(async () => (await boxOf(hedges)).height).toBeLessThan(grown.height);
+    const grown = await boxOf(chain);
+    await chain.getByRole("button", { name: "Disposer Chaîne d'options au clavier" }).click();
+    await page.getByRole("button", { name: "Raccourcir Chaîne d'options" }).click();
+    await expect.poll(async () => (await boxOf(chain)).height).toBeLessThan(grown.height);
     await page.keyboard.press("Escape");
 
     await workspace.getByRole("button", { name: "Disposition de départ" }).click();
@@ -105,7 +108,7 @@ test.describe("workspaces of a client on a phone", () => {
     await workspace.getByRole("button", { name: "Disposition de départ" }).click();
 
     const stack = workspace.getByRole("list", { name: "Trader" });
-    await expect(stack.getByRole("listitem")).toHaveCount(1);
+    await expect(stack.locator(":scope > li")).toHaveCount(1);
     const tradePage = stack.getByRole("region", { name: "Trader" });
     await expect(tradePage.getByRole("textbox", { name: /lettres/ })).toBeVisible();
     const box = await boxOf(stack);

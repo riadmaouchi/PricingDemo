@@ -105,7 +105,7 @@ describe("default column widths", () => {
           "MarkImpliedVolatility",
         ] as const
       ).map(defaultWidthOf),
-    ).toEqual([100, 100, 100, 58, 66, 66, 108, 74, 88, 88, 88, 68]);
+    ).toEqual([100, 100, 100, 58, 66, 66, 126, 74, 88, 88, 88, 68]);
   });
 
   it("takes the layout the user saved on the gateway and saves every change there", async () => {

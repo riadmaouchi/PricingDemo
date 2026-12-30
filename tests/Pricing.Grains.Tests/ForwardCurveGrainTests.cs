@@ -57,6 +57,10 @@ public sealed class ForwardCurveGrainTests(PricingClusterFixture fixture)
 
         reading.ShouldBe(new UnlistedOptionReading(expiry, 62_000, OptionRightCode.Put, "NoSurface"));
         reading.TheoreticalValue.ShouldBeNull();
+
+        var typed = await underlying.ValueUnlistedOptionAtVolatilityAsync(expiry, 62_000, OptionRightCode.Put, 0.6);
+        (typed.Refusal, typed.Volatility, typed.Right).ShouldBe((null, 0.6, OptionRightCode.Put));
+        typed.TheoreticalValue.ShouldNotBeNull().ShouldBeGreaterThan(0);
     }
 
     [Fact]

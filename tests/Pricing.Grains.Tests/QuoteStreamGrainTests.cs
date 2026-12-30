@@ -785,6 +785,10 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         var exact = (await chain.ValueWithVolatilityShiftAsync([request.OptionId], points)).ShouldHaveSingleItem().TheoreticalValue;
         var leg = shifted.PricedWith!.ShouldHaveSingleItem();
         leg.TheoreticalValue.ShouldBe(exact, 0.01);
+        var atVolatilities = await chain.ValueAtVolatilitiesAsync([new OptionAtVolatility(Guid.NewGuid(), 0.5), new OptionAtVolatility(request.OptionId, 0.5), new OptionAtVolatility(request.OptionId, 0.9)]);
+        atVolatilities[0].ShouldBeNull();
+        atVolatilities[2]!.TheoreticalValue.ShouldBeGreaterThan(atVolatilities[1]!.TheoreticalValue);
+        atVolatilities[1]!.Vega.ShouldBeGreaterThan(0);
         Math.Abs(leg.TheoreticalValue - (leg.MarketTheoreticalValue + (leg.Vega * points / 100))).ShouldBeGreaterThan(0.05);
     }
 

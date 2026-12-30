@@ -80,10 +80,13 @@ public sealed class OptionChain
         }
     }
 
-    public double ValueAtVolatility(UnderlyingMarket market, double yearsToExpiry, int index, double volatility)
+    public double ValueAtVolatility(UnderlyingMarket market, double yearsToExpiry, int index, double volatility) =>
+        ValuationAtVolatility(market, yearsToExpiry, index, volatility).TheoreticalValue;
+
+    public OptionValuation ValuationAtVolatility(UnderlyingMarket market, double yearsToExpiry, int index, double volatility)
     {
         var slice = ExpirySlice.ForTimeToExpiry(market, yearsToExpiry);
-        return BlackScholesModel.Value(slice.WithVolatility(Math.Max(volatility, DeskVolatilityMarks.LowestDeskVolatility)), rights[index], strikes[index]).TheoreticalValue;
+        return BlackScholesModel.Value(slice.WithVolatility(Math.Max(volatility, DeskVolatilityMarks.LowestDeskVolatility)), rights[index], strikes[index]);
     }
 
     public static bool IsOutOfTheMoney(OptionRight right, double strike, double forward) =>

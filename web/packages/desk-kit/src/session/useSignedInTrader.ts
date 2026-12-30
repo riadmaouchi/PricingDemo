@@ -1,7 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { signedInTraderQueryKey } from "./sessionExpiry";
 
-export type SignedInTrader = { subject: string; displayName: string; deskRoles?: string[]; offersAssistant?: boolean };
+export type SignedInTrader = {
+  subject: string;
+  displayName: string;
+  deskRoles?: string[];
+  offersAssistant?: boolean;
+  offersSimpleMode?: boolean;
+};
 
 export function canRequestPrices(user: SignedInTrader | null | undefined): boolean {
   return user?.deskRoles?.includes("client") ?? false;

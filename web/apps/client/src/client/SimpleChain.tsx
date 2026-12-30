@@ -20,6 +20,7 @@ import {
   strikesAroundTheMoney,
   withinDeltaBand,
 } from "./chainStrikes";
+import "./ClientTradePage.css";
 import "./SimpleChain.css";
 import { UnderlyingHero } from "./UnderlyingHero";
 

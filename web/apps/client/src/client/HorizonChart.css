@@ -1,0 +1,121 @@
+.horizon {
+  --horizon-expiry-width: clamp(7.5rem, 16vw, 12rem);
+
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.horizon-drawing {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--horizon-expiry-width);
+  height: 20rem;
+}
+
+.horizon-prices,
+.horizon-profile {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.horizon-prices * {
+  vector-effect: non-scaling-stroke;
+}
+
+.horizon-cone {
+  fill: var(--brand-soft);
+}
+
+.horizon-past {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.horizon-spot {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.horizon-expected {
+  stroke: var(--brand);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.horizon-expiry {
+  position: relative;
+  border-inline-start: 1px solid var(--border-strong);
+}
+
+.horizon-gain {
+  fill: color-mix(in srgb, var(--positive) 35%, transparent);
+}
+
+.horizon-loss {
+  fill: color-mix(in srgb, var(--negative) 25%, transparent);
+}
+
+.horizon-target {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -0.75rem;
+  inset-inline-start: -0.75rem;
+  width: 1.5rem;
+  height: calc(100% + 1.5rem);
+  margin: 0;
+  direction: rtl;
+  writing-mode: vertical-lr;
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.horizon-target::-webkit-slider-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--background);
+  border-radius: 50%;
+  appearance: none;
+  background: var(--brand);
+}
+
+.horizon-target::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--background);
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.horizon-target-price {
+  position: absolute;
+  inset-inline-start: 1rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-panel);
+  background: var(--text);
+  color: var(--background);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.horizon-times {
+  display: grid;
+  grid-template-columns: 38fr 62fr var(--horizon-expiry-width);
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.horizon figcaption {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}

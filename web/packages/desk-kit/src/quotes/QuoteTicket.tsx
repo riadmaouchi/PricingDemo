@@ -29,6 +29,7 @@ import { RequestSteps } from "./RequestSteps";
 import { StreamOutcome } from "./StreamOutcome";
 import { availableStrategyKinds, describeLegs, type StrategyKind, strategyLegsOf, strategyNames } from "./strategies";
 import { TicketPayoff } from "./TicketPayoff";
+import { ticketKeyOf } from "./ticketIdentity";
 import { kindOfName, payoffLegsOf, shownLegsOf } from "./ticketLegs";
 import { useStreamNotices } from "./useStreamNotices";
 import { reasonOf, useTicker } from "./useTicker";
@@ -56,10 +57,15 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
   const [typedQuantity, setTypedQuantity] = useState(
     String(option.closes?.contracts ?? option.rolls?.contracts ?? option.asked?.contracts ?? 1),
   );
-  const [strategyKind, setStrategyKind] = useState<StrategyKind>(option.rolls ? "Calendar" : "Option");
+  const [strategyKind, setStrategyKind] = useState<StrategyKind>(
+    option.rolls ? "Calendar" : (option.strategy?.kind ?? "Option"),
+  );
   const laterExpiryOption = useLaterExpiryOption(option);
   const strategyKindsOffered = availableStrategyKinds(option, laterExpiryOption);
-  const legs = strategyLegsOf(strategyKind, option, laterExpiryOption);
+  const legs =
+    option.strategy?.kind === strategyKind
+      ? option.strategy.legs
+      : strategyLegsOf(strategyKind, option, laterExpiryOption);
   const { attach, recordOpenStream, startOver } = useQuoteTickets();
   const [stream, setStream] = useState<QuoteStreamMessage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -300,7 +306,7 @@ export function QuoteTicket({
   }
   return (
     <QuoteTicketForOption
-      key={ticket.option.optionId}
+      key={ticketKeyOf(ticket.option)}
       option={ticket.option}
       requestId={ticket.requestId}
       board={board}

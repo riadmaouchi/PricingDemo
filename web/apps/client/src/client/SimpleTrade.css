@@ -1,0 +1,109 @@
+.simple-trade {
+  display: grid;
+  flex: 1 1 34rem;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.simple-trade-question {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 550;
+  text-wrap: balance;
+}
+
+.simple-trade-expectation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.simple-trade-expectation fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.simple-trade-expectation input {
+  width: 8rem;
+}
+
+.simple-trade-ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.simple-trade-idea {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+}
+
+.simple-trade-idea[data-drawn="true"] {
+  border-color: var(--brand);
+}
+
+.simple-trade-idea h3,
+.simple-trade-idea p {
+  margin: 0;
+}
+
+.simple-trade-idea h3 {
+  font-size: var(--type-md);
+}
+
+.simple-trade-idea p {
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+
+.simple-trade-idea .simple-trade-cost {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.simple-trade-cost span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.simple-trade-idea dl {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: var(--type-sm);
+}
+
+.simple-trade-idea dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.simple-trade-idea dt {
+  color: var(--text-muted);
+}
+
+.simple-trade-idea dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.simple-trade-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: auto;
+}

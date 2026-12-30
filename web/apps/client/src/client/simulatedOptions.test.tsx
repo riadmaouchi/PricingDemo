@@ -21,7 +21,10 @@ const option: QuotedOptionRequest = {
 };
 const kept = () => readSimulatedOptions(window.localStorage.getItem(simulatedOptionsStorageKey));
 const optionsNumbered = (count: number): SimulatedOption[] =>
-  Array.from({ length: count }, (_, index) => ({ ...simulatedFrom(option), optionId: `option-${index}` }));
+  Array.from({ length: count }, (_, index) => ({
+    ...(simulatedFrom(option)[0] as SimulatedOption),
+    optionId: `option-${index}`,
+  }));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -30,12 +33,28 @@ afterEach(() => {
 
 describe("options a client tries in its portfolio", () => {
   it("are bought or sold as the ticket says, one contract at first", () => {
-    expect(simulatedFrom(option).netContracts).toBe(1);
-    expect(simulatedFrom({ ...option, side: "Sell" }).netContracts).toBe(-1);
+    expect(simulatedFrom(option)).toMatchObject([{ optionId: "c-60", netContracts: 1 }]);
+    expect(simulatedFrom({ ...option, side: "Sell" })).toMatchObject([{ netContracts: -1 }]);
+    expect(
+      simulatedFrom({
+        ...option,
+        asked: { side: "Buy", contracts: 3 },
+        strategy: {
+          kind: "CallSpread",
+          legs: [
+            { optionId: "c-60", strike: 60_000, right: "Call", ratio: 1, direction: "Buy" },
+            { optionId: "c-70", strike: 70_000, right: "Call", ratio: 2, direction: "Sell" },
+          ],
+        },
+      }),
+    ).toMatchObject([
+      { optionId: "c-60", strike: 60_000, netContracts: 3 },
+      { optionId: "c-70", strike: 70_000, netContracts: -6 },
+    ]);
   });
 
   it("are read back whole, anything else in the browser left out", () => {
-    const whole = simulatedFrom(option);
+    const [whole] = simulatedFrom(option) as [SimulatedOption];
     const broken = [
       null,
       "text",
@@ -61,8 +80,8 @@ describe("options a client tries in its portfolio", () => {
   it("follow a change made elsewhere on the site or in another tab, and only theirs", () => {
     const [first, second] = [renderHook(useSimulatedOptions), renderHook(useSimulatedOptions)];
 
-    act(() => first.result.current[1]((current) => [...current, simulatedFrom(option)]));
-    expect(second.result.current[0]).toEqual([simulatedFrom(option)]);
+    act(() => first.result.current[1]((current) => [...current, ...simulatedFrom(option)]));
+    expect(second.result.current[0]).toEqual(simulatedFrom(option));
 
     act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "another", newValue: "[]" })));
     expect(second.result.current[0]).toHaveLength(1);
@@ -79,7 +98,7 @@ describe("options a client tries in its portfolio", () => {
     });
     const { result } = renderHook(useSimulatedOptions);
 
-    act(() => result.current[1](() => [simulatedFrom(option)]));
+    act(() => result.current[1](() => simulatedFrom(option)));
 
     expect(result.current[0]).toEqual([]);
   });
@@ -90,7 +109,7 @@ describe("options a client tries in its portfolio", () => {
     expect(button).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(button);
-    expect(kept()).toEqual([simulatedFrom({ ...option, side: "Sell" })]);
+    expect(kept()).toEqual(simulatedFrom({ ...option, side: "Sell" }));
     expect(button).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(i18next.t("simulator.tried"))).toBeInTheDocument();
 

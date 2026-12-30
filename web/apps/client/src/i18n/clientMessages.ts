@@ -208,6 +208,11 @@ const clientMessageTree = {
       trade: { fr: "Trader", en: "Trade" },
       portfolio: { fr: "Portefeuille", en: "Portfolio" },
     },
+    tradeMode: {
+      title: { fr: "Affichage", en: "Display" },
+      simple: { fr: "Simple", en: "Simple" },
+      expert: { fr: "Expert", en: "Expert" },
+    },
     guide: {
       title: { fr: "Premiers pas", en: "First steps" },
       progress: { fr: "Étape {{step}} sur {{steps}}", en: "Step {{step}} of {{steps}}" },

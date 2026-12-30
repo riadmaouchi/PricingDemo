@@ -688,6 +688,7 @@ services:
         Audience: Client
       ClientSite:
         OffersApi: false
+        OffersSimpleMode: true
   web:
     enabled: true
     name: web

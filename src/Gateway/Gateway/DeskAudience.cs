@@ -26,6 +26,9 @@ public static class DeskAudience
     public static bool OffersAssistant(IConfiguration configuration) =>
         Of(configuration) == GatewayAudience.Cockpit && configuration.GetValue<bool>("Gateway:OffersAssistant");
 
+    public static bool OffersSimpleMode(IConfiguration configuration) =>
+        Of(configuration) == GatewayAudience.Client && configuration.GetValue($"{ClientSiteOptions.Section}:{nameof(ClientSiteOptions.OffersSimpleMode)}", defaultValue: true);
+
     public static IEndpointRouteBuilder MapDeskEndpointsFor(this IEndpointRouteBuilder endpoints, GatewayAudience audience)
     {
         if (audience == GatewayAudience.Client)

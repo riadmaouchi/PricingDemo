@@ -7,4 +7,6 @@ public sealed class ClientSiteOptions
     public bool ShowsVenueQuotes { get; set; }
 
     public bool OffersApi { get; set; }
+
+    public bool OffersSimpleMode { get; set; } = true;
 }

@@ -212,6 +212,26 @@ describe("quote ticket", () => {
     expect(within(ticket()).queryByText(/hit the|touchez/)).toBeNull();
   });
 
+  it("opened on a package chosen elsewhere, requests its own legs and not those of the nearest strikes", async () => {
+    const legs = [
+      { optionId: "put-60000", strike: 60_000, right: "Put" as const, ratio: 1, direction: "Buy" as const },
+      { optionId: "put-50000", strike: 50_000, right: "Put" as const, ratio: 1, direction: "Sell" as const },
+    ];
+    const option: QuotedOptionRequest = {
+      ...christmasPut,
+      asked: { side: "Buy", contracts: 0.4 },
+      strategy: { kind: "PutSpread", legs },
+    };
+    const { client } = ticketFor(option);
+
+    expect(shown(ticket().getAttribute("aria-label") ?? "")).toContain(
+      shown(`+1 ${formatters.strike.format(60_000)} P / −1 ${formatters.strike.format(50_000)} P`),
+    );
+    fireEvent.click(requestButton());
+
+    await waitFor(() => expect(client.requestStrategy).toHaveBeenCalledWith("Put spread", option, legs, "0.4", false));
+  });
+
   it("opened to roll a position, starts at its size and says when no later expiry lists the option", async () => {
     ticketFor({ ...christmasPut, rolls: { side: "Buy", contracts: 4 } });
 

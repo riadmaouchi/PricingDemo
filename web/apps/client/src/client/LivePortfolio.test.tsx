@@ -102,12 +102,11 @@ describe("live portfolio of a client", () => {
 
   it("follows the chains of the options tried, expired ones left out, and opens the ticket of one", async () => {
     streamed.board = boardOf();
-    const tried = (optionId: string, expiryDate: string) => ({
-      ...simulatedFrom({ optionId, expiryDate, underlyingSymbol: "BTC", strike: 50_000, right: "Call" }),
-    });
+    const tried = (optionId: string, expiryDate: string) =>
+      simulatedFrom({ optionId, expiryDate, underlyingSymbol: "BTC", strike: 50_000, right: "Call" });
     window.localStorage.setItem(
       simulatedOptionsStorageKey,
-      JSON.stringify([tried("c-50", "2026-12-25"), tried("old", "2026-11-27")]),
+      JSON.stringify([...tried("c-50", "2026-12-25"), ...tried("old", "2026-11-27")]),
     );
     const onShowChain = vi.fn();
     render(

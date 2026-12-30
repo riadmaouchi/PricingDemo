@@ -77,6 +77,61 @@ public sealed class PricingSheetValuationTests
         value.Refusal.ShouldBe("SurfaceOutsideTheSpreads");
     }
 
+    [Fact]
+    public async Task Listed_rows_with_a_volatility_of_their_own_are_valued_at_it_in_one_call_and_keep_the_screen()
+    {
+        var chain = Substitute.For<IOptionChainGrain>();
+        var listedCall = ListedChain.Values.OptionIds[0];
+        OptionAtVolatility[] asked = [];
+        grains.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For("BTC", Christmas), Arg.Any<string?>()).Returns(chain);
+        chain.ValueAtVolatilitiesAsync(Arg.Do<OptionAtVolatility[]>(options => asked = options))
+            .Returns([new OptionValuationReading(4_000, 0.55, 0.0002, 80, -99), null]);
+
+        var values = await ValuationOver(new ChainsListed(ListedChain)).ValueAsync(
+            [
+                new PricingSheetRowMessage("BTC", "2026-12-25", 60_000, "Call"),
+                new PricingSheetRowMessage("BTC", "2026-12-25", 60_000, "Call", 0.7),
+                new PricingSheetRowMessage("BTC", "2026-12-25", 60_000, "Call", 0.8),
+            ],
+            TestContext.Current.CancellationToken);
+
+        asked.ShouldBe([new OptionAtVolatility(listedCall, 0.7), new OptionAtVolatility(listedCall, 0.8)]);
+        (values[0].DeskFairValue, values[0].DeskVolatility).ShouldBe((3_120, 0.57));
+        (values[1].DeskFairValue, values[1].TheoreticalValue, values[1].Delta, values[1].Gamma, values[1].Vega, values[1].Theta)
+            .ShouldBe((4_000, 3_000, 0.55, 0.0002, 80, -99));
+        (values[1].BidPrice, values[1].AskPrice, values[1].ModelVolatility, values[1].DeskVolatility).ShouldBe((2_990, 3_010, 0.55, 0.7));
+        (values[2].Source, values[2].Refusal).ShouldBe((PricingSheetValueMessage.Unavailable, "NoSpot"));
+        await chain.ReceivedWithAnyArgs(1).ValueAtVolatilitiesAsync(default!);
+    }
+
+    [Fact]
+    public async Task An_unlisted_row_with_a_volatility_of_its_own_is_valued_at_it_without_the_surface()
+    {
+        underlying.ValueUnlistedOptionAtVolatilityAsync(Christmas, 61_000, OptionRightCode.Call, 0.7)
+            .Returns(new UnlistedOptionReading(Christmas, 61_000, OptionRightCode.Call, null, 4_200, 0.6, 0.0001, 72, -95, 0.7, 60_100, 0.04, "Futures", 0.02));
+
+        var value = (await ValuationOver(new ChainsListed(ListedChain)).ValueAsync([new PricingSheetRowMessage("BTC", "2026-12-25", 61_000, "Call", 0.7)], TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+
+        (value.Source, value.DeskFairValue, value.DeskVolatility).ShouldBe((PricingSheetValueMessage.Unlisted, 4_200, 0.7));
+        await underlying.DidNotReceiveWithAnyArgs().ValueUnlistedOptionAsync(default, default, default);
+    }
+
+    [Theory]
+    [InlineData(0.0099, false)]
+    [InlineData(0.01, true)]
+    [InlineData(5, true)]
+    [InlineData(5.01, false)]
+    [InlineData(double.NaN, false)]
+    public async Task A_typed_volatility_is_between_one_and_five_hundred_percent(double volatility, bool isValued)
+    {
+        underlying.ValueUnlistedOptionAtVolatilityAsync(Christmas, 61_000, OptionRightCode.Call, volatility)
+            .Returns(new UnlistedOptionReading(Christmas, 61_000, OptionRightCode.Call, null, 1));
+
+        var value = (await ValuationOver(new ChainsListed(ListedChain)).ValueAsync([new PricingSheetRowMessage("BTC", "2026-12-25", 61_000, "Call", volatility)], TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+
+        value.Refusal.ShouldBe(isValued ? null : "InvalidVolatility");
+    }
+
     [Theory]
     [InlineData("", "2026-12-25", 60_000, "Call")]
     [InlineData("BTC", "25/12/2026", 60_000, "Call")]

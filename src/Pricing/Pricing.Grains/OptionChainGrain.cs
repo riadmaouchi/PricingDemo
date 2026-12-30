@@ -170,6 +170,11 @@ public sealed class OptionChainGrain(
         return Task.FromResult(values);
     }
 
+    public Task<OptionValuationReading?[]> ValueAtVolatilitiesAsync(OptionAtVolatility[] optionsAtVolatility) =>
+        Task.FromResult(Array.ConvertAll(optionsAtVolatility, option => pricingSheet?.ValuationAtVolatility(option.OptionId, option.Volatility) is { } valuation
+            ? new OptionValuationReading(valuation.TheoreticalValue, valuation.Delta, valuation.Gamma, valuation.Vega, valuation.Theta)
+            : null));
+
     public Task<IReadOnlyList<StressedTheoreticalValue>> ValueUnderStressAsync(IReadOnlyList<Guid> optionIds, IReadOnlyList<MarketMoveLine> moves)
     {
         IReadOnlyList<StressedTheoreticalValue> values =

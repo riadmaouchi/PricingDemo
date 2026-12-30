@@ -387,6 +387,7 @@ export type PricingSheetRowMessage = {
   ExpiryDate: string;
   Strike: number;
   Right: string;
+  Volatility: number | null;
 };
 
 export type PricingSheetValueMessage = {
@@ -402,6 +403,7 @@ export type PricingSheetValueMessage = {
   AskPrice: number;
   ModelVolatility: number;
   Forward: number;
+  DeskVolatility: number;
 };
 
 export type QuoteAcceptanceMessage = {

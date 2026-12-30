@@ -1,11 +1,14 @@
-import { screenSettled } from "@pricing/desk-kit/shell/screenSettled.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import i18next from "i18next";
 import type { ReactNode } from "react";
 import { App } from "./App";
 import type { StationMarket } from "./shell/DeskShell";
-import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds } from "./shell/lazyShellViews.testkit";
+import {
+  loadTheLazyViewsOfTheShell,
+  longestFirstLoadInMilliseconds,
+  screenSettled,
+} from "./shell/lazyShellViews.testkit";
 
 vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
   useOptionChainStream: () => ({ board: null, status: "connecting" }),

@@ -1,4 +1,3 @@
-import { screenSettled } from "@pricing/desk-kit/shell/screenSettled.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
@@ -7,7 +6,7 @@ import { memoryLocation } from "wouter/memory-location";
 import { DeskShell, deskViewStorageKey } from "./DeskShell";
 import { chordLeader, viewShortcutKeys } from "./deskShortcuts";
 import { holdKey, isKeyHeld } from "./keysInUse";
-import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds } from "./lazyShellViews.testkit";
+import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds, screenSettled } from "./lazyShellViews.testkit";
 import { allDeskViews } from "./TopBar";
 
 const trader = { subject: "ada", displayName: "Ada", deskRoles: ["trader"] };

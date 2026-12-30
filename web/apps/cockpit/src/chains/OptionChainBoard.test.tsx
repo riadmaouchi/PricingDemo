@@ -10,11 +10,11 @@ import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages
 import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import { QuoteTicketsProvider, useQuoteTickets } from "@pricing/desk-kit/quotes/quoteTickets";
-import { screenSettled } from "@pricing/desk-kit/shell/screenSettled.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
 import type { ReactNode } from "react";
+import { screenSettled } from "../shell/lazyShellViews.testkit";
 
 const lazyPanelTimeoutInMilliseconds = 5_000;
 

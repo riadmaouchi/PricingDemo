@@ -1,8 +1,13 @@
+.own-portfolio {
+  display: grid;
+  gap: 1rem;
+}
+
 .portfolio-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 0.75rem;
-  margin: 0 0 1rem;
+  margin: 0;
 }
 
 .portfolio-figures > div {
@@ -21,6 +26,34 @@
   margin: 0.25rem 0 0;
   font-family: var(--font-numeric);
   font-size: var(--type-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.portfolio-figures .portfolio-figure-note {
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--type-xs);
+}
+
+.portfolio-figures .portfolio-figure-note[data-state="missing"] {
+  color: var(--negative);
+}
+
+.portfolio-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+
+.portfolio-details dt {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.portfolio-details dd {
+  margin: 0;
+  font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
 }
 

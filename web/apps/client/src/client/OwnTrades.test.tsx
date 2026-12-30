@@ -1,4 +1,5 @@
 import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
+import { chainNameOf } from "@pricing/desk-kit/i18n/optionNames";
 import { relativeTimeOf } from "@pricing/desk-kit/i18n/relativeTime";
 import { QuoteTicketsProvider, useQuoteTickets } from "@pricing/desk-kit/quotes/quoteTickets";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,6 +9,7 @@ import { deskTestInstant } from "../../../../testSetup";
 import { OwnPortfolioPage, type OwnRequest, OwnTrades, ownRequestsPath } from "./OwnTrades";
 
 vi.mock("./OwnTokenAccount", () => ({ OwnTokenAccount: () => <p>own token account</p> }));
+vi.mock("./MarginFigure", () => ({ MarginFigure: () => <div>margin of the client</div> }));
 
 const formatters = formattersFor("fr");
 
@@ -101,9 +103,15 @@ describe("own trades of a client", () => {
       .getAllByRole("listitem")
       .filter((item) => item.parentElement === timeline);
     expect(fetch.mock.calls[0]?.[0]).toBe(ownRequestsPath);
-    expect(tradedStory).toHaveClass("own-trade--traded");
-    expect(tradedStory?.textContent).toContain(`+1 BTC`);
-    expect(tradedStory?.textContent).toContain(i18next.t("client.activity.story.asked"));
+    expect(tradedStory?.querySelector("details")).not.toHaveAttribute("open");
+    expect(tradedStory?.querySelector('[data-end="traded"]')).not.toBeNull();
+    expect(tradedStory?.textContent).toContain(
+      `${chainNameOf("BTC", "2026-12-25", formatters)} ${formatters.strike.format(62_000)} ${i18next.t("trades.rights.Call")} × 10`,
+    );
+    expect(tradedStory?.textContent).not.toContain("+1 BTC");
+    expect(tradedStory?.querySelector(".request-line-detail")?.textContent).toContain(
+      `${i18next.t("client.activity.detail.amount")}${formatters.price.format(30_500)}`,
+    );
     expect(tradedStory?.textContent).toContain(
       i18next.t("client.activity.story.traded", {
         side: i18next.t("trades.sides.Buy"),
@@ -112,10 +120,10 @@ describe("own trades of a client", () => {
     );
     const settled = Date.parse("2026-12-17T09:01:00Z");
     const times = Array.from(tradedStory?.querySelectorAll("time") ?? []);
-    expect(times.map((time) => time.getAttribute("datetime"))).toEqual([traded.requestedAt, traded.settledAt]);
-    expect(times[1]?.textContent).toBe(relativeTimeOf(settled, deskTestInstant, formatters.relativeTime));
-    expect(times[1]?.getAttribute("title")).toContain(formatters.time.format(new Date(settled)));
-    expect(declinedStory).toHaveClass("own-trade--rejected");
+    expect(times.map((time) => time.getAttribute("datetime"))).toEqual([traded.settledAt, traded.requestedAt]);
+    expect(times[0]?.textContent).toBe(relativeTimeOf(settled, deskTestInstant, formatters.relativeTime));
+    expect(times[0]?.getAttribute("title")).toContain(formatters.time.format(new Date(settled)));
+    expect(declinedStory?.querySelector('[data-end="declined"]')).not.toBeNull();
     expect(declinedStory?.textContent).toContain(i18next.t("client.activity.story.declined", { reason: "too large" }));
     expect(declinedStory?.textContent).toContain("−1 BTC");
   });
@@ -186,7 +194,7 @@ describe("own trades of a client", () => {
     const filters = screen.getByRole("group", { name: i18next.t("trades.filter") });
     fireEvent.click(within(filters).getByRole("button", { name: i18next.t("trades.filters.Rejected") }));
     expect(stories()).toHaveLength(1);
-    expect(stories()[0]).toHaveClass("own-trade--rejected");
+    expect(stories()[0]?.querySelector('[data-end="declined"]')).not.toBeNull();
     expect(within(filters).getByRole("button", { name: i18next.t("trades.filters.Rejected") })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -241,6 +249,7 @@ describe("own trades of a client", () => {
     expect(await screen.findByRole("region", { name: i18next.t("trades.portfolio.title") })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: i18next.t("client.activity.timeline") })).toBeNull();
     expect(screen.getByText("own token account")).toBeInTheDocument();
+    expect(screen.getByText("margin of the client")).toBeInTheDocument();
     unmount();
 
     render(

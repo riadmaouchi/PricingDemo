@@ -1,3 +1,4 @@
+import type { ChainFocus } from "@pricing/desk-kit/chains/chainFocus";
 import { ExpiryStrip } from "@pricing/desk-kit/chains/ExpiryStrip";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import { useChainInTheAddress } from "@pricing/desk-kit/chains/useChainInTheAddress";
@@ -100,7 +101,12 @@ function rememberView(view: DeskView) {
   }
 }
 
-export type StationMarket = { chain: ReactNode; board: TraderBoard | null; underlyingSymbol: string };
+export type StationMarket = {
+  chainOf: (focus: ChainFocus) => ReactNode;
+  board: TraderBoard | null;
+  underlyingSymbol: string;
+  followChain: (chain: ChainSelection) => void;
+};
 
 type DeskShellProps = {
   availableViewsOf: (user: SignedInTrader) => readonly DeskView[];
@@ -208,7 +214,7 @@ export function DeskShell({
     return <Redirect to={deskPathOf(shownView, selection)} replace />;
   }
   const boardHostProps = pricingParametersOf ? { pricingParametersOf } : {};
-  const chainBoard = (
+  const chainBoardWith = (focus: ChainFocus | null) => (
     <OptionChainBoard
       board={board}
       status={status}
@@ -216,7 +222,7 @@ export function DeskShell({
       theme={theme}
       isFavourite={streamedSelection !== null && isFavourite(favourites, streamedSelection)}
       canRequestPrices={shownView !== "station" && canRequestPrices(trader.data)}
-      isInTheStation={shownView === "station"}
+      focus={focus}
       {...boardHostProps}
       besideTheChain={
         shownView === "chain" && arrangesPanels ? (
@@ -328,7 +334,7 @@ export function DeskShell({
                     offeredKinds={cockpitWidgets}
                     renderWidget={(kind) => {
                       if (kind === "chain") {
-                        return chainBoard;
+                        return chainBoardWith(null);
                       }
                       if (kind === "smile") {
                         return <SmileWidget board={board} theme={theme} />;
@@ -344,7 +350,7 @@ export function DeskShell({
                 {arrangesPanels && sidePanel !== "none" ? (
                   <Suspense fallback={<div className="grid-skeleton" />}>
                     <ChainWorkspace
-                      board={chainBoard}
+                      board={chainBoardWith(null)}
                       side={
                         <Suspense fallback={<div className="grid-skeleton" />}>
                           {sidePanel === "assistant" ? (
@@ -359,14 +365,19 @@ export function DeskShell({
                     />
                   </Suspense>
                 ) : (
-                  chainBoard
+                  chainBoardWith(null)
                 )}
               </main>
             )}
             {shownView === "station" && (
               <main className="terminal-main">
                 <Suspense fallback={<div className="grid-skeleton" />}>
-                  {stationOf?.({ chain: chainBoard, board, underlyingSymbol: selection.underlyingSymbol })}
+                  {stationOf?.({
+                    chainOf: chainBoardWith,
+                    board,
+                    underlyingSymbol: selection.underlyingSymbol,
+                    followChain: setSelection,
+                  })}
                 </Suspense>
               </main>
             )}

@@ -1,0 +1,45 @@
+.price-calculator {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.price-calculator-option {
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+
+.price-calculator-terms {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.price-calculator-terms > label,
+.price-calculator-figures > dt {
+  color: var(--text-muted);
+}
+
+.price-calculator-right {
+  grid-column: 1 / -1;
+}
+
+.price-calculator-terms > select {
+  height: 2rem;
+  border: 1px solid var(--border);
+  padding: 0 0.5rem;
+  background: var(--surface-2);
+  font-family: var(--font-numeric);
+}
+
+.price-calculator-figures {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+}
+
+.price-calculator-figures > dd {
+  font-family: var(--font-numeric);
+  text-align: right;
+}

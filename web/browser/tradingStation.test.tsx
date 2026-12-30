@@ -3,7 +3,7 @@ import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import { quoteStream } from "@pricing/desk-kit/quotes/quoteStreams.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { page } from "vitest/browser";
 import { OptionChainBoard } from "../apps/cockpit/src/chains/OptionChainBoard";
 import { TradingStation } from "../apps/cockpit/src/station/TradingStation";
@@ -58,16 +58,17 @@ function stationShownIn(width: number) {
             <TradingStation
               board={board}
               underlyingSymbol="BTC"
-              chain={
+              followChain={() => {}}
+              chainOf={(focus) => (
                 <OptionChainBoard
                   board={board}
                   status="streaming"
                   now={0}
                   isFavourite={false}
                   onToggleFavourite={() => {}}
-                  isInTheStation
+                  focus={focus}
                 />
-              }
+              )}
             />
           </main>
         </div>
@@ -122,6 +123,27 @@ describe("the trading station in a real browser", () => {
     expect(book.top).toBeGreaterThanOrEqual(chain.bottom);
     expect(book.bottom).toBeLessThanOrEqual(height);
     await expectTheWholeChainIn(chain);
+  });
+
+  it("shows the strike of the request, then calculates the option clicked in the chain", async () => {
+    await page.viewport(1440, height);
+    stationShownIn(1384);
+    await waitFor(() => {
+      const strike = document.querySelector<HTMLElement>(".row-chosen-call .cell-strike");
+      expect(strike?.textContent).toMatch(/60.?000/);
+      expect(strike?.getBoundingClientRect().bottom).toBeLessThanOrEqual(boxOf("chain").bottom);
+    });
+    const cellOf = (side: string) =>
+      document.querySelector(`.row-chosen-${side} .ag-cell[col-id="${side}-Delta"]`) as HTMLElement;
+    const other = document.querySelector('.row-chosen-call .ag-cell[col-id="put-Delta"]') as HTMLElement;
+    expect(getComputedStyle(cellOf("call")).backgroundColor).not.toBe(getComputedStyle(other).backgroundColor);
+
+    fireEvent.click(other);
+
+    const calculator = await screen.findByRole("region", { name: "Price calculator" });
+    expect(calculator.querySelector("h2")?.textContent).toMatch(/60.?000 P$/);
+    await waitFor(() => expect(document.querySelectorAll(".row-chosen-put")).toHaveLength(1));
+    expect(document.querySelectorAll(".row-chosen-call")).toHaveLength(0);
   });
 
   it.each([1120, 1280, 1399])(

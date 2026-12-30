@@ -1,3 +1,10 @@
+import type { ChainFocus } from "@pricing/desk-kit/chains/chainFocus";
+import {
+  applyTraderBoardMessage,
+  type TraderBoard,
+  type TraderBoardMessage,
+} from "@pricing/desk-kit/chains/traderBoard";
+import { measuresFor, traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages.testkit";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import type { DeskQuotingMessage, QuoteStreamMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import { quoteStream } from "@pricing/desk-kit/quotes/quoteStreams.testkit";
@@ -30,14 +37,52 @@ const position = (overrides: Partial<DeskPosition> = {}): DeskPosition => ({
 const deskOf = (overrides: Partial<DeskQuotingMessage> = {}) =>
   ({ IsHalted: false, Exposure: [], Hedges: null, AwaitedHedges: null, ...overrides }) as DeskQuotingMessage;
 
+const now = Date.now();
+
+function boardOf(symbol = "BTC", overrides: Partial<TraderBoardMessage> = {}): TraderBoard {
+  const application = applyTraderBoardMessage(
+    null,
+    traderBoardMessage({
+      UnderlyingSymbol: symbol,
+      ExpiryDate: "2026-12-25",
+      ValuedAtUnixMilliseconds: now,
+      Composition: {
+        OptionIds: ["call-60000", "put-60000", "call-70000", "put-70000"],
+        IsCall: [true, false, true, false],
+        Strikes: [60_000, 60_000, 70_000, 70_000],
+      },
+      values: {
+        TheoreticalValue: [3_000, 2_900, 800, 10_600],
+        TickSize: [5, 5, 5, 5],
+        Delta: [0.5, -0.5, 0.2, -0.8],
+        Vega: [5_000, 5_000, 3_000, 3_000],
+        BidPrice: [2_990, 2_890, 790, Number.NaN],
+        AskPrice: [3_010, 2_910, 810, Number.NaN],
+      },
+      ...overrides,
+    }),
+  );
+  if (!("board" in application)) {
+    throw new Error("the test board was not applied");
+  }
+  return application.board;
+}
+
 type Shown = {
+  board?: TraderBoard | null;
   streams?: QuoteStreamMessage[];
   desk?: DeskQuotingMessage;
   positions?: DeskPosition[] | null;
   underlyingSymbol?: string;
 };
 
-async function station({ streams = [], desk = deskOf(), positions = [], underlyingSymbol = "BTC" }: Shown = {}) {
+async function station({
+  streams = [],
+  desk = deskOf(),
+  positions = [],
+  underlyingSymbol = "BTC",
+  board = null,
+}: Shown = {}) {
   vi.stubGlobal("fetch", async (address: string) => {
     if (address.includes("positions")) {
       return positions === null ? new Response(null, { status: 503 }) : Response.json(positions);
@@ -62,12 +107,18 @@ async function station({ streams = [], desk = deskOf(), positions = [], underlyi
     hedge: vi.fn(async () => ({ IsExecuted: true, Refusal: null, Hedge: hedgeOf() })),
     pull: vi.fn(async () => Promise.reject(new Error("silo away"))),
   };
+  const followChain = vi.fn();
+  const latestFocus: { current: ChainFocus | null } = { current: null };
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <QuoteRequestClientContext.Provider value={client as unknown as QuoteRequestClient}>
         <TradingStation
-          chain={<p>the chain</p>}
-          board={null}
+          chainOf={(focus) => {
+            latestFocus.current = focus;
+            return <p>the chain</p>;
+          }}
+          followChain={followChain}
+          board={board}
           underlyingSymbol={underlyingSymbol}
           chime={() => {}}
           readMarkOuts={async () => []}
@@ -77,7 +128,10 @@ async function station({ streams = [], desk = deskOf(), positions = [], underlyi
   );
   const show = (views: QuoteStreamMessage[]) => act(async () => push(views));
   await show(streams);
-  return { client, show };
+  const focus = () => latestFocus.current as ChainFocus;
+  const choose = (strike: number, side: "call" | "put") =>
+    act(async () => focus().onChooseOption({ underlyingSymbol: "BTC", expiryDate: "2026-12-25", strike, side }));
+  return { client, show, focus, choose, followChain };
 }
 
 const requests = () => screen.getByRole("region", { name: i18next.t("blotter.title") });
@@ -87,6 +141,153 @@ const ticket = () => screen.queryByRole("complementary", { name: i18next.t("blot
 const book = (underlying = "BTC") => screen.getByRole("region", { name: i18next.t("station.book", { underlying }) });
 const openHedges = (underlying = "BTC") =>
   fireEvent.click(within(book(underlying)).getByRole("radio", { name: i18next.t("station.hedges", { underlying }) }));
+
+const calculator = () => screen.queryByRole("region", { name: i18next.t("station.calculator") });
+const showPart = (part: "request" | "calculator") =>
+  fireEvent.click(screen.getByRole("radio", { name: i18next.t(`station.ticketParts.${part}`) }));
+const figureOf = (label: string) =>
+  within(calculator() as HTMLElement)
+    .getByText(label)
+    .nextElementSibling?.textContent?.replaceAll(/\s/g, " ");
+
+describe("what follows the request", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const calendar = quoteStream({
+    RequestId: "calendar",
+    ExpiresAtUnixMilliseconds: now + 90_000,
+    Legs: [
+      { OptionId: "near", Strike: "60000", Right: "Call", Ratio: 1, Direction: "Sell", ExpiryDate: "2026-12-25" },
+      { OptionId: "far", Strike: "65000", Right: "Put", Ratio: 1, Direction: "Buy", ExpiryDate: "2027-01-29" },
+    ],
+  });
+
+  it("puts the chain, the smile and the positions on the options of the request chosen", async () => {
+    const { focus, followChain } = await station({
+      streams: [
+        quoteStream({ RequestId: "ether", UnderlyingSymbol: "ETH", ExpiresAtUnixMilliseconds: now + 30_000 }),
+        calendar,
+      ],
+      positions: [position({ optionId: "near" }), position({ optionId: "other", strike: 80_000 })],
+    });
+    expect(followChain).toHaveBeenLastCalledWith({ underlyingSymbol: "ETH", expiryDate: "2026-12-25" });
+
+    fireEvent.click(requestLine("calendar"));
+
+    expect(followChain).toHaveBeenLastCalledWith({ underlyingSymbol: "BTC", expiryDate: "2026-12-25" });
+    expect(focus().options).toEqual([
+      { underlyingSymbol: "BTC", expiryDate: "2026-12-25", strike: 60_000, side: "call" },
+      { underlyingSymbol: "BTC", expiryDate: "2027-01-29", strike: 65_000, side: "put" },
+    ]);
+    const table = await within(book()).findByRole("table", { name: i18next.t("positions.openSection") });
+    const chosen = table.querySelectorAll('[aria-current="true"]');
+    expect(chosen).toHaveLength(1);
+    expect(chosen[0]?.textContent).toMatch(/60\s?000/);
+  });
+
+  it("leaves the trader on another chain until the request is chosen again", async () => {
+    const { followChain, show } = await station({ streams: [calendar] });
+    expect(followChain).toHaveBeenCalledTimes(1);
+
+    await show([{ ...calendar, QuoteVersion: 2 }]);
+    expect(followChain).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(requestLine("calendar"));
+    expect(followChain).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the calculator of the ticket", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("prices the call at the money while no request is open, for any quantity and margin", async () => {
+    const { focus, followChain } = await station({ board: boardOf() });
+
+    expect(followChain).not.toHaveBeenCalled();
+    expect(focus().options).toEqual([
+      { underlyingSymbol: "BTC", expiryDate: "2026-12-25", strike: 60_000, side: "call" },
+    ]);
+    expect(figureOf(i18next.t("blotter.bid"))).toBe("2 995,00");
+    expect(figureOf(i18next.t("blotter.ask"))).toBe("3 005,00");
+    expect(figureOf(i18next.t("station.marketPrice"))).toBe("2 990,00 / 3 010,00");
+
+    fireEvent.change(screen.getByLabelText(i18next.t("station.quantity")), { target: { value: "2,5" } });
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.widen") }));
+
+    expect(figureOf(i18next.t("station.clientReceives"))).toBe("7 475,00");
+    expect(figureOf(i18next.t("station.clientPays"))).toBe("7 525,00");
+    expect(figureOf(i18next.t("station.deltaOfTheQuantity", { underlying: "BTC" }))).toMatch(/^1,25/);
+    expect(figureOf(i18next.t("station.vegaOfTheQuantity"))).toBe("125,00");
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.tighten") }));
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.tighten") }));
+    expect(figureOf(i18next.t("blotter.bid"))).toBe("2 995,00");
+  });
+
+  it("asks for a quantity it can read before giving an amount", async () => {
+    await station({ board: boardOf() });
+    const quantity = screen.getByLabelText(i18next.t("station.quantity"));
+
+    fireEvent.change(quantity, { target: { value: "two" } });
+
+    expect(quantity).toHaveAttribute("aria-invalid", "true");
+    expect(figureOf(i18next.t("station.clientPays"))).toBe("—");
+  });
+
+  it("changes option from the chain or from its own fields", async () => {
+    const { focus, choose } = await station({ board: boardOf() });
+
+    await choose(70_000, "call");
+    expect(figureOf(i18next.t("blotter.ask"))).toBe("805,00");
+    expect(screen.getByLabelText(i18next.t("grid.strike"))).toHaveValue("70000");
+
+    fireEvent.click(screen.getByRole("radio", { name: i18next.t("inspector.put") }));
+    fireEvent.change(screen.getByLabelText(i18next.t("grid.strike")), { target: { value: "60000" } });
+    expect(focus().options).toMatchObject([{ strike: 60_000, side: "put" }]);
+    expect(figureOf(i18next.t("blotter.ask"))).toBe("2 905,00");
+  });
+
+  it("goes back to the option at the money when the chain shown is another one", async () => {
+    const { focus, choose } = await station({ board: boardOf("ETH"), underlyingSymbol: "ETH" });
+
+    await choose(70_000, "put");
+
+    expect(focus().options).toMatchObject([{ underlyingSymbol: "ETH", strike: 60_000, side: "call" }]);
+  });
+
+  it("opens beside a request without losing it, and gives way when a request is chosen", async () => {
+    const { choose, focus, followChain } = await station({ streams: [quoteStream()], board: boardOf() });
+    expect(calculator()).toBeNull();
+
+    await choose(70_000, "call");
+    expect(calculator()).toBeInTheDocument();
+    expect(ticket()).toBeNull();
+    expect(requestLine("request-1")).toHaveAttribute("aria-current", "false");
+
+    showPart("request");
+    expect(ticket()).toBeInTheDocument();
+    expect(focus().options).toMatchObject([{ strike: 60_000 }]);
+    expect(followChain).toHaveBeenCalledTimes(2);
+
+    showPart("calculator");
+    expect(calculator()).toBeInTheDocument();
+    fireEvent.click(requestLine("request-1"));
+    expect(ticket()).toBeInTheDocument();
+  });
+
+  it("gives no price on a market that is no longer up to date", async () => {
+    await station({ board: boardOf("BTC", { IsSpotStale: true }) });
+
+    expect(screen.getByText(i18next.t("station.marketNotFresh"))).toBeInTheDocument();
+    expect(figureOf(i18next.t("blotter.bid"))).toBe("—");
+  });
+
+  it("says when the option has no value", async () => {
+    await station({ board: boardOf("BTC", { Measures: measuresFor({}, 4) }) });
+
+    expect(screen.getByText(i18next.t("station.noValue"))).toBeInTheDocument();
+  });
+});
 
 describe("trading station", () => {
   afterEach(() => vi.unstubAllGlobals());

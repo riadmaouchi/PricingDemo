@@ -3,7 +3,6 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
   gap: 1.5rem;
   align-items: start;
-  padding: 1rem;
   font-size: var(--type-sm);
 }
 

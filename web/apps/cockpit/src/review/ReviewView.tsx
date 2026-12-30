@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { type ComponentType, lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LoadingState } from "@/components/kit/LoadingState";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { HandoverPage } from "./HandoverPage";
@@ -8,9 +9,19 @@ import "./ReviewView.css";
 
 addCockpitViewMessages();
 
-const reviewPages = { takingOver: TakingOverPage, handover: HandoverPage } as const;
-type ReviewPage = keyof typeof reviewPages;
-const pageNames = Object.keys(reviewPages) as ReviewPage[];
+const pageNames = ["takingOver", "dayReport", "clientProfits", "requestAnalysis", "rulesReview", "handover"] as const;
+type ReviewPage = (typeof pageNames)[number];
+
+const reviewPages: Record<ReviewPage, ComponentType> = {
+  takingOver: TakingOverPage,
+  dayReport: lazy(() => import("../analysis/DayReport").then((module) => ({ default: module.DayReport }))),
+  clientProfits: lazy(() =>
+    import("../analysis/ClientProfitability").then((module) => ({ default: module.ClientProfitability })),
+  ),
+  requestAnalysis: lazy(() => import("../analysis/RequestPivot").then((module) => ({ default: module.RequestPivot }))),
+  rulesReview: lazy(() => import("./RulesReview").then((module) => ({ default: module.RulesReview }))),
+  handover: HandoverPage,
+};
 
 export function ReviewView() {
   const { t } = useTranslation();
@@ -31,7 +42,11 @@ export function ReviewView() {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <Page />
+      <div className="review-page">
+        <Suspense fallback={<LoadingState label={t("review.loading")} />}>
+          <Page />
+        </Suspense>
+      </div>
     </div>
   );
 }

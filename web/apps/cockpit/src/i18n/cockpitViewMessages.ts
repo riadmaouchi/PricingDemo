@@ -651,6 +651,17 @@ const cockpitViewMessageTree = {
     },
     emptyTitle: { fr: "Aucun paramètre", en: "No parameters" },
   },
+  requestHandling: {
+    label: { fr: "Prise en charge", en: "Handling" },
+    takeOn: { fr: "Je m'en occupe", en: "I'll take it" },
+    takeOver: { fr: "Reprendre", en: "Take over" },
+    release: { fr: "Rendre", en: "Release" },
+    handOver: { fr: "Passer à…", en: "Hand over to…" },
+    nobody: { fr: "Personne ne s'en occupe", en: "Nobody is on it" },
+    you: { fr: "Vous vous en occupez", en: "You are on it" },
+    colleague: { fr: "{{trader}} s'en occupe", en: "{{trader}} is on it" },
+    markYou: { fr: "Vous", en: "You" },
+  },
   openRequestOrder: {
     label: { fr: "Trier par", en: "Sort by" },
     urgency: { fr: "Temps restant", en: "Time left" },
@@ -1052,6 +1063,9 @@ const cockpitViewMessageTree = {
       Expired: { fr: "Expiration", en: "Expiry" },
       Restored: { fr: "Rétablie après interruption", en: "Restored after an interruption" },
       VolatilityShifted: { fr: "Volatilité ajustée", en: "Volatility shifted" },
+      TakenOn: { fr: "Prise en charge", en: "Taken on" },
+      HandedOver: { fr: "Passée à un collègue", en: "Handed over" },
+      Released: { fr: "Rendue au desk", en: "Released" },
     },
   },
   positions: {

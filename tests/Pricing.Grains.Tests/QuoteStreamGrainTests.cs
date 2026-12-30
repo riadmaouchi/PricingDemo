@@ -111,6 +111,8 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         await ShowsAtOnceAsync("manual-trader", decidedBy => stream.PriceManuallyAsync(fair - 500m, fair + 500m, decidedBy));
         await ShowsAtOnceAsync("leg-trader", decidedBy => stream.PriceByLegAsync(legs, decidedBy));
         (await stream.DescribeAsync() is { Mode: "Manual" } byLeg ? (byLeg.Bid, byLeg.Ask) : (null, null)).ShouldBe((fair - 1_000m, fair + 2_000m));
+        await ShowsAtOnceAsync("handling-trader", decidedBy => stream.AssignAsync(decidedBy, decidedBy));
+        (await stream.DescribeAsync()).HandledBy.ShouldBe("handling-trader");
         await ShowsAtOnceAsync("pulling-trader", stream.PullAsync);
         await ShowsAtOnceAsync("resuming-trader", stream.ResumeAsync);
         await ShowsAtOnceAsync("rejecting-trader", decidedBy => stream.RejectAsync("too large for today", decidedBy));

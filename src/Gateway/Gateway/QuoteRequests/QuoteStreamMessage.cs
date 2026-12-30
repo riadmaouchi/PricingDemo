@@ -40,7 +40,8 @@ public sealed record QuoteStreamMessage(
     DeltaHedgeMessage? DeltaHedge = null,
     LegQuoteMessage[]? ManualLegQuotes = null,
     LastLookMessage? LastLook = null,
-    string[]? Actions = null);
+    string[]? Actions = null,
+    string? HandledBy = null);
 
 public sealed record LastLookMessage(long QuoteValidityMilliseconds, long MarketDataToleranceMilliseconds, LastLookHitMessage[] Hits);
 
@@ -165,9 +166,11 @@ public sealed record DeskQuotingMessage(
     string NearExpiryLossToWarnAt = "0",
     DeskLiftedHaltMessage[]? LiftedHalts = null,
     DeskLimitRaiseMessage[]? LimitRaises = null,
-    AwaitedHedgeMessage[]? AwaitedHedges = null)
+    AwaitedHedgeMessage[]? AwaitedHedges = null,
+    string[]? PresentTraders = null,
+    string? SignsAs = null)
 {
-    public static DeskQuotingMessage Of(DeskQuotingStatus status, string traderId) =>
+    public static DeskQuotingMessage Of(DeskQuotingStatus status, string traderId, string signsAs) =>
         new(
             status.IsHalted,
             status.HaltedAt?.ToUnixTimeMilliseconds(),
@@ -189,7 +192,9 @@ public sealed record DeskQuotingMessage(
             Invariant(status.NearExpiryLossToWarnAt),
             [.. (status.LiftedHalts ?? []).Select(DeskLiftedHaltMessage.Of)],
             [.. (status.LimitRaises ?? []).Select(raise => DeskLimitRaiseMessage.Of(raise, traderId))],
-            [.. (status.AwaitedHedges ?? []).Select(AwaitedHedgeMessage.Of)]);
+            [.. (status.AwaitedHedges ?? []).Select(AwaitedHedgeMessage.Of)],
+            status.PresentTraders ?? [],
+            signsAs);
 
     private static string DayOf(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -348,6 +353,7 @@ public static class QuoteStreamMessages
         view.ToMessage() with
         {
             Actions = view.TraderActions ?? [],
+            HandledBy = view.HandledBy,
             ManualLegQuotes = view.ManualLegQuotes is { } legQuotes ? [.. legQuotes.Select(quote => new LegQuoteMessage(quote.OptionId, quote.Bid.ToWire(), quote.Ask.ToWire()))] : null,
             LastLook = view.LastLook is { } lastLook ? LastLookMessageOf(lastLook) : null,
             DeskPricing = new DeskPricingMessage(

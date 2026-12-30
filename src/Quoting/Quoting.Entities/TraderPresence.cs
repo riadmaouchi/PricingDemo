@@ -16,6 +16,8 @@ public sealed record AbsenceWatch(TimeSpan Timeout, TimeSpan Warning)
 
 public sealed class TraderPresence(DateTimeOffset watchedSince)
 {
+    public static readonly TimeSpan PresentFor = TimeSpan.FromMinutes(1);
+
     private readonly Dictionary<string, DateTimeOffset> lastSeen = new(StringComparer.Ordinal);
 
     public DateTimeOffset LastPresence { get; private set; } = watchedSince;
@@ -35,4 +37,7 @@ public sealed class TraderPresence(DateTimeOffset watchedSince)
     }
 
     public IReadOnlyDictionary<string, DateTimeOffset> LastSeen => lastSeen;
+
+    public IReadOnlyList<string> PresentAt(DateTimeOffset now) =>
+        [.. lastSeen.Where(trader => now - trader.Value <= PresentFor).Select(trader => trader.Key).Order(StringComparer.Ordinal)];
 }

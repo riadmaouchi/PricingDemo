@@ -45,7 +45,7 @@ public sealed partial class QuoteStreamGrain(
     private CancellationTokenSource? pricingFeed;
     private DateTimeOffset? settledAt;
     private bool historyArchived;
-    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts)? persistedShape;
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts, string? HandledBy)? persistedShape;
     private readonly List<MarkOutPoint> markOuts = [];
 
     public async Task<QuoteStreamView> OpenAsync(StreamRequest request)
@@ -294,6 +294,12 @@ public sealed partial class QuoteStreamGrain(
     public async Task ResumeAsync(string decidedBy)
     {
         OpenStream().Resume(timeProvider.GetUtcNow(), decidedBy);
+        await NotifyAsync();
+    }
+
+    public async Task AssignAsync(string? trader, string decidedBy)
+    {
+        OpenStream().Assign(trader, timeProvider.GetUtcNow(), decidedBy);
         await NotifyAsync();
     }
 
@@ -604,8 +610,8 @@ public sealed partial class QuoteStreamGrain(
         this.RegisterGrainTimer(RefreshAsync, new GrainTimerCreationOptions(settings.RefreshInterval, settings.RefreshInterval) { KeepAlive = true });
     }
 
-    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts) ShapeOf(QuoteStream current) =>
-        (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived, markOuts.Count);
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts, string? HandledBy) ShapeOf(QuoteStream current) =>
+        (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived, markOuts.Count, current.HandledBy);
 
     private bool IsJournaled(Trade trade) => journaledTrade?.TradeId == trade.TradeId;
 

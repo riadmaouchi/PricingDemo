@@ -139,7 +139,7 @@ public sealed class FollowedRequestsTests
 
         var recorded = followed.Snapshot();
         recorded[streaming.RequestId].ClientActions.ShouldBe(["Hit", "Cancel"]);
-        recorded[streaming.RequestId].TraderActions.ShouldBe(["AdjustAutomaticPricing", "PriceManually", "ShiftVolatility", "Pull", "Reject"]);
+        recorded[streaming.RequestId].TraderActions.ShouldBe(["AdjustAutomaticPricing", "PriceManually", "ShiftVolatility", "Pull", "Reject", "Assign"]);
         recorded[pulled.RequestId].TraderActions.ShouldNotBeNull().ShouldContain("Resume");
 
         followed.FollowDeskHalt(true).ShouldBeTrue();

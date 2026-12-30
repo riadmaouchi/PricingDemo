@@ -68,6 +68,8 @@ const deskMessage = {
   NearExpiryLossToWarnAt: "100000",
   Hedges: null,
   AwaitedHedges: null,
+  PresentTraders: null,
+  SignsAs: null,
 } as unknown as DeskQuotingMessage;
 
 const etherRequest = quoteStream({

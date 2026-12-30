@@ -97,6 +97,7 @@ public sealed class QuoteStream
         decisions = new RequestDecisions(snapshot.Decisions, snapshot.LastLookHits ?? []);
         VolatilityShift = snapshot.VolatilityShift;
         LastShownPrices = snapshot.LastShownPrices;
+        HandledBy = snapshot.HandledBy;
         HedgesDelta = snapshot.HedgesDelta;
         this.quoteValidity = quoteValidity;
         this.marketDataTolerance = marketDataTolerance;
@@ -133,7 +134,8 @@ public sealed class QuoteStream
             ManualLegQuotes,
             [.. decisions.LastLooks],
             ContractMultiplier,
-            LastShownPrices);
+            LastShownPrices,
+            HandledBy);
 
     public Guid RequestId { get; }
 
@@ -174,6 +176,8 @@ public sealed class QuoteStream
     public bool HedgesDelta { get; }
 
     public string? RejectionReason { get; private set; }
+
+    public string? HandledBy { get; private set; }
 
     public IReadOnlyList<StreamDecision> Decisions => decisions.Taken;
 
@@ -340,6 +344,31 @@ public sealed class QuoteStream
         Status = QuoteStreamStatus.Streaming;
         decisions.Record(now, decidedBy, StreamDecisionKind.Resumed, string.Empty);
         return Publish(now);
+    }
+
+    public bool Assign(string? trader, DateTimeOffset now, string decidedBy)
+    {
+        var handler = string.IsNullOrWhiteSpace(trader) ? null : trader;
+        if (ExpireIfOver(now) || !IsOpen || handler == HandledBy)
+        {
+            return false;
+        }
+
+        HandledBy = handler;
+        if (handler is null)
+        {
+            decisions.Record(now, decidedBy, StreamDecisionKind.Released, string.Empty);
+        }
+        else if (handler == decidedBy)
+        {
+            decisions.Record(now, decidedBy, StreamDecisionKind.TakenOn, string.Empty);
+        }
+        else
+        {
+            decisions.Record(now, decidedBy, StreamDecisionKind.HandedOver, handler);
+        }
+
+        return true;
     }
 
     public const string NotListedOnItsChain = "the option is not listed on its chain";

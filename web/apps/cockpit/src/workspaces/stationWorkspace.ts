@@ -45,7 +45,7 @@ const riskBlocks: readonly Block[] = [
 
 const expiryBlocks: readonly Block[] = [
   { kind: "chain", x: 0, y: 0, width: 7, height: 12 },
-  { kind: "greeks", x: 7, y: 0, width: 5, height: 12 },
+  { kind: "nearExpiries", x: 7, y: 0, width: 5, height: 12 },
   { kind: "underlyingPositions", x: 0, y: 12, width: 7, height: 8 },
   { kind: "hedges", x: 7, y: 12, width: 5, height: 8 },
 ];

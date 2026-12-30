@@ -47,6 +47,7 @@ const workspaceMessageTree = {
       ticket: { fr: "Ticket", en: "Ticket" },
       underlyingPositions: { fr: "Positions du sous-jacent", en: "Positions of the underlying" },
       greeks: { fr: "Grecques du livre", en: "Greeks of the book" },
+      nearExpiries: { fr: "Échéances proches", en: "Near expiries" },
       result: { fr: "Résultat du livre", en: "Result of the book" },
       hedges: { fr: "Couvertures", en: "Hedges" },
       risk: { fr: "Risque du desk", en: "Desk risk" },

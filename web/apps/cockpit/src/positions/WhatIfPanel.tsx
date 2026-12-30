@@ -2,6 +2,7 @@ import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeskGreeks } from "./positionMarks";
+import { ShockComparison } from "./ShockComparison";
 import {
   gridSpotMovesInPercent,
   gridVolatilityMovesInPoints,
@@ -14,6 +15,7 @@ import {
   whatIfScenarioStorageKey,
 } from "./whatIfScenario";
 import "./ProfitAndLossParts.css";
+import "./WhatIfPanel.css";
 
 const scenarioFields = ["spotMovePercent", "volatilityMovePoints", "daysAhead"] as const;
 
@@ -105,6 +107,7 @@ export function WhatIfPanel({ greeks, spot }: Readonly<{ greeks: DeskGreeks; spo
           </div>
         ))}
       </dl>
+      <ShockComparison greeks={greeks} spot={spot} scenario={scenario} onChoose={choose} />
       <table className="desk-what-if-grid">
         <caption>{t("positions.whatIf.grid")}</caption>
         <thead>

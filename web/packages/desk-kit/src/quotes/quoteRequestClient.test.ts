@@ -182,6 +182,9 @@ describe("quote request client", () => {
     await client.pull("request-1");
     await client.resume("request-1");
     await client.reject("request-1", "too large");
+    await client.takeOn("request-1");
+    await client.handOver("request-1", "bob");
+    await client.release("request-1");
     expect(await client.haltQuoting("venue outage")).toBe(3);
     await client.resumeQuoting();
     expect(await client.askLimitRaise("NetVega", "400000", "client block")).toBe("AskLimitRaise answered");
@@ -219,6 +222,9 @@ describe("quote request client", () => {
       { method: "Pull", args: ["request-1"] },
       { method: "Resume", args: ["request-1"] },
       { method: "Reject", args: ["request-1", "too large"] },
+      { method: "TakeOn", args: ["request-1"] },
+      { method: "HandOver", args: ["request-1", "bob"] },
+      { method: "Release", args: ["request-1"] },
       { method: "HaltQuoting", args: ["venue outage"] },
       { method: "ResumeQuoting", args: [] },
       { method: "AskLimitRaise", args: ["NetVega", "400000", "client block"] },

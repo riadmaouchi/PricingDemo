@@ -263,6 +263,10 @@ const clientMessageTree = {
         fr: "{{option}} : refusée par le desk, {{reason}}",
         en: "{{option}}: declined by the desk, {{reason}}",
       },
+      priceReached: {
+        above: { fr: "{{underlying}} est monté à {{level}}", en: "{{underlying}} has risen to {{level}}" },
+        below: { fr: "{{underlying}} est descendu à {{level}}", en: "{{underlying}} has fallen to {{level}}" },
+      },
       kinds: {
         sent: { fr: "{{option}} : demande envoyée", en: "{{option}}: request sent" },
         priced: { fr: "{{option}} : votre prix est arrivé", en: "{{option}}: your price has arrived" },

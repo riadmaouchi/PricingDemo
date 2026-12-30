@@ -1,13 +1,15 @@
-# 0103 — The trading station has three columns
+# 0103 — One trading station, and a client site around a curve
 
-**Status.** Accepted on 30 December 2026 for the cockpit. The look of the client site is chosen apart.
+**Status.** Accepted on 30 December 2026.
 
 **Context.** The cockpit grew one view at a time: chain, requests, positions, sheets, parameters. To answer one request, a trader goes from one view to another, and the volatility is changed far from the price it makes. Two layouts of a single station were tried as interactive mock-ups on five situations: one request, a package of four options, three requests at once, a market shock, and an expiry two hours away.
 
 - **A.** Requests on the left; smile, chain, then positions, hedges or the pricing sheet in the centre; the ticket on the right.
 - **B.** Requests in a strip at the top; the ticket in the centre, between the smile and the chain; the sheet across the whole width at the bottom.
 
-**Decision.** Layout A, on a reference screen of 1440 pixels.
+For the client site, a first mock-up made of form fields and cards was refused for its looks. Three directions followed: a curve on which the client aims at a price, a sentence to complete, and a dark trading application.
+
+**Decision for the cockpit.** Layout A, on a reference screen of 1440 pixels.
 
 - The risk of the desk and the halt stay on one line above the three columns.
 - Choosing a request brings the smile, the chain and the positions to its options. Without a request, the ticket prices what the trader picks in the chain.
@@ -16,6 +18,14 @@
 - After a trade, the ticket proposes the hedge of its delta. Nothing is hedged without a click.
 - The pricing sheet keeps its look and its gestures of a spreadsheet, and the personal workspaces stay.
 - A trader sees every underlying and may filter.
+
+**Decision for the client site.** The curve.
+
+- One chart shows the past price, the range the market finds likely until the expiry, and, on the expiry itself, what the client gains or loses at each price.
+- In simple mode the client drags the price they expect along the expiry, with the pointer or the arrow keys, and chooses an expiry and a budget. Three ways to trade that idea follow, explained without advice.
+- In expert mode the same chart stands above the whole chain, where each price is a button that says buy or sell; on a phone, calls and puts are shown one at a time.
+- The ticket stays on the right, dark on a light page, and below the chart on a phone: what is paid, the gain at the price expected, the largest loss, the break-even and the chances the market gives.
+- The colours and the typeface stay those of the [brand](../../branding/brand-guidelines.md); the simple mode can be switched off for professional clients.
 
 **Consequences.**
 

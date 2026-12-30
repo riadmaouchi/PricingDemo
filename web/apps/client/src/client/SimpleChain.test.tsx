@@ -4,7 +4,7 @@ import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages
 import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { QuoteTicketsProvider, useQuoteTickets } from "@pricing/desk-kit/quotes/quoteTickets";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
 import { SimpleChain } from "./SimpleChain";
 import { atTheMoneyVolatilityOf } from "./spotHistory";
@@ -45,7 +45,11 @@ function boardOf(overrides: Parameters<typeof traderBoardMessage>[0] = {}): Trad
 
 function TicketProbe() {
   const { ticket } = useQuoteTickets();
-  return <output data-testid="ticket">{ticket ? `${ticket.option.right} ${ticket.option.strike}` : ""}</output>;
+  return (
+    <output data-testid="ticket">
+      {ticket ? `${ticket.option.right} ${ticket.option.strike} ${ticket.option.side}` : ""}
+    </output>
+  );
 }
 
 function view(board: TraderBoard | null, canRequestPrices = true) {
@@ -66,6 +70,7 @@ const strikesShown = () =>
 
 describe("simple chain of the client", () => {
   beforeAll(async () => {
+    await import("./ClientTicket");
     await import("@pricing/desk-kit/chains/ClosedMarket");
   });
   it("shows the ten strikes nearest the forward first, then every strike on demand", () => {
@@ -84,12 +89,27 @@ describe("simple chain of the client", () => {
       screen.getAllByRole("button", { name: new RegExp(formattersFor("fr").strike.format(60_000)) })[0] as HTMLElement,
     );
 
-    expect(screen.getByTestId("ticket")).toHaveTextContent("Call 60000");
+    expect(screen.getByTestId("ticket")).toHaveTextContent("Call 60000 Sell");
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: new RegExp(formattersFor("fr").strike.format(60_000)) })[1] as HTMLElement,
+    );
+    expect(screen.getByTestId("ticket")).toHaveTextContent("Call 60000 Buy");
+  });
+
+  it("invites to choose a price until a ticket is open, and only a client who may ask for one", async () => {
+    view(boardOf());
+    const ticket = await screen.findByRole("complementary", { name: i18next.t("client.ticket.title") });
+    expect(ticket).toHaveTextContent(i18next.t("client.ticket.empty"));
+    cleanup();
+
+    view(boardOf(), false);
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 
   it("holds the ticket in a sheet the client may collapse and open again, only once a ticket is open", () => {
     view(boardOf());
-    expect(document.querySelector(".simple-chain-ticket")).toBeNull();
+    expect(screen.queryByRole("button", { name: i18next.t("client.chain.hideTicket") })).toBeNull();
 
     fireEvent.click(screen.getAllByRole("button", { name: /Demander un prix|Request a price/ })[0] as HTMLElement);
 
@@ -100,7 +120,7 @@ describe("simple chain of the client", () => {
       "aria-expanded",
       "false",
     );
-    expect(document.querySelector(".simple-chain-ticket")).toHaveAttribute("data-collapsed", "true");
+    expect(document.querySelector(".client-ticket")).toHaveAttribute("data-collapsed", "true");
   });
 
   it("names each price button with the price it shows first, so a voice command saying the price reaches it", () => {

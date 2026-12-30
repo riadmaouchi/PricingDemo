@@ -2,7 +2,8 @@ import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
-import { OwnTokenAccount, type OwnTokenAccountReading, ownTokenAccountPath } from "./OwnTokenAccount";
+import { OwnTokenAccount, type OwnTokenAccountReading } from "./OwnTokenAccount";
+import { ownTokenAccountPath } from "./useOwnTokenAccount";
 
 const { units, appointment } = formattersFor("fr");
 const dueAt = "2026-12-27T04:00:00Z";

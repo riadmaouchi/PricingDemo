@@ -25,7 +25,7 @@ export function QuoteTicketsProvider({ children }: Readonly<{ children: ReactNod
     (option: QuotedOptionRequest) =>
       setTicket((current) => {
         if (current?.option.optionId === option.optionId) {
-          return current;
+          return option.side ? { ...current, option: { ...current.option, side: option.side } } : current;
         }
         if (current?.requestId && isStreamOpen.current) {
           client.cancel(current.requestId).catch(() => {});

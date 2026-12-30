@@ -13,6 +13,12 @@ const ownTokenAccountMessageTree = {
     pledged: { fr: "En garantie", en: "Pledged" },
     awaitingIssuance: { fr: "Dépôt en attente de jetons", en: "Deposit awaiting its tokens" },
     marginRequired: { fr: "Garantie demandée", en: "Collateral required" },
+    margins: {
+      unknown: { fr: "Pas mesurée pour le moment", en: "Not measured for now" },
+      none: { fr: "Aucune option vendue à couvrir", en: "No option sold to cover" },
+      covered: { fr: "Couverte par vos jetons", en: "Covered by your tokens" },
+      missing: { fr: "Il manque {{missing}} jetons", en: "{{missing}} tokens are missing" },
+    },
     notMeasured: { fr: "Non mesurée", en: "Not measured" },
     marginCall: {
       fr: "Votre garantie ne suffit plus : il manque {{missing}} jetons. Contactez le desk avant le {{due}}.",

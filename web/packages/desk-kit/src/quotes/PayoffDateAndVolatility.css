@@ -1,0 +1,51 @@
+.payoff-ahead {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+
+.payoff-spot {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+}
+
+.payoff-ahead-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.payoff-ahead-choice input {
+  width: 100%;
+  min-height: 1.5rem;
+  accent-color: var(--brand);
+}
+
+.payoff-ahead-choice span {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.payoff-ahead-choice p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.payoff-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.payoff-legend svg {
+  display: inline;
+  width: 1.25rem;
+  height: 0.5rem;
+  margin-inline-end: 0.25rem;
+}

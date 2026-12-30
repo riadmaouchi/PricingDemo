@@ -69,9 +69,14 @@ export function payoffSummaryOf(
   };
 }
 
-export function spotRangeOf(legs: readonly PayoffLeg[]): [number, number] {
+const roomBesideABreakeven = 0.05;
+
+export function spotRangeOf(legs: readonly PayoffLeg[], breakevens: readonly number[] = []): [number, number] {
   const strikes = legs.map((leg) => leg.strike);
   const [lowest, highest] = [Math.min(...strikes), Math.max(...strikes)];
   const margin = Math.max((highest - lowest) * 0.6, highest * 0.15);
-  return [Math.max(0, lowest - margin), highest + margin];
+  return [
+    Math.max(0, Math.min(lowest - margin, ...breakevens.map((spot) => spot * (1 - roomBesideABreakeven)))),
+    Math.max(highest + margin, ...breakevens.map((spot) => spot * (1 + roomBesideABreakeven))),
+  ];
 }

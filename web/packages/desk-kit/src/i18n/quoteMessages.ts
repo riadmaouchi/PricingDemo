@@ -39,6 +39,22 @@ const quoteMessageTree = {
         en: "To close, buy back {{contracts}} contracts at the price you ask for.",
       },
     },
+    ahead: {
+      date: { fr: "Date", en: "Date" },
+      today: { fr: "aujourd'hui", en: "today" },
+      inDays_one: { fr: "dans {{count}} jour", en: "in {{count}} day" },
+      inDays_other: { fr: "dans {{count}} jours", en: "in {{count}} days" },
+      volatility: { fr: "Volatilité", en: "Volatility" },
+      points: { fr: "{{points}} pts", en: "{{points}} pts" },
+      atTheSpot: { fr: "Si le prix ne bouge pas :", en: "If the price does not move:" },
+      atExpiry: { fr: "À l'échéance", en: "At expiry" },
+      atTheDate: { fr: "À la date choisie", en: "On the date chosen" },
+      chance: { fr: "Chances de gain", en: "Chance of profit" },
+      chanceHint: {
+        fr: "Chances de finir en gain à l'échéance d'après les prix actuels des options. Ce n'est pas une prévision.",
+        en: "Chances of ending with a profit at expiry read from the current prices of the options. It is not a forecast.",
+      },
+    },
     payoff: {
       title: { fr: "Gain à l'échéance", en: "Payoff at expiry" },
       chart: {
@@ -46,14 +62,32 @@ const quoteMessageTree = {
         en: "Profit or loss by the underlying price at expiry",
       },
       atThePrice: { fr: "À l'achat au prix de {{price}}", en: "Bought at {{price}}" },
+      sides: { fr: "Gain selon votre sens", en: "Payoff by your side" },
+      ifIBuy: { fr: "Si j'achète", en: "If I buy" },
+      ifISell: { fr: "Si je vends", en: "If I sell" },
+      withoutWhatYouHold: {
+        fr: "Sans compter les options que vous détenez déjà.",
+        en: "Without counting the options you already hold.",
+      },
+      soldAtThePrice: { fr: "À la vente au prix de {{price}}", en: "Sold at {{price}}" },
+      estimated: {
+        fr: "Estimation, vers {{price}} : le prix ferme vient avec votre demande",
+        en: "Estimate, around {{price}}: the firm price comes with your request",
+      },
       beforeThePrice: { fr: "Forme du gain, avant le prix", en: "Shape of the payoff, before the price" },
       maxGain: { fr: "Gain max", en: "Max gain" },
       maxLoss: { fr: "Perte max", en: "Max loss" },
       breakevens: { fr: "Points morts", en: "Breakevens" },
       unlimited: { fr: "Illimité", en: "Unlimited" },
       sentence: {
-        pays: { fr: "Vous payez {{amount}}", en: "You pay {{amount}}" },
-        receives: { fr: "Vous recevez {{amount}}", en: "You receive {{amount}}" },
+        firm: {
+          pays: { fr: "Vous payez {{amount}}", en: "You pay {{amount}}" },
+          receives: { fr: "Vous recevez {{amount}}", en: "You receive {{amount}}" },
+        },
+        estimated: {
+          pays: { fr: "Environ {{amount}} à payer", en: "About {{amount}} to pay" },
+          receives: { fr: "Environ {{amount}} à recevoir", en: "About {{amount}} to receive" },
+        },
         mostLoss: { fr: "vous perdez au plus {{amount}}", en: "the most you can lose is {{amount}}" },
         unlimitedLoss: { fr: "la perte n'a pas de limite", en: "the loss has no limit" },
         profit: {

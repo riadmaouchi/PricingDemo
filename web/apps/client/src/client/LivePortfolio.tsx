@@ -9,7 +9,7 @@ import type { QuotedOptionRequest } from "@pricing/desk-kit/quotes/quoteStreams"
 import { useQuoteTickets } from "@pricing/desk-kit/quotes/quoteTickets";
 import { useNow } from "@pricing/desk-kit/shell/useNow";
 import { BriefcaseIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/kit/EmptyState";
@@ -64,6 +64,7 @@ const signOf = (amount: number) => (amount > 0 ? "positive" : amount < 0 ? "nega
 
 type LivePortfolioProps = {
   portfolio: Portfolio;
+  margin?: ReactNode;
   onTrade?: (() => void) | undefined;
   onShowChain?: ((chain: ChainSelection) => void) | undefined;
   readSpotHistory?: (underlyingSymbol: string) => Promise<SpotHistoryMessage>;
@@ -116,6 +117,7 @@ function useSpotMovesOverADay(
 
 export function LivePortfolio({
   portfolio,
+  margin,
   onTrade,
   onShowChain,
   readSpotHistory = describeSpotHistory,
@@ -136,6 +138,8 @@ export function LivePortfolio({
   const spotMoves = useSpotMovesOverADay(heldUnderlyings, readSpotHistory);
   const dayProfitAndLoss = dayProfitAndLossOf(valuation, (symbol) => spotMoves.get(symbol) ?? null);
   const now = useNow(60_000);
+  const stops = expiryTimelineOf(valuation.lines, now);
+  const [nextStop] = stops;
   const nearExpiry = chainsNearExpiryOf(portfolio, now);
   const warnedChains = useRef(new Set<string>());
   const expiryWarningOf = (chain: (typeof nearExpiry)[number]) =>
@@ -203,6 +207,18 @@ export function LivePortfolio({
                 {signedPrice(valuation.profitAndLoss)}
               </dd>
             </div>
+            <div>
+              <dt>{t("client.portfolio.nextExpiry")}</dt>
+              <dd>
+                {nextStop === undefined ? "—" : formatters.expiry.format(new Date(`${nextStop.expiryDate}T00:00:00Z`))}
+              </dd>
+              {nextStop !== undefined && (
+                <dd className="portfolio-figure-note">{t("client.market.days", { count: nextStop.daysLeft })}</dd>
+              )}
+            </div>
+            {margin}
+          </dl>
+          <dl className="portfolio-details">
             <div title={t("client.portfolio.dayHint")}>
               <dt>{t("client.portfolio.day")}</dt>
               <dd className={dayProfitAndLoss === null ? undefined : `portfolio-figure--${signOf(dayProfitAndLoss)}`}>
@@ -225,7 +241,7 @@ export function LivePortfolio({
               ))}
             </ul>
           )}
-          <ExpiryTimeline stops={expiryTimelineOf(valuation.lines, now)} />
+          <ExpiryTimeline stops={stops} />
           <PortfolioWhatIf valuation={valuation} />
           {valuation.profitAndLoss === null && valuation.lines.some((line) => line.isExpired) && (
             <p className="panel-hint">{t("client.portfolio.expiredHint")}</p>

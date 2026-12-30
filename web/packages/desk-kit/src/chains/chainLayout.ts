@@ -146,7 +146,11 @@ const numericCharacterWidth = 8.4;
 const cellPadding = 16;
 const longestPriceText = "123 456,78";
 
+const longestSignalText = "▼ Vente -99,9";
+
 export const priceColumnWidth = Math.ceil(longestPriceText.length * numericCharacterWidth + cellPadding);
+
+export const signalColumnWidth = Math.ceil(longestSignalText.length * numericCharacterWidth + cellPadding);
 
 export function defaultWidthOf(column: ChainColumn): number {
   switch (column) {
@@ -161,7 +165,7 @@ export function defaultWidthOf(column: ChainColumn): number {
     case "AskAmount":
       return 66;
     case "TradeSignal":
-      return 108;
+      return signalColumnWidth;
     case "Delta":
       return 74;
     case "Gamma":

@@ -1,6 +1,6 @@
 import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { MarketCards } from "./MarketCards";
 import type { SpotHistoryMessage } from "./spotHistory";
@@ -12,6 +12,8 @@ const histories: Record<string, SpotHistoryMessage> = {
   ETH: { SampledAtUnixMilliseconds: [1], Prices: [3_000], PriceADayBefore: null, Spot: null },
 };
 
+const volatilityOfAWeek = 0.5;
+
 function cards(onOpen = vi.fn()) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -19,6 +21,9 @@ function cards(onOpen = vi.fn()) {
         onOpen={onOpen}
         readUnderlyings={async () => ["BTC", "ETH"]}
         readSpotHistory={async (underlying) => histories[underlying] as SpotHistoryMessage}
+        readTerms={async (underlying) =>
+          underlying === "BTC" ? [{ YearsToExpiry: 7 / 365, AtTheMoneyVolatility: volatilityOfAWeek }] : []
+        }
       />
     </QueryClientProvider>,
   );
@@ -51,6 +56,19 @@ describe("markets of the client as cards", () => {
     expect(
       within(ether).getByText((text) => spaced(text) === spaced(formatters.price.format(3_000))),
     ).toBeInTheDocument();
+  });
+
+  it("tells the volatility and the move expected within a week, or that they are unknown", async () => {
+    cards();
+    const { volatility } = formattersFor("fr");
+    const move = volatility.format(volatilityOfAWeek * Math.sqrt(7 / 365));
+
+    const bitcoin = await cardOf("BTC");
+    await waitFor(() =>
+      expect(spaced(bitcoin.textContent)).toContain(spaced(i18next.t("marketFigures.within", { move, count: 7 }))),
+    );
+    expect(spaced(bitcoin.textContent)).toContain(spaced(volatility.format(volatilityOfAWeek)));
+    expect((await cardOf("ETH")).textContent).toContain(`${i18next.t("marketFigures.expectedMove")}—`);
   });
 
   it("opens the trade page of the underlying picked", async () => {

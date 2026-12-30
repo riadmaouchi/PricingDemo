@@ -24,6 +24,7 @@ type ClientNotificationCentre = {
   notifications: readonly ClientNotification[];
   unread: number;
   textOf: (notification: ClientNotification) => string;
+  tell: (notification: ClientNotification) => string;
   markRead: (id: string) => void;
   markAllRead: () => void;
   browserAlerts: {
@@ -57,6 +58,12 @@ export function ClientNotificationsProvider({
   const [areBrowserAlertsOn, setAreBrowserAlertsOn] = useState(false);
   const textOf = useCallback(
     (notification: ClientNotification) => {
+      if (notification.kind === "priceReached") {
+        return t(`client.notifications.priceReached.${notification.direction}`, {
+          underlying: notification.underlyingSymbol,
+          level: formatters.price.format(notification.level),
+        });
+      }
       const option = optionNameOf(notification.option, formatters);
       if (notification.kind === "rejected" && notification.reason) {
         return t("client.notifications.rejectedBecause", {
@@ -68,23 +75,25 @@ export function ClientNotificationsProvider({
     },
     [t, formatters],
   );
+  const tell = useCallback(
+    (notification: ClientNotification) => {
+      const text = textOf(notification);
+      setNotifications((kept) => withNotification(kept, notification));
+      if (areBrowserAlertsOn) {
+        alertArrivals([{ requestId: notification.id, text }], t("client.notifications.title"), isPageHidden(), alerts);
+      }
+      return text;
+    },
+    [areBrowserAlertsOn, textOf, t, isPageHidden, alerts],
+  );
   const watcher = useCallback<QuoteStreamWatcher>(
     (previous, current) => {
       const notification = clientNotificationOf(previous, current, clock.now());
-      if (notification === null) {
-        return;
-      }
-      setNotifications((kept) => withNotification(kept, notification));
-      if (areBrowserAlertsOn) {
-        alertArrivals(
-          [{ requestId: notification.id, text: textOf(notification) }],
-          t("client.notifications.title"),
-          isPageHidden(),
-          alerts,
-        );
+      if (notification !== null) {
+        tell(notification);
       }
     },
-    [clock, areBrowserAlertsOn, textOf, t, isPageHidden, alerts],
+    [clock, tell],
   );
   const markRead = useCallback((id: string) => setNotifications((current) => markedRead(current, id)), []);
   const markAllRead = useCallback(() => setNotifications((current) => allMarkedRead(current)), []);
@@ -103,11 +112,12 @@ export function ClientNotificationsProvider({
       notifications,
       unread: unreadCountOf(notifications),
       textOf,
+      tell,
       markRead,
       markAllRead,
       browserAlerts: { permission, isOn: areBrowserAlertsOn, turnOn, turnOff },
     }),
-    [notifications, textOf, markRead, markAllRead, permission, areBrowserAlertsOn, turnOn, turnOff],
+    [notifications, textOf, tell, markRead, markAllRead, permission, areBrowserAlertsOn, turnOn, turnOff],
   );
   return (
     <ClientNotificationsContext.Provider value={centre}>

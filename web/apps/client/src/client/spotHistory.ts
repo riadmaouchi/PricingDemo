@@ -13,11 +13,16 @@ export async function describeSpotHistory(underlyingSymbol: string): Promise<Spo
   return invokeOnOptionChainHub(await optionChainConnection.connected(), "DescribeSpotHistory", underlyingSymbol);
 }
 
-export function useSpotHistory(underlyingSymbol: string, readSpotHistory = describeSpotHistory) {
+export function useSpotHistory(
+  underlyingSymbol: string,
+  readSpotHistory = describeSpotHistory,
+  refreshInMilliseconds = spotHistoryRefreshInMilliseconds,
+) {
   return useQuery({
     queryKey: ["spot-history", underlyingSymbol],
     queryFn: () => readSpotHistory(underlyingSymbol),
-    refetchInterval: spotHistoryRefreshInMilliseconds,
+    enabled: underlyingSymbol !== "",
+    refetchInterval: refreshInMilliseconds,
   });
 }
 

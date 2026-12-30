@@ -20,7 +20,10 @@ type QuoteDecisionKind =
   | "Cancelled"
   | "Expired"
   | "Restored"
-  | "VolatilityShifted";
+  | "VolatilityShifted"
+  | "TakenOn"
+  | "HandedOver"
+  | "Released";
 
 export type QuoteDecisionMessage = Refined<Wire.QuoteDecisionMessage, { Kind: QuoteDecisionKind }>;
 
@@ -177,7 +180,8 @@ export type RequestActionName =
   | "ShiftVolatility"
   | "Pull"
   | "Resume"
-  | "Reject";
+  | "Reject"
+  | "Assign";
 
 export function allows(stream: QuoteStreamMessage, action: RequestActionName): boolean {
   return stream.Actions?.includes(action) ?? false;

@@ -61,6 +61,29 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     public Task Reject(Guid requestId, string reason) => Translated(() => StreamOf(requestId).RejectAsync(reason, DecidedBy));
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task TakeOn(Guid requestId)
+    {
+        var trader = DecidedBy;
+        return Translated(() => StreamOf(requestId).AssignAsync(trader, trader));
+    }
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task HandOver(Guid requestId, string colleague)
+    {
+        var present = (await Desk.DescribeDeskAsync()).PresentTraders ?? [];
+        if (!present.Contains(colleague, StringComparer.Ordinal))
+        {
+            throw new HubException("A request is handed over to a trader who is present.");
+        }
+
+        var decidedBy = DecidedBy;
+        await Translated(() => StreamOf(requestId).AssignAsync(colleague, decidedBy));
+    }
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task Release(Guid requestId) => Translated(() => StreamOf(requestId).AssignAsync(null, DecidedBy));
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public Task<int> HaltQuoting(string reason) => Translated(() => Desk.HaltQuotingAsync(reason, DecidedBy));
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
@@ -70,7 +93,7 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     public Task ReportPresence() => Translated(() => Desk.ReportPresenceAsync(DecidedBy));
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
-    public async Task<DeskQuotingMessage> DescribeDesk() => DeskQuotingMessage.Of(await Desk.DescribeDeskAsync(), ClientId);
+    public async Task<DeskQuotingMessage> DescribeDesk() => DeskQuotingMessage.Of(await Desk.DescribeDeskAsync(), ClientId, DecidedBy);
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public Task<string?> AskLimitRaise(string limit, string raisedTo, string reason) =>

@@ -13,6 +13,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import i18next from "i18next";
 import type { DeskPosition } from "../positions/positionMarks";
 import { hedgeOf, hedgeOrderOf, routedHedgeOf } from "../quotes/hedgeOrderMessages.testkit";
+import { openRequestOrderKey } from "../quotes/openRequestOrder";
 import { pricedInVolatility } from "../quotes/quoteUnits.testkit";
 import type { PricingSheetView } from "../sheets/PricingSheetView";
 import type { SheetRow } from "../sheets/pricingSheet";
@@ -123,7 +124,7 @@ async function station({
   };
   const followChain = vi.fn();
   const latestFocus: { current: ChainFocus | null } = { current: null };
-  render(
+  const { unmount } = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <QuoteRequestClientContext.Provider value={client as unknown as QuoteRequestClient}>
         <TradingStation
@@ -145,7 +146,7 @@ async function station({
   const focus = () => latestFocus.current as ChainFocus;
   const choose = (strike: number, side: "call" | "put") =>
     act(async () => focus().onChooseOption({ underlyingSymbol: "BTC", expiryDate: "2026-12-25", strike, side }));
-  return { client, show, focus, choose, followChain };
+  return { client, show, focus, choose, followChain, unmount };
 }
 
 const requests = () => screen.getByRole("region", { name: i18next.t("blotter.title") });
@@ -434,6 +435,35 @@ describe("trading station", () => {
 
     expect(requestLine("later")).toHaveAttribute("aria-current", "true");
     expect(ticket()?.textContent).toMatch(/60\s?000/);
+  });
+
+  it("sorts the requests as the trader chose, follows that order from the keyboard and keeps the choice", async () => {
+    const streams = [
+      quoteStream({ RequestId: "small", ExpiresAtUnixMilliseconds: Date.now() + 30_000 }),
+      quoteStream({ RequestId: "large", Quantity: "500", ExpiresAtUnixMilliseconds: Date.now() + 60_000 }),
+    ];
+    const shown = () =>
+      within(requests())
+        .getAllByRole("listitem")
+        .map((line) => line.querySelector("button")?.dataset.requestId);
+    const order = () => screen.queryByRole("combobox", { name: i18next.t("openRequestOrder.label") });
+    window.localStorage.removeItem(openRequestOrderKey);
+    const { unmount } = await station({ streams });
+    expect(shown()).toEqual(["small", "large"]);
+
+    fireEvent.click(requestLine("large"));
+    fireEvent.change(order() as HTMLElement, { target: { value: "size" } });
+    expect(shown()).toEqual(["large", "small"]);
+    fireEvent.keyDown(document, { key: "j" });
+    expect(requestLine("small")).toHaveAttribute("aria-current", "true");
+
+    unmount();
+    const again = await station({ streams });
+    expect(shown()).toEqual(["large", "small"]);
+    again.unmount();
+    window.localStorage.removeItem(openRequestOrderKey);
+    await station({ streams: streams.slice(0, 1) });
+    expect(order()).toBeNull();
   });
 
   it("opens the next request from the keyboard", async () => {

@@ -651,6 +651,12 @@ const cockpitViewMessageTree = {
     },
     emptyTitle: { fr: "Aucun paramètre", en: "No parameters" },
   },
+  openRequestOrder: {
+    label: { fr: "Trier par", en: "Sort by" },
+    urgency: { fr: "Temps restant", en: "Time left" },
+    size: { fr: "Taille", en: "Size" },
+    client: { fr: "Client", en: "Client" },
+  },
   workspaceModels: {
     quoting: { fr: "Cotation", en: "Quoting" },
     volatility: { fr: "Volatilité", en: "Volatility" },

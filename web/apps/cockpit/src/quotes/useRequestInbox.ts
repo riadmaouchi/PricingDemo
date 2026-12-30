@@ -36,6 +36,7 @@ import {
   priceKeyEffectOf,
 } from "./blotterKeys";
 import { forgetInboxFocus, useInboxFocus } from "./inboxFocus";
+import { type OpenRequestOrder, openRequestsIn, savedOpenRequestOrder, saveOpenRequestOrder } from "./openRequestOrder";
 import type { Act } from "./RequestDetail";
 import { storedTraderAlerts, storeTraderAlerts } from "./storedTraderAlerts";
 import { expiringRequestsOf, readTraderAlerts, soundsFor, type TraderAlertPreferences } from "./traderAlerts";
@@ -74,6 +75,11 @@ export function useRequestInbox({
       storeTraderAlerts(next);
       return next;
     });
+  const [openRequestOrder, setOpenRequestOrder] = useState(savedOpenRequestOrder);
+  const changeOpenRequestOrder = (order: OpenRequestOrder) => {
+    setOpenRequestOrder(order);
+    saveOpenRequestOrder(order);
+  };
   const isChiming = useRef(false);
   isChiming.current = soundsFor(alertPreferences);
   const isQuiet = useRef(false);
@@ -203,7 +209,7 @@ export function useRequestInbox({
     act(client.resumeQuoting().then(refreshDesk));
   };
 
-  const openStreams = inboxOrder(streams.filter(isOpen));
+  const openStreams = openRequestsIn(openRequestOrder, streams.filter(isOpen));
   const settledToday = filter === "open" ? [] : inboxOrder(settledTodayOf(streams, now));
   const isSettledExpanded =
     settledChoice ??
@@ -278,6 +284,8 @@ export function useRequestInbox({
     alertPreferences,
     changeAlerts,
     browserAlerts,
+    openRequestOrder,
+    changeOpenRequestOrder,
     openStreams,
     settledToday,
     settledShown,

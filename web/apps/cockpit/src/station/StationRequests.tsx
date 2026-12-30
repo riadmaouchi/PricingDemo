@@ -8,6 +8,7 @@ import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { ClientStanding } from "../quotes/ClientStanding";
 import { InboxAlertSettings } from "../quotes/InboxAlertSettings";
 import { KeyHint } from "../quotes/KeyHint";
+import { OpenRequestOrderChoice } from "../quotes/OpenRequestOrderChoice";
 import { OptionDescription } from "../quotes/OptionDescription";
 import { useClientTiers } from "../quotes/useClientTiers";
 import type { RequestInbox } from "../quotes/useRequestInbox";
@@ -63,6 +64,7 @@ export function StationRequests({
         <div className="station-requests-alerts">
           <InboxAlertSettings inbox={inbox} />
         </div>
+        <OpenRequestOrderChoice inbox={inbox} />
       </header>
       {openStreams.length === 0 ? (
         <EmptyState icon={<InboxIcon size={18} />} title={t("station.noRequest")} hint={t("station.noRequestHint")} />

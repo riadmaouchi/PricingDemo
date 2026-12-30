@@ -47,6 +47,8 @@ export default function SmileChart({
   clipped.current = clippedQuotesOf(points, range.current);
   const marked = useRef(chosenStrikes);
   marked.current = chosenStrikes;
+  const spot = useRef(spotPrice);
+  spot.current = spotPrice;
   const data: uPlot.AlignedData = [
     points.map((point) => point.strike),
     points.map((point) => (Number.isFinite(point.bid) ? point.bid : null)),
@@ -125,7 +127,7 @@ export default function SmileChart({
       hooks: {
         draw: [
           (plot) => {
-            const x = plot.valToPos(spotPrice, "x", true);
+            const x = plot.valToPos(spot.current, "x", true);
             const context = plot.ctx;
             context.save();
             context.strokeStyle = cssColor("--model-curve");
@@ -184,7 +186,7 @@ export default function SmileChart({
       chart.current?.destroy();
       chart.current = null;
     };
-  }, [t, formatters, theme, spotPrice, height]);
+  }, [t, formatters, theme, height]);
 
   useEffect(() => {
     chart.current?.setData(data);

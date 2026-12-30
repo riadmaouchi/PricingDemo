@@ -2,7 +2,7 @@ import { compositeSpotOf } from "@pricing/desk-kit/desk/spotIndex";
 import { describeVenues, useVenueHealth } from "@pricing/desk-kit/desk/venueHealth";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ type HedgeProposalProps = {
   dollarDelta: number;
   readVenueHealth?: typeof describeVenues;
   onHedged: () => void;
+  focusCalls?: number;
 };
 
 export function HedgeProposal({
@@ -25,6 +26,7 @@ export function HedgeProposal({
   dollarDelta,
   readVenueHealth = describeVenues,
   onHedged,
+  focusCalls = 0,
 }: Readonly<HedgeProposalProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -32,6 +34,13 @@ export function HedgeProposal({
   const [isSending, setIsSending] = useState(false);
   const health = useVenueHealth(underlyingSymbol, readVenueHealth);
   const hedge = deltaHedgeOf(dollarDelta, compositeSpotOf(health.data ?? [])?.price ?? null);
+  const sendButton = useRef<HTMLButtonElement>(null);
+  const isProposed = hedge !== null;
+  useEffect(() => {
+    if (focusCalls > 0 && isProposed) {
+      sendButton.current?.focus();
+    }
+  }, [focusCalls, isProposed]);
   if (hedge === null) {
     return null;
   }
@@ -72,7 +81,14 @@ export function HedgeProposal({
         units: formatters.greek.format(hedge.units),
         dollars: formatters.amount.format(Math.round(hedge.dollars)),
       })}{" "}
-      <Button type="button" size="sm" variant="outline" disabled={isSending} onClick={() => void send()}>
+      <Button
+        ref={sendButton}
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={isSending}
+        onClick={() => void send()}
+      >
         {t("riskStrip.sendHedge")}
       </Button>{" "}
       <HedgeOrderLauncher underlyingSymbol={underlyingSymbol} side={hedge.side} units={hedgeUnitsOf(hedge.units)} />

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { KeyHint } from "./KeyHint";
 import { priceShortcuts, shortcutPricesOf } from "./priceShortcuts";
 
 export function ManualQuote({
@@ -50,7 +51,7 @@ export function ManualQuote({
         className="font-mono"
       />
       <Button type="submit" size="sm" variant="outline" disabled={!isValid}>
-        {t("blotter.applyManual")}
+        {t("blotter.applyManual")} <KeyHint keys="P" />
       </Button>
       <fieldset className="price-shortcuts" aria-label={t("blotter.shortcuts.label")}>
         {priceShortcuts.map((shortcut) => {
@@ -83,15 +84,19 @@ export function Stepper({
   value,
   decrease,
   increase,
+  keys,
 }: Readonly<{
   label: string;
+  keys?: string;
   value: string;
   decrease: { label: string; icon: React.ReactNode; onClick: () => void };
   increase: { label: string; icon: React.ReactNode; onClick: () => void };
 }>) {
   return (
     <fieldset className="request-stepper" aria-label={label}>
-      <span className="request-stepper-label">{label}</span>
+      <span className="request-stepper-label">
+        {label} {keys && <KeyHint keys={keys} />}
+      </span>
       <Button size="icon-sm" variant="outline" aria-label={decrease.label} onClick={decrease.onClick}>
         {decrease.icon}
       </Button>

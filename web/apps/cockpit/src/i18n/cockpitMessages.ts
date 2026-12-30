@@ -302,6 +302,12 @@ const cockpitMessageTree = {
       price: { fr: "Saisir un prix", en: "Type a price" },
       reject: { fr: "Refuser avec un motif", en: "Reject with a reason" },
       skew: { fr: "Décaler le prix d'un tick", en: "Skew the price by a tick" },
+      volatility: {
+        fr: "Préparer un dixième de point de volatilité",
+        en: "Prepare a tenth of a volatility point",
+      },
+      applyVolatility: { fr: "Appliquer la volatilité préparée", en: "Apply the volatility prepared" },
+      hedge: { fr: "Aller à la couverture du poste", en: "Go to the hedge of the station" },
     },
   },
 } as const satisfies MessageTree;

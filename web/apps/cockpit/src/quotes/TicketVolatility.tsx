@@ -3,10 +3,12 @@ import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
 import {
   allows,
+  maximumVolatilityShift,
   type QuoteStreamMessage,
   shiftedVolatility,
   volatilityShiftOf,
   volatilityStep,
+  volatilityTenth,
 } from "@pricing/desk-kit/quotes/quoteStreams";
 import { reasonOf } from "@pricing/desk-kit/quotes/useTicker";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,7 +26,10 @@ import {
   maximumSkewShift,
   useDeskMarks,
 } from "../chains/pricingParameters";
+import type { TicketKeyAction } from "./blotterKeys";
+import { KeyHint } from "./KeyHint";
 import { Stepper } from "./RequestPricingControls";
+import { type KeyCommand, useKeyCommand } from "./useKeyCommand";
 import { usePendingTarget } from "./usePendingTarget";
 import {
   expiriesOf,
@@ -42,11 +47,18 @@ const scopes = ["request", "desk"] as const;
 
 type Scope = (typeof scopes)[number];
 
+const keyedChangeOf = (action: TicketKeyAction) =>
+  ({ volatilityUp: volatilityTenth, volatilityDown: -volatilityTenth })[action as string] ?? 0;
+
+const steppedWithin = (largest: number, points: number, change: number, step = volatilityStep) =>
+  Math.max(-largest, Math.min(largest, shiftedVolatility(points, change, step)));
+
 type TicketVolatilityProps = {
   stream: QuoteStreamMessage;
   streams: readonly QuoteStreamMessage[];
   now: number;
   onFailure: (reason: string) => void;
+  keyCommand?: KeyCommand | null;
 };
 
 function NewPrice({
@@ -91,10 +103,11 @@ function PointsStepper({
 }: Readonly<{ name: "level" | "slope"; points: number; largest: number; onChange: (points: number) => void }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
-  const stepped = (change: number) => Math.max(-largest, Math.min(largest, shiftedVolatility(points, change)));
+  const stepped = (change: number) => steppedWithin(largest, points, change);
   return (
     <Stepper
       label={t(`station.volatility.${name}`)}
+      {...(name === "level" ? { keys: "− +" } : {})}
       value={t("blotter.volatilityPoints", { points: formatters.volatilityPoints.format(points) })}
       decrease={{
         label: t(`station.volatility.${name}Down`),
@@ -110,7 +123,12 @@ function PointsStepper({
   );
 }
 
-function VolatilityOfTheRequest({ stream, now, onFailure }: Readonly<Omit<TicketVolatilityProps, "streams">>) {
+function VolatilityOfTheRequest({
+  stream,
+  now,
+  onFailure,
+  keyCommand = null,
+}: Readonly<Omit<TicketVolatilityProps, "streams">>) {
   const { t } = useTranslation();
   const client = useDeskQuoteRequests();
   const confirmed = volatilityShiftOf(stream);
@@ -123,18 +141,27 @@ function VolatilityOfTheRequest({ stream, now, onFailure }: Readonly<Omit<Ticket
       .aimAt(points, client.shiftVolatility(stream.RequestId, points))
       .catch((error: unknown) => onFailure(reasonOf(error)));
   };
+  const canApply = points !== set.shown && allows(stream, "ShiftVolatility");
+  useKeyCommand(keyCommand, (action) => {
+    const change = keyedChangeOf(action);
+    if (change !== 0) {
+      setChosen(steppedWithin(maximumVolatilityShift, points, change, volatilityTenth));
+    } else if (action === "applyVolatility" && canApply) {
+      apply();
+    }
+  });
   return (
     <>
-      <PointsStepper name="level" points={points} largest={20} onChange={setChosen} />
+      <PointsStepper name="level" points={points} largest={maximumVolatilityShift} onChange={setChosen} />
       <NewPrice stream={stream} change={{ level: points - confirmed, slope: 0, expiryDate: null }} now={now} />
-      <Button size="sm" disabled={points === set.shown || !allows(stream, "ShiftVolatility")} onClick={apply}>
-        {t("station.volatility.applyToTheRequest")}
+      <Button size="sm" disabled={!canApply} onClick={apply}>
+        {t("station.volatility.applyToTheRequest")} <KeyHint keys="⏎" />
       </Button>
     </>
   );
 }
 
-function VolatilityOfTheDesk({ stream, streams, now, onFailure }: Readonly<TicketVolatilityProps>) {
+function VolatilityOfTheDesk({ stream, streams, now, onFailure, keyCommand = null }: Readonly<TicketVolatilityProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const queryClient = useQueryClient();
@@ -144,15 +171,8 @@ function VolatilityOfTheDesk({ stream, streams, now, onFailure }: Readonly<Ticke
   const [chosen, setChosen] = useState<{ level: number; slope: number } | null>(null);
   const [reason, setReason] = useState("");
   const [isSending, setIsSending] = useState(false);
-  if (!marks.data) {
-    return (
-      <p className="panel-hint">
-        {t(marks.isError ? "station.volatility.marksUnavailable" : "station.volatility.readingMarks")}
-      </p>
-    );
-  }
-  const current = { level: marks.data.AtTheMoneyShift, slope: marks.data.SkewShift };
-  const { Version: version } = marks.data;
+  const current = { level: marks.data?.AtTheMoneyShift ?? 0, slope: marks.data?.SkewShift ?? 0 };
+  const version = marks.data?.Version ?? 0;
   const next = chosen ?? current;
   const change = { level: next.level - current.level, slope: next.slope - current.slope, expiryDate };
   const size = Math.max(Math.abs(change.level), Math.abs(change.slope));
@@ -190,6 +210,23 @@ function VolatilityOfTheDesk({ stream, streams, now, onFailure }: Readonly<Ticke
       setIsSending(false);
     }
   };
+  const canApply =
+    marks.data !== undefined && size > 0 && !isTooLarge && !isSending && !(needsAReason && reason.trim() === "");
+  useKeyCommand(keyCommand, (action) => {
+    const pressed = keyedChangeOf(action);
+    if (pressed !== 0 && marks.data !== undefined) {
+      setChosen({ ...next, level: steppedWithin(maximumAtTheMoneyShift, next.level, pressed, volatilityTenth) });
+    } else if (action === "applyVolatility" && canApply) {
+      void apply();
+    }
+  });
+  if (!marks.data) {
+    return (
+      <p className="panel-hint">
+        {t(marks.isError ? "station.volatility.marksUnavailable" : "station.volatility.readingMarks")}
+      </p>
+    );
+  }
   return (
     <>
       {expiries.length > 1 && (
@@ -240,18 +277,20 @@ function VolatilityOfTheDesk({ stream, streams, now, onFailure }: Readonly<Ticke
         />
       )}
       {isTooLarge && <p className="quote-notice">{t("parameters.marks.rejections.ChangeTooLarge")}</p>}
-      <Button
-        size="sm"
-        disabled={size === 0 || isTooLarge || isSending || (needsAReason && reason.trim() === "")}
-        onClick={() => void apply()}
-      >
-        {t("station.volatility.applyToTheDesk")}
+      <Button size="sm" disabled={!canApply} onClick={() => void apply()}>
+        {t("station.volatility.applyToTheDesk")} <KeyHint keys="⏎" />
       </Button>
     </>
   );
 }
 
-export function TicketVolatility({ stream, streams, now, onFailure }: Readonly<TicketVolatilityProps>) {
+export function TicketVolatility({
+  stream,
+  streams,
+  now,
+  onFailure,
+  keyCommand = null,
+}: Readonly<TicketVolatilityProps>) {
   const { t } = useTranslation();
   const [scope, setScope] = useState<Scope>("request");
   return (
@@ -275,9 +314,15 @@ export function TicketVolatility({ stream, streams, now, onFailure }: Readonly<T
         ))}
       </ToggleGroup>
       {scope === "request" ? (
-        <VolatilityOfTheRequest stream={stream} now={now} onFailure={onFailure} />
+        <VolatilityOfTheRequest stream={stream} now={now} onFailure={onFailure} keyCommand={keyCommand} />
       ) : (
-        <VolatilityOfTheDesk stream={stream} streams={streams} now={now} onFailure={onFailure} />
+        <VolatilityOfTheDesk
+          stream={stream}
+          streams={streams}
+          now={now}
+          onFailure={onFailure}
+          keyCommand={keyCommand}
+        />
       )}
     </section>
   );

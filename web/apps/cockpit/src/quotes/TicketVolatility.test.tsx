@@ -6,6 +6,7 @@ import i18next from "i18next";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { pricedInVolatility } from "./quoteUnits.testkit";
 import { TicketVolatility } from "./TicketVolatility";
+import type { KeyCommand } from "./useKeyCommand";
 
 addCockpitViewMessages();
 
@@ -31,14 +32,24 @@ const press = (name: string, times = 1) => {
 
 function ticket(shiftVolatility = vi.fn(async () => {}), request: QuoteStreamMessage = stream) {
   const onFailure = vi.fn();
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const shownWith = (keyCommand: KeyCommand | null) => (
+    <QueryClientProvider client={queryClient}>
       <QuoteRequestClientContext.Provider value={{ shiftVolatility } as unknown as QuoteRequestClient}>
-        <TicketVolatility stream={request} streams={[request, request]} now={now} onFailure={onFailure} />
+        <TicketVolatility
+          stream={request}
+          streams={[request, request]}
+          now={now}
+          onFailure={onFailure}
+          keyCommand={keyCommand}
+        />
       </QuoteRequestClientContext.Provider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { shiftVolatility, onFailure };
+  const { rerender } = render(shownWith(null));
+  let sequence = 0;
+  const key = (action: KeyCommand["action"]) => act(async () => rerender(shownWith({ action, sequence: ++sequence })));
+  return { shiftVolatility, onFailure, key };
 }
 
 async function deskScope() {
@@ -98,6 +109,20 @@ describe("volatility beside the price of a request", () => {
     expect(hub.change).toHaveBeenCalledExactlyOnceWith("BTC", "2026-12-25", 2, -0.5, 4, null);
     expect(shiftVolatility).not.toHaveBeenCalled();
     expect(applyToTheDesk()).toBeDisabled();
+  });
+
+  it("follows the keys on the scope shown: the desk is changed by Enter only, and never beyond its bound", async () => {
+    const { key, shiftVolatility } = ticket();
+    await key("volatilityUp");
+    await deskScope();
+    await key("applyVolatility");
+    expect(hub.change).not.toHaveBeenCalled();
+    await key("volatilityDown");
+    await key("skewUp");
+    await key("applyVolatility");
+
+    expect(hub.change).toHaveBeenCalledExactlyOnceWith("BTC", "2026-12-25", 0.9, 0, 4, null);
+    expect(shiftVolatility).not.toHaveBeenCalled();
   });
 
   it("asks for a reason beyond two points and refuses more than ten at once", async () => {

@@ -1,6 +1,21 @@
 import { adjustedPricing, type QuoteStreamMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 
-export type BlotterKeyAction = "next" | "previous" | "pullOrResume" | "skewDown" | "skewUp" | "price" | "reject";
+export const ticketKeyActions = [
+  "pullOrResume",
+  "skewDown",
+  "skewUp",
+  "volatilityDown",
+  "volatilityUp",
+  "applyVolatility",
+] as const;
+
+export type TicketKeyAction = (typeof ticketKeyActions)[number];
+
+export type BlotterKeyAction = TicketKeyAction | "next" | "previous" | "price" | "reject" | "hedge";
+
+export function isTicketKeyAction(action: BlotterKeyAction): action is TicketKeyAction {
+  return ticketKeyActions.some((candidate) => candidate === action);
+}
 
 const actions: Record<string, BlotterKeyAction> = {
   j: "next",
@@ -10,8 +25,13 @@ const actions: Record<string, BlotterKeyAction> = {
   x: "pullOrResume",
   ArrowLeft: "skewDown",
   ArrowRight: "skewUp",
+  "-": "volatilityDown",
+  "+": "volatilityUp",
+  "=": "volatilityUp",
+  Enter: "applyVolatility",
   p: "price",
   r: "reject",
+  h: "hedge",
 };
 
 export type BlotterKeyEffect =
@@ -55,6 +75,10 @@ export function neighbourOf(
     return shown[0]?.RequestId ?? null;
   }
   return shown[Math.min(shown.length - 1, Math.max(0, index + step))]?.RequestId ?? null;
+}
+
+export function isOnAControl(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("button, a, [role='button'], summary") !== null;
 }
 
 export function isTypingIn(target: EventTarget | null): boolean {

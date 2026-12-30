@@ -24,6 +24,9 @@ export function ShortcutSheet({
           [t("palette.shortcuts.price"), "P"],
           [t("palette.shortcuts.reject"), "R"],
           [t("palette.shortcuts.skew"), "← →"],
+          [t("palette.shortcuts.volatility"), "− +"],
+          [t("palette.shortcuts.applyVolatility"), "⏎"],
+          [t("palette.shortcuts.hedge"), "H"],
         ]
       : []),
   ];

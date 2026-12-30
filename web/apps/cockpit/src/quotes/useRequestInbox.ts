@@ -26,11 +26,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { browserChime, type Chime } from "./arrivalChime";
-import { blotterKeyActionOf, isTypingIn, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
+import {
+  blotterKeyActionOf,
+  isOnAControl,
+  isTicketKeyAction,
+  isTypingIn,
+  neighbourOf,
+  priceKeyEffectOf,
+} from "./blotterKeys";
 import { forgetInboxFocus, useInboxFocus } from "./inboxFocus";
-import type { Act, KeyCommand } from "./RequestDetail";
+import type { Act } from "./RequestDetail";
 import { storedTraderAlerts, storeTraderAlerts } from "./storedTraderAlerts";
 import { expiringRequestsOf, readTraderAlerts, soundsFor, type TraderAlertPreferences } from "./traderAlerts";
+import type { KeyCommand } from "./useKeyCommand";
 
 export type BlotterFilter = "all" | "open";
 
@@ -207,17 +215,26 @@ export function useRequestInbox({
   const shownStreams = [...openStreams, ...settledShown];
   const selected = selectedRequestOf(shownStreams, selection);
   const [keyCommand, setKeyCommand] = useState<KeyCommand | null>(null);
+  const [hedgeCalls, setHedgeCalls] = useState(0);
   const keyboard = useRef({ shownStreams, selected });
   keyboard.current = { shownStreams, selected };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && event.target instanceof HTMLElement && event.target.dataset.blotterKey) {
+        event.target.blur();
+        return;
+      }
       const action = blotterKeyActionOf(event.key, event, isTypingIn(event.target));
       const { shownStreams: shown, selected: current } = keyboard.current;
-      if (action === null) {
+      if (action === null || (action === "applyVolatility" && isOnAControl(event.target))) {
         return;
       }
       event.preventDefault();
-      if (action === "pullOrResume" || action === "skewDown" || action === "skewUp") {
+      if (action === "hedge") {
+        setHedgeCalls((count) => count + 1);
+        return;
+      }
+      if (isTicketKeyAction(action)) {
         setKeyCommand((previous) => ({ action, sequence: (previous?.sequence ?? 0) + 1 }));
         return;
       }
@@ -265,5 +282,6 @@ export function useRequestInbox({
     select,
     choices,
     keyCommand,
+    hedgeCalls,
   };
 }

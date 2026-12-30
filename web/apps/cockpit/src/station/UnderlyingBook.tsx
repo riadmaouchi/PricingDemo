@@ -15,6 +15,7 @@ import { HedgeFees } from "../quotes/HedgeFees";
 import { HedgeOrders } from "../quotes/HedgeOrders";
 import { HedgeProposal } from "../quotes/HedgeProposal";
 import { HedgeRouting } from "../quotes/HedgeRouting";
+import { KeyHint } from "../quotes/KeyHint";
 import "./UnderlyingBook.css";
 
 addCockpitViewMessages();
@@ -74,7 +75,8 @@ function UnderlyingHedges({
   underlyingSymbol,
   desk,
   onHedged,
-}: Readonly<{ underlyingSymbol: string; desk: DeskQuotingMessage; onHedged: () => void }>) {
+  hedgeCalls,
+}: Readonly<{ underlyingSymbol: string; desk: DeskQuotingMessage; onHedged: () => void; hedgeCalls: number }>) {
   const { t } = useTranslation();
   const isOfTheUnderlying = (line: { UnderlyingSymbol: string }) => line.UnderlyingSymbol === underlyingSymbol;
   const exposure = desk.Exposure.find(isOfTheUnderlying);
@@ -87,6 +89,7 @@ function UnderlyingHedges({
           underlyingSymbol={underlyingSymbol}
           dollarDelta={Number(exposure.DollarDelta)}
           onHedged={onHedged}
+          focusCalls={hedgeCalls}
         />
       ) : (
         <p className="panel-hint">{t("station.nothingToHedge", { underlying: underlyingSymbol })}</p>
@@ -104,6 +107,7 @@ type UnderlyingBookProps = {
   desk: DeskQuotingMessage | null;
   onHedged: () => void;
   chosenOptionIds: readonly string[];
+  hedgeCalls?: number;
 };
 
 export function UnderlyingBook({
@@ -112,9 +116,15 @@ export function UnderlyingBook({
   desk,
   onHedged,
   chosenOptionIds,
+  hedgeCalls = 0,
 }: Readonly<UnderlyingBookProps>) {
   const { t } = useTranslation();
   const [part, setPart] = useState<BookPart>("positions");
+  useEffect(() => {
+    if (hedgeCalls > 0) {
+      setPart("hedges");
+    }
+  }, [hedgeCalls]);
   return (
     <section className="underlying-book" aria-label={t("station.book", { underlying: underlyingSymbol })}>
       <ToggleGroup
@@ -130,7 +140,7 @@ export function UnderlyingBook({
       >
         {parts.map((offered) => (
           <ToggleGroupItem key={offered} value={offered} className="inspector-tab">
-            {t(`station.${offered}`, { underlying: underlyingSymbol })}
+            {t(`station.${offered}`, { underlying: underlyingSymbol })} {offered === "hedges" && <KeyHint keys="H" />}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -138,7 +148,7 @@ export function UnderlyingBook({
         <UnderlyingPositions underlyingSymbol={underlyingSymbol} board={board} chosenOptionIds={chosenOptionIds} />
       )}
       {part === "hedges" && desk && (
-        <UnderlyingHedges underlyingSymbol={underlyingSymbol} desk={desk} onHedged={onHedged} />
+        <UnderlyingHedges underlyingSymbol={underlyingSymbol} desk={desk} onHedged={onHedged} hedgeCalls={hedgeCalls} />
       )}
     </section>
   );

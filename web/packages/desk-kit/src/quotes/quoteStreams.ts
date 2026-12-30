@@ -41,14 +41,15 @@ export type QuoteStreamMessage = Refined<
 >;
 
 export const volatilityStep = 0.5;
+export const volatilityTenth = 0.1;
 export const maximumVolatilityShift = 20;
 
 export function volatilityShiftOf(stream: QuoteStreamMessage): number {
   return stream.DeskPricing?.VolatilityShift ?? 0;
 }
 
-export function shiftedVolatility(currentShift: number, change: number): number {
-  const shifted = Math.round((currentShift + change) / volatilityStep) * volatilityStep;
+export function shiftedVolatility(currentShift: number, change: number, step = volatilityStep): number {
+  const shifted = Number((Math.round((currentShift + change) / step) * step).toFixed(1));
   return Math.max(-maximumVolatilityShift, Math.min(maximumVolatilityShift, shifted));
 }
 

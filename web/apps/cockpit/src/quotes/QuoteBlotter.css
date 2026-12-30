@@ -1,0 +1,51 @@
+.requests-table {
+  font-size: var(--type-sm);
+}
+
+.requests-table td {
+  padding-inline: 0.5rem;
+}
+
+.requests-table th {
+  padding-inline: 0.5rem;
+  letter-spacing: 0;
+}
+
+.requests-table .blotter-client,
+.requests-table .blotter-asked,
+.requests-table .blotter-outcome,
+.requests-table .blotter-pricing {
+  font-family: var(--font-sans);
+}
+
+.requests-table .blotter-asked {
+  white-space: normal;
+}
+
+.requests-table .blotter-open {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.requests-table .blotter-legs {
+  display: block;
+  font-size: var(--type-xs);
+  font-weight: 400;
+  white-space: normal;
+}
+
+.requests-table .blotter-outcome .blotter-trade {
+  display: block;
+  max-width: 8rem;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  font-size: var(--type-xs);
+  text-overflow: ellipsis;
+}
+
+.requests-table .blotter-pricing {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  white-space: normal;
+}

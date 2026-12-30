@@ -6,6 +6,7 @@
   max-height: calc(100vh - 6rem);
   padding: 1.5rem;
   overflow-y: auto;
+  border: 1px solid var(--border);
   border-radius: var(--radius-large);
   background: var(--surface-1);
   color: var(--text);

@@ -13,7 +13,7 @@ export class DeskHttpSession {
   }
 
   call(...args: string[]): string {
-    return output("curl", ["-sk", "-b", this.cookieJar, "-c", this.cookieJar, "--max-time", "30", ...args]);
+    return output("curl", ["-sk", "--cookie", this.cookieJar, "--cookie-jar", this.cookieJar, "--max-time", "30", ...args]);
   }
 
   status(...args: string[]): string {

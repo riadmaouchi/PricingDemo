@@ -370,7 +370,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
       continue;
     }
     run("dotnet", [
-      "publish", projectDirectory, "-c", "Release", "-r", runtimeIdentifier, "--self-contained", "false", "-t:PublishContainer",
+      "publish", projectDirectory, "--configuration", "Release", "-r", runtimeIdentifier, "--self-contained", "false", "-t:PublishContainer",
       `-p:ContainerRegistry=localhost:${registryHostPort}`, `-p:ContainerRepository=pricing/${repository}`, `-p:ContainerImageTag=${tagOf(repository)}`, "-p:OpenApiGenerateDocuments=false", "-v", "quiet",
     ]);
   }

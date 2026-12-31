@@ -23,7 +23,7 @@ output("kubectl", ["--context", kubeContext, "cluster-info"]);
 
 announce("Building service images with the .NET SDK container support");
 for (const { project, repository } of dotnetImages) {
-  run("dotnet", ["publish", join(repositoryRoot, project), "-c", "Release", "-r", runtimeIdentifier, "--self-contained", "false", "-t:PublishContainer", `-p:ContainerRegistry=${imageRegistry}`, `-p:ContainerRepository=pricing/${repository}`, `-p:ContainerImageTag=${imageTag}`, "-v", "quiet"]);
+  run("dotnet", ["publish", join(repositoryRoot, project), "--configuration", "Release", "-r", runtimeIdentifier, "--self-contained", "false", "-t:PublishContainer", `-p:ContainerRegistry=${imageRegistry}`, `-p:ContainerRepository=pricing/${repository}`, `-p:ContainerImageTag=${imageTag}`, "-v", "quiet"]);
 }
 for (const [image, context, description] of [["web", "web", "the desk UI image"], ["keycloak", "deploy/keycloak", "the optimized Keycloak image"], ["postgres-market-history", "deploy/postgres-market-history", "the TimescaleDB image of the market history"]] as const) {
   announce(`Building ${description}`);

@@ -140,7 +140,7 @@ jobs:
       - name: The solution compiles in Release and the desk type-checks, next to the groups
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.12"
+          version: "1.0.0"
           verb: call
           args: build-gate
       - name: Inspection cache of the previous merge
@@ -158,7 +158,7 @@ jobs:
         continue-on-error: true
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.12"
+          version: "1.0.0"
           verb: call
           args: >-
             code-inspection-cache
@@ -250,7 +250,7 @@ jobs:
           SONAR_TOKEN: ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && secrets.SONAR_TOKEN || '' }}
           CI_IMAGES_TOKEN: ${{ (matrix.group == 'platform' || matrix.group == 'recovery' || matrix.group == 'mesh') && github.token || '' }}
         with:
-          version: "0.21.12"
+          version: "1.0.0"
           verb: call
           args: >-
             check-group-reports
@@ -346,7 +346,7 @@ jobs:
         if: matrix.group == 'desk'
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.12"
+          version: "1.0.0"
           verb: call
           args: >-
             desk-checks
@@ -358,7 +358,7 @@ jobs:
       - if: matrix.group == 'desk-mutation'
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.12"
+          version: "1.0.0"
           verb: call
           args: >-
             desk-mutation
@@ -471,7 +471,7 @@ jobs:
           echo "mutated=$(node ci/cli/deskMutationPartsCommand.ts files "$PART")" >> "$GITHUB_OUTPUT"
       - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.12"
+          version: "1.0.0"
           verb: call
           args: >-
             desk-mutation
@@ -561,7 +561,7 @@ jobs:
         env:
           CI_IMAGES_TOKEN: ${{ github.token }}
         with:
-          version: "0.21.12"
+          version: "1.0.0"
           verb: call
           args: >-
             publish-ci-images
@@ -666,7 +666,7 @@ jobs:
         env:
           REGISTRY_PASSWORD: ${{ github.token }}
         with:
-          version: "0.21.12"
+          version: "1.0.0"
           verb: call
           args: >-
             release
@@ -682,7 +682,7 @@ jobs:
       - name: Software bills of materials of the released images
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
-          version: "0.21.12"
+          version: "1.0.0"
           verb: call
           args: software-bills-of-materials export --path=release-assets/sboms
       - name: Published images and their bills of materials attached to the release that release-please created

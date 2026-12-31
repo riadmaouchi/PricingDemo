@@ -360,6 +360,48 @@ describe("the edges of a price request typed in words", () => {
       }),
       ["jan", "15", "35"],
     ],
+    [
+      "btc 25dec 15jan 35 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: 25, year: null }, strike: 70_000, right: "Call" }),
+      ["15jan", "35"],
+    ],
+    [
+      "x3 btc 25dec26 15jan 35 70k call",
+      request({
+        underlying: "BTC",
+        expiry: { month: 12, day: 25, year: 2026 },
+        strike: 70_000,
+        right: "Call",
+        contracts: 3,
+      }),
+      ["15jan", "35"],
+    ],
+    [
+      "btc dec 25 jan 5 26 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: 25, year: null }, strike: 70_000, right: "Call" }),
+      ["jan", "5", "26"],
+    ],
+    [
+      "btc 25dec26 5 15jan27 70k call",
+      request({
+        underlying: "BTC",
+        expiry: { month: 12, day: 25, year: 2026 },
+        strike: 70_000,
+        right: "Call",
+        contracts: 5,
+      }),
+      ["15jan27"],
+    ],
+    [
+      "btc 25dec26 jan 2027 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: 25, year: 2026 }, strike: 70_000, right: "Call" }),
+      ["jan", "2027"],
+    ],
+    [
+      "btc 25 dec 26 jan 5 27 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: 25, year: null }, strike: 70_000, right: "Call" }),
+      ["26", "jan", "5", "27"],
+    ],
   ])("keeps the first answer of %s and tells the other one was not read", (text, expected, unread) => {
     expect(readPriceRequest(text)).toMatchObject({ request: expected, unread });
   });
@@ -386,5 +428,56 @@ describe("the edges of a price request typed in words", () => {
     );
     expect(read.unread).toEqual(["zebra"]);
     expect(read.missing).toEqual([]);
+  });
+});
+
+describe("a quantity written just before a complete date", () => {
+  it.each(["buy 5 25dec26 btc 70k call", "buy 5 2026-12-25 btc 70k call"])("%s", (text) => {
+    expect(readPriceRequest(text)).toMatchObject({
+      request: { contracts: 5, expiry: { month: 12, day: 25, year: 2026 }, strike: 70_000 },
+      unread: [],
+    });
+  });
+});
+
+describe("a second date, however it is written", () => {
+  const firstDates = [
+    "dec",
+    "25 dec",
+    "dec 25",
+    "dec 2026",
+    "25 dec 26",
+    "dec 25 26",
+    "25dec 26",
+    "25dec26",
+    "2026-12-25",
+  ];
+  const secondDates = [
+    ...["jan", "jan 5", "5 jan", "15jan", "jan 2027", "jan35", "jan 5 27", "15 jan 35", "jan 15 35"],
+    ...["15jan 35", "15jan 2027", "15jan27", "15 jan27", "2027-01-15"],
+  ];
+
+  it.each(secondDates)("%s changes neither the quantity nor the strike and is told as unread", (secondDate) => {
+    for (const firstDate of firstDates) {
+      const text = `btc ${firstDate} ${secondDate} 5 contracts 70k call`;
+      const { request: read, unread } = readPriceRequest(text);
+
+      expect(read, text).toMatchObject({ contracts: 5, strike: 70_000, right: "Call", expiry: { month: 12 } });
+      expect(unread, text).not.toEqual([]);
+    }
+  });
+});
+
+describe("a quantity written after a second date", () => {
+  it.each([
+    ["btc 25dec26 15jan27 5 70k call", ["15jan27"]],
+    ["btc 25dec26 2027-01-15 5 70k call", ["2027-01-15"]],
+    ["btc 25dec26 jan 15 5 70k call", ["jan", "15"]],
+    ["btc 25dec26 15jan27 40 70k call", ["15jan27"]],
+  ])("is kept in %s", (text, unread) => {
+    const read = readPriceRequest(text);
+
+    expect(read.request).toMatchObject({ contracts: text.includes(" 40 ") ? 40 : 5, strike: 70_000 });
+    expect(read.unread).toEqual(unread);
   });
 });

@@ -209,25 +209,28 @@ const isYear = (token: string) => /^\d{4}$/.test(token) && isPlausibleYear(Numbe
 const isDayOfTheMonthRead = ({ monthReadAt, request }: Reading, token: string, index: number) =>
   index - 1 === monthReadAt && request.expiry?.day === null && isDayOfAMonth(token);
 
-const closesAnotherDate = (reading: Reading, token: string, index: number) => {
-  const isDayAt = (position: number) => isDayOfAMonth(reading.tokens[position] ?? "");
-  return (
-    (/^\d{2}$/.test(token) || isYear(token)) &&
-    ((isDayAt(index - 1) && isAnotherDateAt(reading, index - 2)) ||
-      (isDayAt(index - 2) && isAnotherDateAt(reading, index - 1)))
-  );
+const isYearOfADate = (token: string) => /^\d{2}$/.test(token) || isYear(token);
+
+const numbersOfAnotherDate = (reading: Reading, index: number): number[] => {
+  const date = isAnotherDateAt(reading, index) ? dateAt(reading, index) : null;
+  if (date === null) {
+    return [];
+  }
+  const tokenAt = (position: number) => reading.tokens[position] ?? "";
+  const mayHaveItsDayBefore = date.day === null && isDayOfAMonth(tokenAt(index - 1));
+  const mayHaveItsDayAfter = date.day === null && isDayOfAMonth(tokenAt(index + 1));
+  const yearAt = mayHaveItsDayAfter ? index + 2 : index + 1;
+  return [
+    ...(mayHaveItsDayBefore ? [index - 1] : []),
+    ...(mayHaveItsDayAfter ? [index + 1] : []),
+    ...(date.year === null && isYearOfADate(tokenAt(yearAt)) ? [yearAt] : []),
+  ];
 };
 
-const isPartOfAnotherDate = (reading: Reading, token: string, index: number) => {
-  if (reading.monthReadAt === null || isDayOfTheMonthRead(reading, token, index)) {
-    return false;
-  }
-  return (
-    closesAnotherDate(reading, token, index) ||
-    ((isDayOfAMonth(token) || isYear(token)) && isAnotherDateAt(reading, index - 1)) ||
-    (isDayOfAMonth(token) && isAnotherDateAt(reading, index + 1))
-  );
-};
+const isPartOfAnotherDate = (reading: Reading, token: string, index: number) =>
+  reading.monthReadAt !== null &&
+  !isDayOfTheMonthRead(reading, token, index) &&
+  [index - 2, index - 1, index + 1].some((position) => numbersOfAnotherDate(reading, position).includes(index));
 
 const readSide: ReadToken = ({ request }, token) => {
   const side = sideOfWord[token];
@@ -303,7 +306,7 @@ const readNamedStrike: ReadToken = ({ request, tokens }, token, index) => {
 
 const readDayBeforeItsMonth: ReadToken = (reading, token, index) => {
   const month = dateAt(reading, index + 1);
-  if (month === null || reading.request.expiry !== null || !isDayOfAMonth(token)) {
+  if (month === null || month.day !== null || reading.request.expiry !== null || !isDayOfAMonth(token)) {
     return false;
   }
   reading.alreadyRead.add(index + 1);

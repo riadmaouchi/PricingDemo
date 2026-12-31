@@ -6,7 +6,10 @@ import { useOwnTokenAccount } from "./useOwnTokenAccount";
 
 addOwnTokenAccountMessages();
 
-type MarginState = "unknown" | "none" | "covered" | "missing";
+type MarginState = "unknown" | "none" | "awaitingSettlement" | "covered" | "missing";
+
+const hasASaleToSettle = (account: OwnTokenAccountReading) =>
+  account.settlements.some((settlement) => !settlement.isBought && settlement.settledAt === null);
 
 export function marginStateOf(account: OwnTokenAccountReading | undefined): MarginState {
   if (!account?.margin.isMeasured || account.margin.required === null) {
@@ -15,7 +18,10 @@ export function marginStateOf(account: OwnTokenAccountReading | undefined): Marg
   if ((account.margin.tokensMissing ?? 0) > 0) {
     return "missing";
   }
-  return account.margin.required > 0 ? "covered" : "none";
+  if (account.margin.required > 0) {
+    return "covered";
+  }
+  return hasASaleToSettle(account) ? "awaitingSettlement" : "none";
 }
 
 export function MarginFigure() {

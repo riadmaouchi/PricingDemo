@@ -16,6 +16,10 @@ const ownTokenAccountMessageTree = {
     margins: {
       unknown: { fr: "Pas mesurée pour le moment", en: "Not measured for now" },
       none: { fr: "Aucune option vendue à couvrir", en: "No option sold to cover" },
+      awaitingSettlement: {
+        fr: "Une vente attend son règlement, la garantie sera calculée ensuite",
+        en: "A sale awaits its settlement, the collateral is measured after it",
+      },
       covered: { fr: "Couverte par vos jetons", en: "Covered by your tokens" },
       missing: { fr: "Il manque {{missing}} jetons", en: "{{missing}} tokens are missing" },
     },

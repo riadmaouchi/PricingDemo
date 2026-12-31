@@ -34,8 +34,8 @@ function isPersonalAlert(value: unknown): value is PersonalAlert {
   const alert = value as Partial<PersonalAlert>;
   return (
     typeof alert.id === "string" &&
-    alertMeasures.some((measure) => measure === alert.measure) &&
-    alertDirections.some((direction) => direction === alert.direction) &&
+    (alertMeasures as readonly unknown[]).includes(alert.measure) &&
+    (alertDirections as readonly unknown[]).includes(alert.direction) &&
     typeof alert.level === "number" &&
     (alert.measure === "limit" ? alert.underlyingSymbol === null : typeof alert.underlyingSymbol === "string") &&
     (alert.reachedAt === null || typeof alert.reachedAt === "number")

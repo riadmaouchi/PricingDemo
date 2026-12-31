@@ -28,7 +28,7 @@ export function groupOf(widget: WorkspaceWidget): WidgetGroup | null {
 function isGroupChain(value: unknown): value is GroupChain {
   const { group, underlyingSymbol, expiryDate } = (value ?? {}) as Partial<GroupChain>;
   return (
-    widgetGroups.some((known) => known === group) &&
+    (widgetGroups as readonly unknown[]).includes(group) &&
     typeof underlyingSymbol === "string" &&
     underlyingSymbol !== "" &&
     typeof expiryDate === "string"

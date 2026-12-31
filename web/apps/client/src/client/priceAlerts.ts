@@ -22,7 +22,7 @@ function isPriceAlert(value: unknown): value is PriceAlert {
   return (
     typeof alert.id === "string" &&
     typeof alert.underlyingSymbol === "string" &&
-    priceAlertDirections.some((direction) => direction === alert.direction) &&
+    (priceAlertDirections as readonly unknown[]).includes(alert.direction) &&
     typeof alert.level === "number" &&
     alert.level > 0 &&
     (alert.reachedAt === null || typeof alert.reachedAt === "number")

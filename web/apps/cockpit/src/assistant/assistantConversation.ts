@@ -16,7 +16,7 @@ export type ConversationChange =
 
 function changeLast(exchanges: readonly Exchange[], change: (exchange: Exchange) => Exchange): readonly Exchange[] {
   const last = exchanges.at(-1);
-  return last === undefined || last.ending !== null ? exchanges : [...exchanges.slice(0, -1), change(last)];
+  return last?.ending !== null ? exchanges : [...exchanges.slice(0, -1), change(last)];
 }
 
 export function conversationAfter(exchanges: readonly Exchange[], change: ConversationChange): readonly Exchange[] {

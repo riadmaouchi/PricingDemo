@@ -16,7 +16,7 @@ export function streamNoticeOf(
   previous: QuoteStreamMessage | null,
   current: QuoteStreamMessage | null,
 ): StreamNotice | null {
-  if (current === null || previous === null || previous.RequestId !== current.RequestId) {
+  if (current === null || previous?.RequestId !== current.RequestId) {
     return null;
   }
   if (isOpen(previous) && !isOpen(current)) {

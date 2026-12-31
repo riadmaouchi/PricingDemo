@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { dirname, join } from "node:path";
 import { contextOf, displayNameOf, livingDocumentation, resultsOfJUnit, resultsOfTrx, type TestResult, tallyOf } from "../src/livingDocumentation.ts";
 import { type MutationTally, mutationBadge, mutationScoreOf, mutationScoresByContext, mutationTallyOf, rulesBadge } from "../src/projectBadges.ts";
+import { emptyHistory } from "../src/qualityHistory.ts";
 import { decisionsIndexPageOf, decisionsOf, picturesDirectory, pitfallsIn, publishedDocumentsOf, type SiteFigures, sitePageOf, titleAndBodyOf } from "../src/projectSite.ts";
 
 const [reportsDirectory = "test-reports", siteDirectory = "site", commit = "main", repository = "riadmaouchi/PricingDemo", base = "/PricingDemo/"] = process.argv.slice(2);
@@ -106,6 +107,7 @@ write(
     2,
   )}\n`,
 );
+write(join(dataDirectory, "history.json"), `${JSON.stringify(emptyHistory)}\n`);
 const badgesDirectory = join(siteDirectory, "public", "badges");
 write(join(badgesDirectory, "rules.json"), `${JSON.stringify(rulesBadge(tally.rules, tally.failed))}\n`);
 if (mutationScore !== null) {

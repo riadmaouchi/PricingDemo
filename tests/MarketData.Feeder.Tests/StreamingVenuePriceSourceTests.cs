@@ -114,8 +114,8 @@ public sealed class StreamingVenuePriceSourceTests : IAsyncLifetime
 
     private static async Task StayOpenAsync(WebSocket socket)
     {
-        Task clientLeaves = ReceiveAsync(socket, CancellationToken.None);
-        await clientLeaves.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        Task clientLeaves = ReceiveAsync(socket, TestContext.Current.CancellationToken);
+        await clientLeaves.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     private async Task<List<UnderlyingPriceQuote>> FirstQuotesAsync(TimeSpan silenceTimeout, int count)

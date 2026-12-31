@@ -130,7 +130,8 @@ public sealed class StreamingOptionQuoteSourceTests : IAsyncLifetime
                 await SendAsync(socket, Ticker);
             }
 
-            await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            Task clientLeaves = socket.ReceiveAsync(new byte[256], TestContext.Current.CancellationToken);
+            await clientLeaves.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         };
 
         var quotes = await FirstQuotesAsync(Source(TimeSpan.FromMilliseconds(300)), 1);

@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { addGlossaryMessages } from "../i18n/glossaryMessages";
 import { GlossaryTrigger } from "./GlossaryTrigger";
 import { glossaryTerms } from "./glossaryTerms";
+
+addGlossaryMessages();
 
 export function GlossaryPopover() {
   const { t } = useTranslation();

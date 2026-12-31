@@ -6,8 +6,6 @@ import { canRequestPrices, type SignedInTrader } from "@pricing/desk-kit/session
 import { AccountMenu } from "@pricing/desk-kit/shell/AccountMenu";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "@pricing/desk-kit/shell/deskTheme";
 import { useNow } from "@pricing/desk-kit/shell/useNow";
-import type { WidgetKind } from "@pricing/desk-kit/workspaces/widgetKinds";
-import { clientFirstWorkspaces } from "@pricing/desk-kit/workspaces/workspaces";
 import { lazy, Suspense, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Redirect, useLocation } from "wouter";
@@ -33,11 +31,9 @@ const UnderlyingPicker = lazy(() =>
 );
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 
-const WorkspaceHost = lazy(() =>
-  import("@pricing/desk-kit/workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
+const ClientWorkspaces = lazy(() =>
+  import("./ClientWorkspaces").then((module) => ({ default: module.ClientWorkspaces })),
 );
-
-const clientWidgets: readonly WidgetKind[] = ["chain", "ownTrades", "portfolio", "markets"];
 
 const defaultUnderlyingSymbol = "BTC";
 
@@ -154,40 +150,13 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
             )}
             {section === "workspaces" && (
               <Suspense fallback={<div className="grid-skeleton" />}>
-                <WorkspaceHost
-                  firstWorkspacesOf={(idOf) =>
-                    clientFirstWorkspaces(
-                      { trade: t("client.workspaces.trade"), portfolio: t("client.workspaces.portfolio") },
-                      idOf,
-                    )
-                  }
-                  offeredKinds={clientWidgets}
-                  renderWidget={(kind) => {
-                    if (kind === "ownTrades") {
-                      return <OwnTrades onTrade={showTrade} onShowChain={showChain} withPortfolio={false} />;
-                    }
-                    if (kind === "portfolio") {
-                      return <OwnPortfolioPage onTrade={showTrade} onShowChain={showChain} />;
-                    }
-                    if (kind === "markets") {
-                      return (
-                        <>
-                          <MarketCards onOpen={(underlyingSymbol) => showChain({ underlyingSymbol, expiryDate: "" })} />
-                          <MarketsView underlyingSymbol={selection.underlyingSymbol} />
-                        </>
-                      );
-                    }
-                    return (
-                      <section className="client-trade" aria-label={t("client.sections.trade")}>
-                        <ClientTradePage
-                          board={board}
-                          now={now}
-                          canRequestPrices={canRequestPrices(client)}
-                          onShowChain={showChain}
-                        />
-                      </section>
-                    );
-                  }}
+                <ClientWorkspaces
+                  board={board}
+                  now={now}
+                  underlyingSymbol={selection.underlyingSymbol}
+                  canRequestPrices={canRequestPrices(client)}
+                  onTrade={showTrade}
+                  onShowChain={showChain}
                 />
               </Suspense>
             )}

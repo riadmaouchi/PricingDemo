@@ -9,12 +9,15 @@ public sealed class JournalOutagesForTests(IJournalStorageProvider journals) : I
     private readonly ConcurrentDictionary<Guid, Exception> unwritable = new();
     private readonly ConcurrentDictionary<Guid, HeldStore> held = new();
     private readonly ConcurrentDictionary<Guid, bool> failingOnce = new();
+    private readonly ConcurrentDictionary<Guid, bool> answerLostOnce = new();
 
     public void MakeUnwritableFor(Guid requestId, Exception? outage = null) => unwritable[requestId] = outage ?? new IOException("The journal store is unreachable.");
 
     public void MakeWritableFor(Guid requestId) => unwritable.TryRemove(requestId, out _);
 
     public void FailTheNextWriteOf(Guid requestId) => failingOnce[requestId] = true;
+
+    public void LoseTheAnswerOfTheNextWriteOf(Guid requestId) => answerLostOnce[requestId] = true;
 
     public HeldStore HoldWritesOf(Guid requestId) => held[requestId] = new HeldStore();
 
@@ -36,6 +39,10 @@ public sealed class JournalOutagesForTests(IJournalStorageProvider journals) : I
         }
 
         await write();
+        if (answerLostOnce.Keys.Any(requestId => IsOf(journal, requestId) && answerLostOnce.TryRemove(requestId, out _)))
+        {
+            throw new IOException("The connection to the store was cut before its answer.");
+        }
     }
 
     public IJournalStorage CreateStorage(JournalId journalId) => new Journal(journals.CreateStorage(journalId), journalId.ToString(), this);

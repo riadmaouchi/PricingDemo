@@ -33,6 +33,7 @@ public sealed partial class QuoteBlotterGrain(
     private LimitRaises limitRaises = new();
     private DeskRequests requests = null!;
     private DeskRisk risk = null!;
+    private UnconfirmedTrades unconfirmedTrades = null!;
     private Task learningShocks = Task.CompletedTask;
     private TraderPresence presence = new(DateTimeOffset.MinValue);
 
@@ -42,6 +43,7 @@ public sealed partial class QuoteBlotterGrain(
         limitRaises = new LimitRaises((record.State.LimitRaises ?? []).Select(LimitRaiseMapping.ToEntity));
         requests = new DeskRequests(record.State.FollowedRequests, desk, GrainFactory, PersistAsync, timeProvider, logger);
         risk = new DeskRisk(record.State.HeldGreeks, record.State.ToHedgeLedger(timeProvider.GetUtcNow()), expirySchedule.ExpiresAt, timeProvider);
+        unconfirmedTrades = new UnconfirmedTrades(GrainFactory, ReleaseExposureAsync, logger);
         var overdueCheck = options.Value.OverdueRequestCheckInterval;
         if (requests.AwaitsReload)
         {
@@ -49,6 +51,7 @@ public sealed partial class QuoteBlotterGrain(
         }
 
         this.RegisterGrainTimer(_ => requests.RefreshOverdueAsync(options.Value.OverdueRequestGrace), overdueCheck, overdueCheck);
+        this.RegisterGrainTimer(_ => unconfirmedTrades.StartSettling(), overdueCheck, overdueCheck);
         this.RegisterGrainTimer(StartLearningShocksOfTheDeskAsync, options.Value.StressMeasureInterval, options.Value.StressMeasureInterval);
         this.RegisterGrainTimer(_ => requests.PullWhatStillStreamsWhileHaltedAsync(), new GrainTimerCreationOptions(options.Value.HaltedPullRetry, options.Value.HaltedPullRetry) { Interleave = true });
         this.RegisterGrainTimer(SettleAwaitedHedgesAsync, options.Value.AwaitedHedgeRetry, options.Value.AwaitedHedgeRetry);
@@ -450,6 +453,9 @@ public sealed partial class QuoteBlotterGrain(
         risk.Release(trade);
         await PersistAsync();
     }
+
+    public Task KeepExposureOfUnconfirmedTradeAsync(Guid requestId, IReadOnlyList<DeskChainGreeks> trade) =>
+        unconfirmedTrades.KeepReservedAsync(requestId, trade);
 
     public Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade)
     {

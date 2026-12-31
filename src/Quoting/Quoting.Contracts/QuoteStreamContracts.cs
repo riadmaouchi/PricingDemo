@@ -71,7 +71,8 @@ public sealed record QuoteStreamView(
     [property: Id(37)] LastLookView? LastLook = null,
     [property: Id(38)] string[]? ClientActions = null,
     [property: Id(39)] string[]? TraderActions = null,
-    [property: Id(40)] string? HandledBy = null);
+    [property: Id(40)] string? HandledBy = null,
+    [property: Id(41)] Guid? TradeId = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -146,7 +147,12 @@ public sealed record AcceptanceOutcome(
     [property: Id(1)] string? Rejection,
     [property: Id(2)] Guid? TradeId,
     [property: Id(3)] decimal? Price,
-    [property: Id(4)] decimal? AcceptableQuantity = null);
+    [property: Id(4)] decimal? AcceptableQuantity = null)
+{
+    public const string NotRecorded = "TradeNotRecorded";
+
+    public const string Unconfirmed = "TradeUnconfirmed";
+}
 
 [GenerateSerializer]
 [Alias("Quoting.QuoteStreamUnavailableException")]
@@ -401,6 +407,9 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 
     [Alias("ReleaseExposure")]
     Task ReleaseExposureAsync(IReadOnlyList<DeskChainGreeks> trade);
+
+    [Alias("KeepExposureOfUnconfirmedTrade")]
+    Task KeepExposureOfUnconfirmedTradeAsync(Guid requestId, IReadOnlyList<DeskChainGreeks> trade);
 
     [Alias("AcceptableExposureShare")]
     Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade);

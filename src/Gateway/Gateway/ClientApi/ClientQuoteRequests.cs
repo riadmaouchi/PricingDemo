@@ -109,7 +109,8 @@ public static class ClientQuoteRequests
         Guid requestId,
         PriceAcceptance acceptance,
         ClaimsPrincipal caller,
-        [FromServices] IGrainFactory grains)
+        [FromServices] IGrainFactory grains,
+        [FromServices] TimeProvider timeProvider)
     {
         if (acceptance is not { Side: { } side, Price: { } price })
         {
@@ -122,9 +123,10 @@ public static class ClientQuoteRequests
             return NotFound();
         }
 
-        var outcome = acceptance.Quantity is { } quantity
-            ? await stream.AcceptPartAsync(acceptance.PriceVersion, side.ToString(), price, quantity)
-            : await stream.AcceptAsync(acceptance.PriceVersion, side.ToString(), price);
+        var accepting = acceptance.Quantity is { } quantity
+            ? stream.AcceptPartAsync(acceptance.PriceVersion, side.ToString(), price, quantity)
+            : stream.AcceptAsync(acceptance.PriceVersion, side.ToString(), price);
+        var outcome = await accepting.ConfirmedByAsync(stream, timeProvider);
         return TypedResults.Ok(new AcceptanceAnswer(outcome.IsAccepted, outcome.TradeId, outcome.Price, outcome.Rejection, outcome.AcceptableQuantity));
     }
 

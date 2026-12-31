@@ -176,7 +176,7 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
     {
         var seen = OptionalAmountOf(seenPrice);
         await RequestedByCallerAsync(requestId);
-        return (await Translated(() => StreamOf(requestId).AcceptAsync(quoteVersion, side, seen))).ToMessage();
+        return (await Translated(() => StreamOf(requestId).AcceptAsync(quoteVersion, side, seen).ConfirmedByAsync(StreamOf(requestId), timeProvider))).ToMessage();
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]
@@ -189,7 +189,7 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
         }
 
         await RequestedByCallerAsync(requestId);
-        return (await Translated(() => StreamOf(requestId).AcceptPartAsync(quoteVersion, side, seen, part))).ToMessage();
+        return (await Translated(() => StreamOf(requestId).AcceptPartAsync(quoteVersion, side, seen, part).ConfirmedByAsync(StreamOf(requestId), timeProvider))).ToMessage();
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]

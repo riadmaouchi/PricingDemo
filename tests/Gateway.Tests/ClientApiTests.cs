@@ -199,6 +199,16 @@ public sealed class ClientApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_program_is_told_what_became_of_a_trade_the_store_did_not_confirm()
+    {
+        stream.AcceptAsync(7, "Buy", 3_615m).Returns(new AcceptanceOutcome(false, AcceptanceOutcome.Unconfirmed, null, null));
+
+        var (_, answer) = await SendAsync(HttpMethod.Post, $"{RequestPath}/acceptance", new { priceVersion = 7, side = "Buy", price = 3_615 });
+
+        (answer.GetProperty("isTraded").GetBoolean(), answer.GetProperty("refusal").GetString()).ShouldBe((false, AcceptanceOutcome.NotRecorded));
+    }
+
+    [Fact]
     public async Task A_client_never_trades_without_saying_the_side_and_the_price_it_saw()
     {
         (await SendAsync(HttpMethod.Post, $"{RequestPath}/acceptance", new { priceVersion = 7, side = "Buy" })).Status.ShouldBe(HttpStatusCode.BadRequest);

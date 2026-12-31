@@ -4,11 +4,13 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Pricing\Pricing.Silo\Pricing.Silo.csproj" />
+    <ProjectReference Include="..\Pricing.Grains.Tests\Pricing.Grains.Tests.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Orleans.Sdk" />
     <PackageReference Include="Microsoft.Orleans.TestingHost" />
     <PackageReference Include="Testcontainers.Redis" />
+    <PackageReference Include="Testcontainers.Toxiproxy" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\ContainerReadiness\ValkeyAnswersPing.cs" Link="ContainerReadiness\ValkeyAnswersPing.cs" />

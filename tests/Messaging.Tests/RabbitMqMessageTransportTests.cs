@@ -76,12 +76,15 @@ public sealed class RabbitMqMessageTransportTests : IAsyncDisposable
     [Fact]
     public async Task A_trade_the_broker_refuses_while_a_subscriber_leaves_is_sent_again_until_it_is_confirmed()
     {
+        await transport.EnsureTopicExistsAsync(Trades, TestContext.Current.CancellationToken);
+        var openedBefore = broker.OpenedChannels;
         broker.RefusedByTheBroker = 2;
 
         await transport.SendAsync(Message(Trades, "trade-1"), TestContext.Current.CancellationToken);
 
         broker.Published.ShouldHaveSingleItem().ShouldBe(new Publication(Trades.Name, "trade-1", Confirmed: true));
         broker.RefusedByTheBroker.ShouldBe(0);
+        (broker.OpenedChannels - openedBefore).ShouldBe(3);
     }
 
     [Fact]

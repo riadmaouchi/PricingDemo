@@ -14,7 +14,7 @@ export const apisReachedByATrader: TestedApi[] = [
   { document: "quoting-backtester", servedUnder: "/api/backtests", documentedUnder: "/v1" },
 ];
 
-const answersItsClientOnly = /\/mine$/;
+const answersItsClientOnly = "/mine";
 const verifiedOnEveryAnswer = ["not_a_server_error", "status_code_conformance", "content_type_conformance", "response_schema_conformance"];
 
 interface ApiDocument {
@@ -24,7 +24,7 @@ interface ApiDocument {
 
 export function documentAsServedByTheGateway(document: ApiDocument, api: TestedApi, deskUrl: string): ApiDocument {
   const paths = Object.entries(document.paths)
-    .filter(([path]) => !answersItsClientOnly.test(path))
+    .filter(([path]) => !path.endsWith(answersItsClientOnly))
     .map(([path, operations]) => {
       if (!path.startsWith(api.documentedUnder)) {
         throw new Error(`${api.document} documents ${path}, which the gateway does not serve under ${api.servedUnder}`);

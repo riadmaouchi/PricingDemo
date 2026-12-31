@@ -266,7 +266,7 @@ jobs:
             ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '--quality-token=env:SONAR_TOKEN' || '' }}
             ${{ matrix.group == 'quality' && format('--measures-desk={0}', needs.plan.outputs.measures-desk) || '' }}
             ${{ matrix.group == 'quality' && format('--tested-projects="{0}"', needs.plan.outputs.tested-projects) || '' }}
-            ${{ matrix.group == 'quality' && github.event_name == 'pull_request' && format('--pull-request={0} --pull-request-branch={1} --pull-request-base={2}', github.event.pull_request.number, github.head_ref, github.base_ref) || '' }}
+            ${{ matrix.group == 'quality' && github.event_name == 'pull_request' && format('--pull-request={0} --pull-request-branch="$GITHUB_HEAD_REF" --pull-request-base="$GITHUB_BASE_REF"', github.event.pull_request.number) || '' }}
             ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && '--branch=main' || '' }}
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}
             ${{ steps.inspection-cache.outputs.cache-matched-key != '' && '--inspection-cache=.inspection-cache' || '' }}

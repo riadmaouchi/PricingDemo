@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { describeExpiry } from "../chains/expiryCalendar";
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { addQuoteMessages } from "../i18n/quoteMessages";
@@ -28,6 +27,7 @@ import { useQuoteTickets } from "./quoteTickets";
 import { RequestSteps } from "./RequestSteps";
 import { StreamOutcome } from "./StreamOutcome";
 import { availableStrategyKinds, describeLegs, type StrategyKind, strategyLegsOf, strategyNames } from "./strategies";
+import { TicketIntent } from "./TicketIntent";
 import { TicketPayoff } from "./TicketPayoff";
 import { ticketKeyOf } from "./ticketIdentity";
 import { kindOfName, payoffLegsOf, shownLegsOf } from "./ticketLegs";
@@ -183,30 +183,7 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
             {t("quotes.enableAlerts")}
           </Button>
         )}
-        {option.closes && stream === null && (
-          <p className="quote-closing-hint">
-            {t(option.closes.side === "Sell" ? "quotes.closing.sell" : "quotes.closing.buy", {
-              contracts: formatters.amount.format(option.closes.contracts),
-            })}
-          </p>
-        )}
-        {option.asked?.side && stream === null && (
-          <p className="quote-closing-hint">
-            {t(option.asked.side === "Buy" ? "quotes.asked.buy" : "quotes.asked.sell", {
-              contracts: formatters.amount.format(option.asked.contracts),
-            })}
-          </p>
-        )}
-        {option.rolls && stream === null && (
-          <p className="quote-closing-hint">
-            {laterExpiryOption === null
-              ? t("quotes.rolling.noLaterExpiry")
-              : t(option.rolls.side === "Buy" ? "quotes.rolling.buy" : "quotes.rolling.sell", {
-                  contracts: formatters.amount.format(option.rolls.contracts),
-                  expiry: describeExpiry(laterExpiryOption.expiryDate, formatters.expiry),
-                })}
-          </p>
-        )}
+        {stream === null && <TicketIntent option={option} laterExpiryDate={laterExpiryOption?.expiryDate ?? null} />}
         {stream === null ? (
           <QuoteRequestForm
             right={option.right}

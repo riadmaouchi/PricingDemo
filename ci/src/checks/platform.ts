@@ -1,4 +1,4 @@
-import { type Container, dag, type File, ReturnType, type Secret, type Service } from "@dagger.io/dagger";
+import { type Container, dag, type Directory, type File, ReturnType, type Secret, type Service } from "@dagger.io/dagger";
 import { ciImageReferencesOf, reuseSummaryOf } from "../ciImages.js";
 import { backupStoreInstalled, backupStoreManifest, platformValuesWithBackups, restoredDatabasesManifest, restoredDatabasesRendered, restoreWithDatabaseReport } from "../databaseBackupStore.js";
 import { containerRuntimeLog, helmfileApply, installedWithPodReports, k3sServerCommand, k3sServerWithContainerRuntimeWarnings, recordingsOfTheScenarios, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTests, smokeTestsWithPlatformReport, throughTheEdge } from "../platformInstall.js";
@@ -20,6 +20,7 @@ const uvImage = "ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af
 const schemathesisVersion = "4.36.5";
 const schemathesisDependenciesUntil = "2026-12-28T00:00:00Z";
 const calibratedByATrader = "npx playwright test --project chromium --grep @calibration --retries 0 --reporter list";
+const screensCaptured = "npx playwright test --config playwright.screens.config.ts";
 
 export async function helmInstallTest(pipeline: Pipeline): Promise<string> {
   return (await installedPlatform(pipeline, "pricing-install-test")).installed.stdout();
@@ -40,6 +41,20 @@ export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImage
     throw new Error(`${told}\n${await tested.stderr()}`);
   }
   return `${images}\n${told}`;
+}
+
+export async function screensOfTheProjectSite(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<Directory> {
+  const [{ installed }, browser] = await Promise.all([
+    installedPlatform(pipeline, "pricing-screens", ciImages, ciImagesUsername, ciImagesToken),
+    traderBrowser(pipeline).sync(),
+  ]);
+  const captured = await signedIntoTheClusterOf(installed, browser)
+    .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport(`${calibratedByATrader} && ${screensCaptured}`))], { expect: ReturnType.Any })
+    .sync();
+  if ((await captured.exitCode()) !== 0) {
+    throw new Error(`${await captured.stdout()}\n${await captured.stderr()}`);
+  }
+  return captured.directory("/site/src/assets/screens");
 }
 
 export async function recoveryAndRestoreTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {

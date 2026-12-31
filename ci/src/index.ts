@@ -17,7 +17,7 @@ import { buildImages, scanImages, serviceImagesStart } from "./checks/images.js"
 import { forgetReports, keptReports, withKeptFigures } from "./checks/keptReports.js";
 import { mutationTests } from "./checks/mutation.js";
 import type { Pipeline } from "./checks/pipeline.js";
-import { helmInstallTest, recoveryAndRestoreTests, simulatedPlatformEndToEndTests, strictMeshTests } from "./checks/platform.js";
+import { helmInstallTest, recoveryAndRestoreTests, screensOfTheProjectSite, simulatedPlatformEndToEndTests, strictMeshTests } from "./checks/platform.js";
 import { everyTest, grainTests, integrationTests, qualityAnalysis } from "./checks/quality.js";
 import { provenancePredicates, publish, publishCiImages, publishHelmCharts, publishSignedImages, softwareBillsOfMaterials, vexDocuments, vulnerabilityReports } from "./checks/release.js";
 import { projectSite } from "./checks/site.js";
@@ -305,6 +305,11 @@ export class PricingPlatform {
   @func()
   simulatedPlatformEndToEndTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, pullRequest = "", changedScenarios = ""): Promise<string> {
     return simulatedPlatformEndToEndTests(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken, smokeTestPassesOf(pullRequest), scenariosAfterTheSmokeTests(pullRequest, changedScenarios));
+  }
+
+  @func()
+  screensOfTheProjectSite(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<Directory> {
+    return screensOfTheProjectSite(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken);
   }
 
   @func()

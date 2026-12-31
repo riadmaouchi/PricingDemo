@@ -1,0 +1,84 @@
+name: site screens
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: cockpit and client site on the simulated market
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Room for the Dagger engine, freed in the background
+        run: |
+          df -h / | tail -1
+          sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: 26.15.1
+      - name: Platform images named by their content, reused when the night published them
+        id: ci-images
+        run: echo "references=$(node ci/plan/ciImagesCommand.ts "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/pricing-ci")" >> "$GITHUB_OUTPUT"
+      - name: Dagger engine image kept in the Actions cache
+        id: engine-image
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
+      - name: Dagger engine image loaded, or pulled once when its registry answers
+        run: |
+          if [[ -f "$RUNNER_TEMP/dagger-engine-image.tar" ]]; then docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"; exit 0; fi
+          for attempt in 1 2 3 4 5; do
+            if docker pull --quiet registry.dagger.io/engine:v0.21.12; then docker save --output "$RUNNER_TEMP/dagger-engine-image.tar" registry.dagger.io/engine:v0.21.12; exit 0; fi
+            sleep $((attempt * 20))
+          done
+          exit 1
+      - name: Keep the Dagger engine image for the next jobs
+        if: steps.engine-image.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
+      - name: Dagger engine reading Docker Hub through a mirror
+        uses: ./.github/actions/dagger-engine-through-a-mirror
+      - name: Network modules of the kernel, loaded before the cluster of the platform asks for them
+        run: |
+          for module in overlay br_netfilter vxlan nf_tables nft_compat nft_chain_nat nft_ct nft_masq nfnetlink_log nf_log_syslog nf_conntrack_netlink ip_tables ip6_tables iptable_filter iptable_nat iptable_mangle ip6table_filter ip6table_nat ip6table_mangle ip_set ip_set_hash_ip ip_set_hash_net ip_set_list_set xt_set xt_comment xt_mark xt_conntrack xt_addrtype xt_multiport xt_tcpudp xt_limit xt_NFLOG xt_statistic xt_recent xt_nat xt_MASQUERADE xt_physdev xt_nfacct xt_connmark xt_REDIRECT xt_TPROXY xt_socket iptable_raw ip6table_raw ipt_REJECT ip6t_REJECT; do
+            sudo timeout 30 modprobe "$module" || echo "not loaded: $module"
+          done
+      - name: Screens captured on a platform installed for them
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        env:
+          CI_IMAGES_TOKEN: ${{ github.token }}
+        with:
+          version: "0.21.12"
+          verb: call
+          args: >-
+            screens-of-the-project-site
+            --ci-images=${{ steps.ci-images.outputs.references }}
+            --ci-images-username=github-actions
+            --ci-images-token=env:CI_IMAGES_TOKEN
+            export --path=site-screens
+      - name: Screens to look at, then to commit in site/src/assets/screens
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-screens
+          path: site-screens
+          retention-days: 14
+          if-no-files-found: error

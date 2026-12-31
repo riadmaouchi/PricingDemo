@@ -114,7 +114,7 @@ Coyote rewrites the IL of the tested assemblies so that its scheduler decides ev
 | Traders joining and leaving one chain | `OptionChainFeeds` | One upstream at a time, released by the last trader |
 | Traders reading while updates are published | `OptionChainFeed` | Every trader ends on the latest board and never goes back |
 
-The harness is strict: a run fails when Coyote reports a bug, an **uncontrolled invocation** (a concurrency API it cannot control) or no explored path. Coyote 1.7 does not control `System.Threading.Lock`, `Task.WhenAll(params ReadOnlySpan<Task>)`, `Task.WaitAsync`, `CancellationTokenSource.CancelAsync` nor `Task.Delay(…, TimeProvider, …)`: tested code uses `lock (object)`, its own `TaskCompletionSource`, `TimeProvider.CreateTimer`, `Cancel()` and `Unregister()` ([pitfalls](pitfalls.md#tests-and-ci)).
+The harness is strict: a run fails when Coyote reports a bug, an **uncontrolled invocation** (a concurrency API it cannot control) or judges the exploration incomplete (`TestReport.GetVerdict`, Coyote 1.8: paths cut short, no scheduling decision, an interrupted run, an assembly that was not rewritten). One exploration runs at a time in a process: two engines side by side break each other. Coyote does not control `System.Threading.Lock`, `Task.WhenAll(params ReadOnlySpan<Task>)`, `Task.WaitAsync`, `CancellationTokenSource.CancelAsync` nor `Task.Delay(…, TimeProvider, …)`: tested code uses `lock (object)`, its own `TaskCompletionSource`, `TimeProvider.CreateTimer`, `Cancel()` and `Unregister()` ([pitfalls](pitfalls.md#tests-and-ci)).
 
 ## Performance discipline
 

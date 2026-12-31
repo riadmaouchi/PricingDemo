@@ -4,7 +4,7 @@ import { deskView, signInAsTrader, viewSettled } from "./signIn";
 
 const views = ["Chaîne d'options", "Demandes de prix", "Positions", "Marchés", "Référentiel"];
 
-test("the desk requires Trusted Types and never writes markup from a string", async ({ page }) => {
+test("the desk requires Trusted Types and never writes markup from a string", { tag: "@nightly" }, async ({ page }) => {
   const served = await page.request.get("/");
   expect(served.headers()["content-security-policy"]).toContain(
     "require-trusted-types-for 'script'; trusted-types default",

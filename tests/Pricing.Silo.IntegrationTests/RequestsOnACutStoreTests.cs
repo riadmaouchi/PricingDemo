@@ -84,11 +84,13 @@ public sealed class RequestsOnACutStoreTests : IAsyncLifetime
     public async Task A_trade_recorded_by_a_store_cut_before_its_answer_is_never_told_as_refused_and_is_booked_once()
     {
         var stream = await QuotedStreamAsync("CUTTRADE");
+        await MoveTheSpotAsync("CUTTRADE", 60_000);
+        await UntilItsJournalAnsweredAsync(stream);
         var quoted = await stream.DescribeAsync();
 
         await store.HoldTheAnswersAsync();
         var accepting = stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
-        await UntilAsync(() => store.HoldsAsync("Accepted"));
+        await UntilTheTradeIsRecordedAsync(accepting);
         await store.CutAsync();
         await store.ReleaseTheAnswersAsync();
         await store.RepairAsync();
@@ -99,6 +101,29 @@ public sealed class RequestsOnACutStoreTests : IAsyncLifetime
         await UntilAsync(() => Task.FromResult(PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).Count > 0));
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldHaveSingleItem().Trade.TradeId.ShouldBe(settled.TradeId.ShouldNotBeNull());
     }
+
+    [Fact]
+    public async Task A_hit_refused_while_the_store_is_silent_is_unconfirmed_and_never_an_error_of_the_store()
+    {
+        var stream = await QuotedStreamAsync("CUTREFUSAL");
+        var quoted = await stream.DescribeAsync();
+
+        await store.HoldTheAnswersAsync();
+        var pulling = stream.PullAsync("trader-1");
+        await UntilAsync(() => store.HoldsAsync("Pulled"));
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        outcome.ShouldBe(new AcceptanceOutcome(false, AcceptanceOutcome.Unconfirmed, null, null));
+        await Should.ThrowAsync<IOException>(pulling);
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+    }
+
+    private static Task UntilItsJournalAnsweredAsync(IQuoteStreamGrain stream) => stream.AssignAsync("trader-1", "trader-1");
+
+    private Task UntilTheTradeIsRecordedAsync(Task<AcceptanceOutcome> accepting) =>
+        UntilAsync(async () => accepting.IsCompleted
+            ? throw new InvalidOperationException($"The hit was answered before its trade was recorded: {await accepting}")
+            : await store.HoldsAsync("Accepted"));
 
     private Task MoveTheSpotAsync(string underlyingSymbol, double spot) =>
         cluster!.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", spot, TestClock.Current.GetUtcNow());

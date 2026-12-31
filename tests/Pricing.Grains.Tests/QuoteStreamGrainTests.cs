@@ -520,6 +520,20 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         await UntilTheDeskHoldsAsync(underlyingSymbol, held => held == (0m, 0m));
     }
 
+    [Theory]
+    [MemberData(nameof(OutagesOfTheStore), DisableDiscoveryEnumeration = true)]
+    public async Task A_decision_the_journal_could_not_record_fails_with_an_error_every_caller_can_read(string outage, Exception failure)
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync($"RFSPULL{outage}");
+        await NextViewAsync(stream, view => view.Ask is not null);
+        PricingSiloConfigurator.JournalSharedBySilos.MakeUnwritableFor(stream.GetPrimaryKey(), failure);
+
+        var unrecorded = await Should.ThrowAsync<IOException>(() => stream.PullAsync("trader-1"));
+        PricingSiloConfigurator.JournalSharedBySilos.MakeWritableFor(stream.GetPrimaryKey());
+
+        unrecorded.Message.ShouldContain("being reloaded from its journal");
+    }
+
     [Fact]
     public async Task A_trade_whose_recording_got_no_answer_is_unconfirmed_then_booked_with_its_exposure()
     {
@@ -551,7 +565,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         reminder.Release();
 
         missed.Rejection.ShouldBe(AcceptanceOutcome.Unconfirmed);
-        await Should.ThrowAsync<IOException>(secondHit);
+        (await secondHit).ShouldBe(new AcceptanceOutcome(false, AcceptanceOutcome.Unconfirmed, null, null));
         var reloaded = await NextViewOnceReloadedAsync(stream, view => view.Decisions.Any(decision => decision.Kind == "Restored"));
         reloaded.Status.ShouldNotBe("Accepted");
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();

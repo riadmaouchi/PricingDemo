@@ -195,6 +195,14 @@ describe("quote ticket", () => {
     );
   });
 
+  it("stops saying which side closes the position once the price was asked for", async () => {
+    ticketFor({ ...christmasPut, closes: { side: "Sell", contracts: 3 } });
+    fireEvent.click(requestButton());
+
+    await waitFor(() => expect(ticket()).toHaveAttribute("data-request-id"));
+    expect(within(ticket()).queryByText(i18next.t("quotes.closing.sell", { contracts: "3" }))).toBeNull();
+  });
+
   it("opened from a request typed in words, starts at the size typed and reminds which side to hit, or none when no side was typed", () => {
     const {
       view: { unmount },

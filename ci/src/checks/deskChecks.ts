@@ -1,7 +1,7 @@
 import { type Container, dag, type Directory, ReturnType } from "@dagger.io/dagger";
 import { scenariosListed, startupWeightsOf } from "../measuredFigures.js";
 import { storyReferencesVerdict } from "../storyReferences.js";
-import { groupSummary, lastLines } from "../testReports.js";
+import { failureTold, groupSummary, lastLines } from "../testReports.js";
 import { everyScenarioIsPlayed, listOfScenarios, listOfUnplayedScenarios } from "../unplayedScenarios.js";
 import { deskNodeOnDebianImage, playwrightImage } from "./checkTools.js";
 import { deskTested } from "./deskTests.js";
@@ -95,7 +95,7 @@ export async function deskChecks(pipeline: Pipeline, testedInQuality = false): P
     await Promise.all([webChecks(pipeline, testedInQuality), webSecurityHeaders(pipeline)]);
   } catch (deskError) {
     passed = false;
-    detail = deskError instanceof Error ? deskError.message : String(deskError);
+    detail = failureTold(deskError);
   }
   const testReports = testedInQuality
     ? undefined

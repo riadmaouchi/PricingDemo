@@ -30,6 +30,8 @@ tests:
           path: data["trader-streaming.json"]
       - exists:
           path: data["trader-assistant.json"]
+      - exists:
+          path: data["service-objectives.json"]
 
   - it: renders no dashboard when the platform is not observed
     set:

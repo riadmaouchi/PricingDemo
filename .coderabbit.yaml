@@ -17,7 +17,7 @@ reviews:
     ignore_title_keywords:
       - "chore(main): release"
   auto_approvals:
-    enabled: false
+    enabled: true
   pre_merge_checks:
     title:
       mode: "off"

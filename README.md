@@ -218,6 +218,7 @@ The non-negotiable rules are in [CLAUDE.md](CLAUDE.md): no comments in code (nam
 | [Feed licences](docs/feed-licences-2026-12-17.md) | What the terms of each market data source allow: internal use, redistribution to clients, actions before commercial use |
 | [Roadmap](docs/roadmap.md) | What is left to do, what waits for a measure or for someone, what was set aside, and the plans it replaces |
 | [Operations](docs/operations.md) | Observability, dashboards, alerts, troubleshooting, footprint |
+| [Alerts](docs/alerts.md) | One card per alert: what it means, what to look at, what to do |
 | [Security](docs/security.md) | Identity, APIs, services, Kubernetes, encryption, images, supply chain |
 | [Benchmarks](docs/benchmarks.md) | Every measured optimisation with before and after numbers |
 | [Capacity](docs/capacity.md) | How many instruments the platform takes, projected from measured footprints |

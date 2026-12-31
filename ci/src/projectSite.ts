@@ -22,6 +22,7 @@ export const publishedGuides: readonly string[] = [
   "configuration",
   "azure-setup",
   "operations",
+  "alerts",
   "security",
   "quality",
   "benchmarks",

@@ -179,16 +179,6 @@
         "resolved": "2.14.1",
         "contentHash": "lQKvtaTDOXnoVJ20ibTuSIOf2i0uO0MPbDhd1jm238I+U/2ZnRENj0cktKZhtchBMtCUSRQ5v4xBCUbKNmyVMw=="
       },
-      "MessagePack.Annotations": {
-        "type": "Transitive",
-        "resolved": "3.2.0",
-        "contentHash": "oF0MDwW8w0a9hjgzgyjWksK+Wwq61Ibwodd9iom8FDbQarZwy9TdMH9AQTZCEKuhuYeqCSg1KnaEofjsJr4BlQ=="
-      },
-      "MessagePackAnalyzer": {
-        "type": "Transitive",
-        "resolved": "3.2.0",
-        "contentHash": "fyIqLUKuhYYk28wLdwlSMZh97e8FP96ePKXZbkwzWDcXlDPY5Te4Fk5AWmm49gwVPEi2pmUoLIpsPdgA2d4yjA=="
-      },
       "Microsoft.AspNetCore.Connections.Abstractions": {
         "type": "Transitive",
         "resolved": "10.0.3",
@@ -517,11 +507,6 @@
           "Microsoft.IdentityModel.Logging": "8.19.2"
         }
       },
-      "Microsoft.NET.StringTools": {
-        "type": "Transitive",
-        "resolved": "17.11.4",
-        "contentHash": "mudqUHhNpeqIdJoUx2YDWZO/I9uEDYVowan89R6wsomfnUJQk6HteoQTlNjZDixhT2B4IXMkMtgZtoceIjLRmA=="
-      },
       "Microsoft.Orleans.Analyzers": {
         "type": "Transitive",
         "resolved": "10.4.2",
@@ -662,6 +647,11 @@
           "System.Threading.RateLimiting": "8.0.0"
         }
       },
+      "SerializerFoundation": {
+        "type": "Transitive",
+        "resolved": "1.4.2",
+        "contentHash": "EA0K1OxHMO04Av1UTkuSEOkS2ZEAThACSZKz6HTY5tzCAUOBMAB+mBFLdEhz8VU6FRZ5CSqarsLl04HWBgTmjA=="
+      },
       "System.Composition": {
         "type": "Transitive",
         "resolved": "9.0.0",
@@ -773,7 +763,7 @@
       "messaging": {
         "type": "Project",
         "dependencies": {
-          "MessagePack": "[3.2.0, )"
+          "MessagePack": "[4.1.2, )"
         }
       },
       "positions.contracts": {
@@ -891,13 +881,11 @@
       },
       "MessagePack": {
         "type": "CentralTransitive",
-        "requested": "[3.2.0, )",
-        "resolved": "3.2.0",
-        "contentHash": "yPn/VXUTxXPyno4GrCsTtucZW9eQoVGEBsIOpYxGiabwhOxKcNtYX45l2DNTzAWILAFgQprwMatRO4Mk+hFXqQ==",
+        "requested": "[4.1.2, )",
+        "resolved": "4.1.2",
+        "contentHash": "8CsjMfy56ivujRm3bhJAZGHfDQOXRthGdKfq/ZmKLXOCK+qXUGwdZTvTwLknkDkZy6ux2j3iGZdtFjM8v0bYQA==",
         "dependencies": {
-          "MessagePack.Annotations": "3.2.0",
-          "MessagePackAnalyzer": "3.2.0",
-          "Microsoft.NET.StringTools": "17.11.4"
+          "SerializerFoundation": "1.4.2"
         }
       },
       "Microsoft.Bcl.Cryptography": {

@@ -37,7 +37,7 @@ describe("workstation host", () => {
   it("runs machine commands locally on Linux, against the rootful Podman socket, with routable cluster nodes", () => {
     const host = workstationHostOf("linux", "pricing", "linux");
 
-    assert.deepEqual(host.inMachine("sudo fstrim --all --verbose"), { tool: "sh", args: ["-c", "sudo fstrim --all --verbose"] });
+    assert.deepEqual(host.inMachine("sudo fstrim --all --verbose"), { tool: "sh", args: ["-s"], input: "sudo fstrim --all --verbose" });
     assert.deepEqual(host.state, { tool: "systemctl", args: ["is-active", "podman.socket"] });
     assert.deepEqual(host.start, { tool: "sudo", args: ["systemctl", "start", "podman.socket"] });
     assert.equal(host.isRunning("active\n"), true);

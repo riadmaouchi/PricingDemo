@@ -172,6 +172,17 @@
       "enabled": false
     },
     {
+      "description": "The client and the test server of the managed databases have the major version of PostgreSQL that Azure runs (deploy/helm/azure-foundations/values.yaml): they move together, by hand",
+      "matchPackageNames": [
+        "postgres",
+        "docker.io/library/postgres"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
       "description": "A minor version of the Solidity compiler changes the language and the compiled contract, which is compiled again by hand",
       "matchPackageNames": [
         "solc"

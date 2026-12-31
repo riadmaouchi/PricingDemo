@@ -29,34 +29,55 @@ public sealed class OptionChainReplay(OptionChain chain, UnderlyingPricingParame
 
     private IEnumerable<OptionChainPricingSheet> ReplayInTimeOrder(RecordedChainMarket market, DateTimeOffset from, DateTimeOffset before)
     {
-        var sheet = new OptionChainPricingSheet(chain, pricingParameters.ForExpiry(chain.Key.ExpiryDate), cadence.SpotStaleness, cadence.VenueOptionQuoteStaleness);
-        var spot = new CompositeSpot(cadence.VenueSpotStaleness);
-        var stablecoin = new CompositeSpot(cadence.VenueSpotStaleness);
-        var quotesByVenue = new SortedDictionary<string, VenueChainQuotes>(StringComparer.Ordinal);
-        var spotTicks = new RecordedSequence<VenueSpotQuote>(market.Spot.OrderBy(tick => tick.QuotedAt), tick => tick.QuotedAt);
-        var stablecoinTicks = new RecordedSequence<VenueSpotQuote>(market.Stablecoin.OrderBy(tick => tick.QuotedAt), tick => tick.QuotedAt);
-        var optionQuotes = new RecordedSequence<ReplayedOptionQuote>(
+        var replayed = new ReplayedChain(chain, pricingParameters, cadence, market);
+        for (var now = from; now < before; now += cadence.Revaluation)
+        {
+            replayed.FollowStablecoin(now);
+            replayed.FollowSpot(now);
+            replayed.FollowOptions(now);
+            if (replayed.RevaluedAt(now) is { } sheet)
+            {
+                yield return sheet;
+            }
+        }
+    }
+
+    private sealed class ReplayedChain(OptionChain chain, UnderlyingPricingParameters pricingParameters, ReplayCadence cadence, RecordedChainMarket market)
+    {
+        private readonly OptionChainPricingSheet sheet = new(chain, pricingParameters.ForExpiry(chain.Key.ExpiryDate), cadence.SpotStaleness, cadence.VenueOptionQuoteStaleness);
+        private readonly CompositeSpot spot = new(cadence.VenueSpotStaleness);
+        private readonly CompositeSpot stablecoin = new(cadence.VenueSpotStaleness);
+        private readonly SortedDictionary<string, VenueChainQuotes> quotesByVenue = new(StringComparer.Ordinal);
+        private readonly RecordedSequence<VenueSpotQuote> spotTicks = new(market.Spot.OrderBy(tick => tick.QuotedAt), tick => tick.QuotedAt);
+        private readonly RecordedSequence<VenueSpotQuote> stablecoinTicks = new(market.Stablecoin.OrderBy(tick => tick.QuotedAt), tick => tick.QuotedAt);
+        private readonly RecordedSequence<ReplayedOptionQuote> optionQuotes = new(
             market.Options.OrderBy(quote => quote.Tick.QuotedAt).ThenBy(quote => quote.Venue, StringComparer.Ordinal).ThenBy(quote => quote.Tick.VenueSymbol, StringComparer.Ordinal),
             quote => quote.Tick.QuotedAt + OptionSampleLength);
-        var revaluation = new RevaluationSchedule(cadence.TimeDecayRevaluation);
-        DateTimeOffset? basisRefreshedAt = null;
+        private readonly RevaluationSchedule revaluation = new(cadence.TimeDecayRevaluation);
+        private readonly TimeSpan basisRefresh = cadence.StablecoinBasisRefresh;
+        private DateTimeOffset? basisRefreshedAt;
 
-        for (var now = from; now < before; now += cadence.Revaluation)
+        public void FollowStablecoin(DateTimeOffset now)
         {
             foreach (var tick in stablecoinTicks.KnownAt(now))
             {
                 stablecoin.Record(tick);
             }
 
-            if (basisRefreshedAt is not { } refreshedAt || now - refreshedAt >= cadence.StablecoinBasisRefresh)
+            if (now - basisRefreshedAt < basisRefresh)
             {
-                basisRefreshedAt = now;
-                if (stablecoin.IndexAt(now) is { } basis)
-                {
-                    spot.ApplyBasis(new StablecoinBasis(basis.Price, basis.QuotedAt));
-                }
+                return;
             }
 
+            basisRefreshedAt = now;
+            if (stablecoin.IndexAt(now) is { } basis)
+            {
+                spot.ApplyBasis(new StablecoinBasis(basis.Price, basis.QuotedAt));
+            }
+        }
+
+        public void FollowSpot(DateTimeOffset now)
+        {
             foreach (var tick in spotTicks.KnownAt(now))
             {
                 spot.Record(tick);
@@ -67,15 +88,13 @@ public sealed class OptionChainReplay(OptionChain chain, UnderlyingPricingParame
                 sheet.QuoteSpot(index);
                 revaluation.MarkChanged();
             }
+        }
 
+        public void FollowOptions(DateTimeOffset now)
+        {
             foreach (var venueQuotes in optionQuotes.KnownAt(now).GroupBy(quote => quote.Venue, StringComparer.Ordinal))
             {
-                if (!quotesByVenue.TryGetValue(venueQuotes.Key, out var venueChain))
-                {
-                    venueChain = new VenueChainQuotes();
-                    quotesByVenue[venueQuotes.Key] = venueChain;
-                }
-
+                var venueChain = ChainQuotedBy(venueQuotes.Key);
                 venueChain.Merge(venueQuotes.Select(quote => quote.Tick));
                 foreach (var quote in venueQuotes)
                 {
@@ -89,17 +108,28 @@ public sealed class OptionChainReplay(OptionChain chain, UnderlyingPricingParame
                     venueChain.LatestForward);
                 revaluation.MarkChanged();
             }
+        }
 
+        public OptionChainPricingSheet? RevaluedAt(DateTimeOffset now)
+        {
             if (!revaluation.IsDueAt(now))
             {
-                continue;
+                return null;
             }
 
             revaluation.RevaluedAt(now);
-            if (sheet.Revalue(now) is not null)
+            return sheet.Revalue(now) is null ? null : sheet;
+        }
+
+        private VenueChainQuotes ChainQuotedBy(string venue)
+        {
+            if (!quotesByVenue.TryGetValue(venue, out var venueChain))
             {
-                yield return sheet;
+                venueChain = new VenueChainQuotes();
+                quotesByVenue[venue] = venueChain;
             }
+
+            return venueChain;
         }
     }
 

@@ -1,6 +1,6 @@
 {
   "uid": "pricing-market-data",
-  "title": "Pricing platform \u00b7 Market data",
+  "title": "Pricing platform · Market data",
   "tags": [
     "pricing",
     "market-data"
@@ -46,7 +46,7 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "bottom",
+          "placement": "right",
           "calcs": [
             "lastNotNull",
             "max"
@@ -84,7 +84,7 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "bottom",
+          "placement": "right",
           "calcs": [
             "lastNotNull",
             "max"
@@ -95,7 +95,7 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Composite spot contributors (median)",
+      "title": "Composite spot contributors (average)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -109,7 +109,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.5, sum by (underlying, le) (rate(pricing_composite_spot_contributors_bucket[5m])))",
+          "expr": "sum by (underlying) (rate(pricing_composite_spot_contributors_sum[5m])) / sum by (underlying) (rate(pricing_composite_spot_contributors_count[5m]))",
           "legendFormat": "{{underlying}}"
         }
       ],
@@ -122,13 +122,14 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "bottom",
+          "placement": "right",
           "calcs": [
             "lastNotNull",
             "max"
           ]
         }
-      }
+      },
+      "description": "Venues the composite spot of an underlying rests on. A fall is a venue silent or set aside; 1 is a spot no other venue confirms."
     },
     {
       "id": 4,
@@ -160,7 +161,7 @@
       "options": {
         "legend": {
           "displayMode": "table",
-          "placement": "bottom",
+          "placement": "right",
           "calcs": [
             "lastNotNull",
             "max"

@@ -34,7 +34,7 @@ spec:
           annotations:
             summary: "Theoretical values of {{ "{{ $labels.underlying }}" }} are computed on a spot older than 5 s"
         - alert: CompositeSpotHasASingleContributor
-          expr: histogram_quantile(0.5, sum by (underlying, le) (rate(pricing_composite_spot_contributors_bucket[5m]))) < 2
+          expr: sum by (underlying) (rate(pricing_composite_spot_contributors_sum[5m])) / sum by (underlying) (rate(pricing_composite_spot_contributors_count[5m])) < 2
           for: 5m
           labels: { severity: warning }
           annotations:

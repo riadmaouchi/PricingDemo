@@ -31,6 +31,8 @@ flowchart LR
 
 ### Dashboards (folder *Pricing platform*)
 
+Each one is explained with a picture in [the guide of the dashboards](dashboards.md).
+
 | Dashboard | Indicators |
 |---|---|
 | Overview | Requests, 5xx ratio, p99 latency per service, internal gRPC, heap, Gen2 collections, CPU and memory per pod against its limit, throttling, restarts |
@@ -40,7 +42,7 @@ flowchart LR
 | Service objectives | Error budget left of each objective, now and over time, speed at which it is spent, share of late events, alerts firing |
 | Trader assistant | Tokens per trader and kind, share of the input read from the cache, proposals accepted, actions by outcome, run without approval, or refused |
 
-A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboards`, delivered in the `pricing-platform-dashboards` ConfigMap.
+A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboards`, delivered in the `pricing-platform-dashboards` ConfigMap, with its picture and its panels in the guide.
 
 ### Alerts (`PrometheusRule`)
 

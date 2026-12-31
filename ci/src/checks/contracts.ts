@@ -130,8 +130,8 @@ export async function migrationsHoldNoLongLock(pipeline: Pipeline, baseline: Dir
     .from(nodeImage)
     .withExec(["npm", "install", "--global", "--ignore-scripts", `squawk-cli@${squawkVersion}`])
     .withDirectory("/migrations", written.directory("/migrations"))
-    .withFile("/migrations/.squawk.toml", pipeline.source.file(".squawk.toml"))
+    .withFile("/migrations/squawk.toml", pipeline.source.file("ci/squawk.toml"))
     .withWorkdir("/migrations")
-    .withExec(["squawk", "--config", ".squawk.toml", ...scripts])
+    .withExec(["squawk", "--config", "squawk.toml", ...scripts])
     .stdout();
 }

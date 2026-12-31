@@ -24,7 +24,7 @@ describe("the checks a change of the pipeline runs", () => {
     assert.deepEqual(planOf("ci/src/mutationScope.ts").groups, ["quality", "mutation", "static"]);
     assert.deepEqual(planOf("ci/mutation-targets.json").groups, ["quality", "mutation", "static"]);
     assert.deepEqual(planOf("ci/src/contractingMigrations.ts").groups, ["quality", "contracts", "static"]);
-    assert.ok(planOf(".squawk.toml").groups.includes("contracts"));
+    assert.deepEqual(planOf("ci/squawk.toml").groups, ["quality", "contracts", "static"]);
   });
 
   it("are the tests of the pipeline alone for the planner, its commands and the other workflows", () => {

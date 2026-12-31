@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { contextOf, displayNameOf, livingDocumentation, resultsOfJUnit, resultsOfTrx, type TestResult, tallyOf } from "../src/livingDocumentation.ts";
 import { type MutationTally, mutationBadge, mutationScoreOf, mutationScoresByContext, mutationTallyOf, rulesBadge } from "../src/projectBadges.ts";
-import { decisionsIndexPageOf, decisionsOf, pitfallsIn, publishedDocumentsOf, type SiteFigures, sitePageOf, titleAndBodyOf } from "../src/projectSite.ts";
+import { decisionsIndexPageOf, decisionsOf, picturesDirectory, pitfallsIn, publishedDocumentsOf, type SiteFigures, sitePageOf, titleAndBodyOf } from "../src/projectSite.ts";
 
 const [reportsDirectory = "test-reports", siteDirectory = "site", commit = "main", repository = "riadmaouchi/PricingDemo", base = "/PricingDemo/"] = process.argv.slice(2);
 const repositoryRoot = join(import.meta.dirname, "..", "..");
@@ -51,6 +51,9 @@ for (const document of documents) {
     write(join(contentDirectory, `${document.route}.md`), sitePageOf(markdown, document, documents, location));
   }
 }
+const publishedPictures = join(siteDirectory, "public", "images");
+rmSync(publishedPictures, { recursive: true, force: true });
+cpSync(join(repositoryRoot, picturesDirectory), publishedPictures, { recursive: true });
 const tally = tallyOf(contexts);
 const stageBudgets: Record<string, number> = readJson(join(repositoryRoot, "ci", "stage-budget.json"));
 const allocationBudgets: Record<string, number> = readJson(join(repositoryRoot, "benchmarks", "allocation-budget.json"));

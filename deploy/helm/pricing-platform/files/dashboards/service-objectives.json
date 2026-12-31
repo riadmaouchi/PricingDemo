@@ -170,7 +170,7 @@
     },
     {
       "id": 5,
-      "type": "timeseries",
+      "type": "state-timeline",
       "title": "Alerts firing by objective",
       "description": "The alerts of the objectives, by severity.",
       "datasource": {
@@ -192,11 +192,19 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "min": 0,
-          "decimals": 0
+          "noValue": "No alert",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          }
         },
         "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "legend": {
+          "showLegend": false
+        }
       }
     }
   ]

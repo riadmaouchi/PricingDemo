@@ -40,6 +40,20 @@ tests:
       - hasDocuments:
           count: 0
 
+  - it: alerts when the composite spot of an underlying rests on a single venue
+    set:
+      observability.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-alerts
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[1].alert
+          value: CompositeSpotHasASingleContributor
+      - equal:
+          path: spec.groups[0].rules[1].expr
+          value: sum by (underlying) (rate(pricing_composite_spot_contributors_sum[5m])) / sum by (underlying) (rate(pricing_composite_spot_contributors_count[5m])) < 2
+
   - it: alerts when the desk marks move sharply or expire, per underlying
     set:
       observability.enabled: true

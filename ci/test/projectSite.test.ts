@@ -21,7 +21,7 @@ describe("project site", () => {
       documents.map((document) => [document.source, document.route, document.section, document.order]),
       [
         ["docs/architecture.md", "guides/architecture", "guides", 1],
-        ["docs/pitfalls.md", "guides/pitfalls", "guides", 14],
+        ["docs/pitfalls.md", "guides/pitfalls", "guides", 15],
         ["docs/decisions/README.md", "decisions", "decisions", 0],
         ["docs/decisions/0001-keep-argo-cd.md", "decisions/0001-keep-argo-cd", "decisions", 1],
         ["docs/decisions/0047-the-component-kit-lives-in-storybook.md", "decisions/0047-the-component-kit-lives-in-storybook", "decisions", 47],
@@ -51,6 +51,12 @@ describe("project site", () => {
       linkTargetOf("ui-overhaul-plan-2026-12-19.md", architecture, documents, location),
       "https://github.com/owner/PricingDemo/blob/abc123/docs/ui-overhaul-plan-2026-12-19.md",
     );
+  });
+
+  it("shows a picture of the docs from the site itself", () => {
+    assert.ok(architecture && firstDecision);
+    assert.equal(linkTargetOf("images/dashboards/pricing-engine.png", architecture, documents, location), "/PricingDemo/images/dashboards/pricing-engine.png");
+    assert.equal(linkTargetOf("../images/dashboards/pricing-engine.png", firstDecision, documents, location), "/PricingDemo/images/dashboards/pricing-engine.png");
   });
 
   it("leaves external links, anchors and links outside the repository alone", () => {

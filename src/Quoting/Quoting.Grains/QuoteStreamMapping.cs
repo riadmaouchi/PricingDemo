@@ -155,7 +155,8 @@ public static class QuoteStreamMapping
             stream.Trade?.DeltaHedge is { } hedge ? new DeltaHedgeView(hedge.Side.ToString(), hedge.Units, hedge.Price) : null,
             stream.ManualLegQuotes is { } legQuotes ? [.. legQuotes.Select(quote => new LegQuoteLine(quote.OptionId, quote.Bid, quote.Ask))] : null,
             stream.LastLookOf(),
-            HandledBy: stream.HandledBy);
+            HandledBy: stream.HandledBy,
+            TradeId: stream.Trade?.TradeId);
 
     public static LastLookView LastLookOf(this QuoteStream stream) =>
         new(

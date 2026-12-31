@@ -21,6 +21,9 @@ public sealed partial class KafkaProtocolMessageTransport : IMessageTransport, I
 
     public static readonly TimeSpan DeliveryTimeout = TimeSpan.FromSeconds(30);
 
+    private static readonly TimeSpan MetadataTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan PauseBeforeAskingForPartitionsAgain = TimeSpan.FromMilliseconds(250);
+
     public KafkaProtocolMessageTransport(IOptions<KafkaProtocolOptions> options, TimeProvider timeProvider, ILogger<KafkaProtocolMessageTransport> logger)
     {
         transportOptions = options.Value;
@@ -58,7 +61,7 @@ public sealed partial class KafkaProtocolMessageTransport : IMessageTransport, I
     {
         await EnsureTopicExistsAsync(subscription.Topic, cancellationToken);
         using var consumer = BuildConsumer(subscription);
-        consumer.Subscribe(subscription.Topic.Name);
+        await StartReadingAsync(consumer, subscription, cancellationToken);
         try
         {
             while (!cancellationToken.IsCancellationRequested)
@@ -105,6 +108,36 @@ public sealed partial class KafkaProtocolMessageTransport : IMessageTransport, I
             .SetPartitionsAssignedHandler((_, partitions) => LogPartitionsAssigned(consumerConfig.GroupId, partitions.Count, subscription.Topic.Name))
             .SetPartitionsRevokedHandler((_, partitions) => LogPartitionsRevoked(consumerConfig.GroupId, partitions.Count, subscription.Topic.Name))
             .Build();
+    }
+
+    private async Task StartReadingAsync(IConsumer<string, byte[]> consumer, Subscription subscription, CancellationToken cancellationToken)
+    {
+        if (subscription.Mode == ConsumptionMode.Competing)
+        {
+            consumer.Subscribe(subscription.Topic.Name);
+            return;
+        }
+
+        var partitions = await PartitionsOfAsync(subscription.Topic.Name, cancellationToken);
+        consumer.Assign(EveryPartitionFromItsEnd(subscription.Topic.Name, partitions));
+        LogEveryPartitionTaken(consumer.Name, partitions.Count, subscription.Topic.Name);
+    }
+
+    public static IReadOnlyList<TopicPartitionOffset> EveryPartitionFromItsEnd(string topicName, IReadOnlyList<int> partitions) =>
+        [.. partitions.Select(partition => new TopicPartitionOffset(topicName, partition, Offset.End))];
+
+    private async Task<IReadOnlyList<int>> PartitionsOfAsync(string topicName, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var metadata = await Task.Run(() => adminClient.GetMetadata(topicName, MetadataTimeout), cancellationToken);
+            if (metadata.Topics.Find(topic => topic.Topic == topicName) is { Partitions.Count: > 0 } described)
+            {
+                return [.. described.Partitions.Select(partition => partition.PartitionId)];
+            }
+
+            await Task.Delay(PauseBeforeAskingForPartitionsAgain, timeProvider, cancellationToken);
+        }
     }
 
     private IncomingMessage IncomingMessageOf(IConsumer<string, byte[]> consumer, ConsumeResult<string, byte[]> result, Subscription subscription) =>
@@ -178,6 +211,9 @@ public sealed partial class KafkaProtocolMessageTransport : IMessageTransport, I
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The consumer group {ConsumerGroup} was assigned {PartitionCount} partitions of {TopicName}")]
     private partial void LogPartitionsAssigned(string consumerGroup, int partitionCount, string topicName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The broadcast subscriber {SubscriberName} took the {PartitionCount} partitions of {TopicName}")]
+    private partial void LogEveryPartitionTaken(string subscriberName, int partitionCount, string topicName);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The consumer group {ConsumerGroup} gave back {PartitionCount} partitions of {TopicName}")]
     private partial void LogPartitionsRevoked(string consumerGroup, int partitionCount, string topicName);

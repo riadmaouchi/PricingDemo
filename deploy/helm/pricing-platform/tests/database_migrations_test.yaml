@@ -35,4 +35,4 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: ConnectionStrings__instruments-db
-            value: "Host=$(DATABASE_HOST);Port=5432;Database=$(DATABASE_NAME);Username=$(DATABASE_OWNER);Password=$(DATABASE_OWNER_PASSWORD);SSL Mode=Require"
+            value: "Host=$(DATABASE_HOST);Port=5432;Database=$(DATABASE_NAME);Username=$(DATABASE_OWNER);Password=$(DATABASE_OWNER_PASSWORD);SSL Mode=Require;Options=-c lock_timeout=5s"

@@ -20,6 +20,7 @@ public sealed class DeskEndpointAccessTests
         var builder = WebApplication.CreateSlimBuilder();
         builder.Services.AddSingleton<TimeProvider>(TestClock.Current);
         builder.Services.AddSingleton<DeskExperienceMetrics>();
+        builder.Services.AddSingleton<BrowserFailureCounts>();
         builder.Services.AddSingleton(Substitute.For<IFavouriteChainBook>());
         var app = builder.Build();
         map(app);
@@ -56,6 +57,7 @@ public sealed class DeskEndpointAccessTests
     [InlineData("PUT", SeenGuideEndpoints.Path, "signed in")]
     [InlineData("POST", WebVitalEndpoints.Path, "signed in")]
     [InlineData("POST", ScreenDelayEndpoints.Path, "signed in")]
+    [InlineData("POST", BrowserFailureEndpoints.Path, "signed in")]
     [InlineData("GET", ScreenDelayEndpoints.ClockPath, "signed in")]
     [InlineData("GET", "/bff/login", "anyone")]
     [InlineData("GET", "/bff/user", "anyone")]
@@ -74,6 +76,7 @@ public sealed class DeskEndpointAccessTests
             routes.MapSeenGuideEndpoints();
             routes.MapWebVitalEndpoints();
             routes.MapScreenDelayEndpoints();
+            routes.MapBrowserFailureEndpoints();
         });
 
         AccessTo(EndpointOf(endpoints, method, path)).ShouldBe(access);

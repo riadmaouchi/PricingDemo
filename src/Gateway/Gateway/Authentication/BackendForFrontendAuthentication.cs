@@ -159,6 +159,7 @@ public static class BackendForFrontendAuthentication
     private static bool IsDeskMeasurement(PathString path) =>
         path.StartsWithSegments("/bff/web-vitals")
         || path.StartsWithSegments("/bff/screen-delays")
+        || path.StartsWithSegments("/bff/browser-failures")
         || path.StartsWithSegments("/bff/clock");
 
     public static bool IsCalledByTheDesk(PathString path) =>

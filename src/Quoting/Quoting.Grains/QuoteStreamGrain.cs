@@ -40,7 +40,7 @@ public sealed partial class QuoteStreamGrain(
     private Task? tradePublication;
     private bool journalBehind;
 
-    public const string TradeNotRecorded = "TradeNotRecorded";
+    public const string TradeNotRecorded = AcceptanceOutcome.NotRecorded;
     private ActivityContext? tradeTraceContext;
     private CancellationTokenSource? pricingFeed;
     private DateTimeOffset? settledAt;
@@ -119,8 +119,8 @@ public sealed partial class QuoteStreamGrain(
 
     public Task<QuoteStreamView> DescribeAsync()
     {
-        OpenStream();
-        return Task.FromResult(Views.Latest!);
+        var current = OpenStream();
+        return journalBehind ? throw ReloadedFromItsJournal(current) : Task.FromResult(Views.Latest!);
     }
 
     public async Task<TradeRiskView?> DescribeTradeRiskAsync()
@@ -212,8 +212,8 @@ public sealed partial class QuoteStreamGrain(
         }
         catch (Exception)
         {
-            await blotter.ReleaseExposureAsync(deskGreeks);
-            return new AcceptanceOutcome(false, TradeNotRecorded, null, null);
+            await blotter.KeepExposureOfUnconfirmedTradeAsync(current.RequestId, deskGreeks);
+            return new AcceptanceOutcome(false, AcceptanceOutcome.Unconfirmed, null, null);
         }
 
         LogTraded(trade.RequestId, trade.Side.ToString(), trade.Quantity, trade.Price);
@@ -609,6 +609,9 @@ public sealed partial class QuoteStreamGrain(
     private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts, string? HandledBy) ShapeOf(QuoteStream current) =>
         (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived, markOuts.Count, current.HandledBy);
 
+    private static IOException ReloadedFromItsJournal(QuoteStream request) =>
+        new($"The request {request.RequestId} is being reloaded from its journal, which missed a change.");
+
     private bool IsJournaled(Trade trade) => journaledTrade?.TradeId == trade.TradeId;
 
     private async Task PersistIfChangedAsync()
@@ -620,7 +623,7 @@ public sealed partial class QuoteStreamGrain(
 
         if (journalBehind)
         {
-            throw new IOException($"The request {current.RequestId} is being reloaded from its journal, which missed a change.");
+            throw ReloadedFromItsJournal(current);
         }
 
         var (writtenShape, writtenTrade) = (ShapeOf(current), current.Trade);

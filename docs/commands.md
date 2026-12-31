@@ -34,6 +34,7 @@ Commands run from the repository root unless stated otherwise. Tools come from `
 | `mise run ci:integration [Project]` | Container-backed test projects in Dagger against a Docker engine started inside Dagger, as CI does |
 | `mise run code:inspect [--record]` | InspectCode (the engine of Rider) over the solution, failing when a rule exceeds `eng/code-inspection-baseline.json`; `--record` lowers the baseline |
 | `mise run code:clean` | `dotnet format`, Biome and knip fixes, then `code:inspect` |
+| `mise run objectives:generate` | Writes the rules of the service objectives again from `deploy/observability/service-objectives.yaml` (Sloth) |
 
 ## .NET
 
@@ -124,6 +125,7 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `code-format` | `dotnet format --verify-no-changes` | yes |
 | `code-inspection` | InspectCode against `eng/code-inspection-baseline.json` | yes |
 | `open-api-lint` | Spectral on the generated OpenAPI documents | yes |
+| `migrations-hold-no-long-lock` | Squawk on the SQL of the migrations the base branch does not have (pull requests) | yes |
 | `open-api-breaking-changes` | oasdiff against the base branch (pull requests) | yes |
 | `proto-lint`, `proto-breaking-changes` | buf | yes |
 | `message-breaking-changes` | The messages of the topics (`api/messages.json`) against the base branch (pull requests) | yes |

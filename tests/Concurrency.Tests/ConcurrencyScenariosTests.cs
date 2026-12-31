@@ -2,6 +2,7 @@ using Concurrency.Scenarios;
 
 namespace Concurrency.Tests;
 
+[Collection(SystematicConcurrencyTesting.OneExplorationAtATime)]
 public sealed class ConcurrencyScenariosTests
 {
     [Fact]

@@ -273,6 +273,10 @@ const quoteMessageTree = {
         fr: "Le trade n'a pas pu être enregistré, rien n'a été traité",
         en: "The trade could not be recorded, nothing was traded",
       },
+      TradeUnconfirmed: {
+        fr: "Le trade n'est pas encore confirmé : suivez la demande avant de recommencer",
+        en: "The trade is not confirmed yet: follow the request before trying again",
+      },
       QuantityTooLarge: { fr: "Nombre de contrats au-delà de la limite du desk", en: "Contracts above the desk limit" },
       NotionalTooLarge: {
         fr: "Notionnel du sous-jacent au-delà de la limite du desk",

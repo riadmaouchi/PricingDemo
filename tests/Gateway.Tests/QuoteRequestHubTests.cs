@@ -313,6 +313,20 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task A_client_is_told_what_became_of_a_trade_the_store_did_not_confirm()
+    {
+        var unconfirmed = new AcceptanceOutcome(false, AcceptanceOutcome.Unconfirmed, null, null);
+        stream.AcceptAsync(1, "Buy", 3_615m).Returns(unconfirmed);
+        stream.AcceptPartAsync(1, "Buy", 3_615m, 2.5m).Returns(unconfirmed);
+        var hub = HubSignedInAs("client-1");
+
+        var whole = await hub.Accept(RequestId, 1, "Buy", "3615");
+        var part = await hub.AcceptPart(RequestId, 1, "Buy", "3615", "2.5");
+
+        (whole.Rejection, part.Rejection).ShouldBe((AcceptanceOutcome.NotRecorded, AcceptanceOutcome.NotRecorded));
+    }
+
+    [Fact]
     public async Task A_refusal_offers_the_quantity_the_desk_accepts_and_the_client_hits_that_part()
     {
         stream.AcceptAsync(1, "Buy", 3_615m).Returns(new AcceptanceOutcome(false, "PremiumTooLarge", null, null, 2.5m));

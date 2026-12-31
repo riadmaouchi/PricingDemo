@@ -513,11 +513,28 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
         PricingSiloConfigurator.JournalSharedBySilos.MakeWritableFor(stream.GetPrimaryKey());
 
-        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, QuoteStreamGrain.TradeNotRecorded, null));
-        (await HeldByTheDeskAsync(underlyingSymbol)).ShouldBe((0m, 0m));
+        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, AcceptanceOutcome.Unconfirmed, null));
         var reloaded = await NextViewOnceReloadedAsync(stream, view => view.Decisions.Any(decision => decision.Kind == "Restored"));
         reloaded.Status.ShouldNotBe("Accepted");
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        await UntilTheDeskHoldsAsync(underlyingSymbol, held => held == (0m, 0m));
+    }
+
+    [Fact]
+    public async Task A_trade_whose_recording_got_no_answer_is_unconfirmed_then_booked_with_its_exposure()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSJOURNALMUTE");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PricingSiloConfigurator.JournalSharedBySilos.LoseTheAnswerOfTheNextWriteOf(stream.GetPrimaryKey());
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        outcome.ShouldBe(new AcceptanceOutcome(false, AcceptanceOutcome.Unconfirmed, null, null));
+        var reloaded = await NextViewOnceReloadedAsync(stream, view => view.Decisions.Any(decision => decision.Kind == "Restored"));
+        (reloaded.Status, reloaded.TradePrice).ShouldBe(("Accepted", quoted.Ask));
+        await UntilTheDeskHoldsAsync("RFSJOURNALMUTE", _ => PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).Count > 0);
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldHaveSingleItem().Trade.TradeId.ShouldBe(reloaded.TradeId.ShouldNotBeNull());
+        (await HeldByTheDeskAsync("RFSJOURNALMUTE")).ShouldNotBe((0m, 0m));
     }
 
     [Fact]
@@ -533,12 +550,12 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         var missed = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
         reminder.Release();
 
-        missed.Rejection.ShouldBe(QuoteStreamGrain.TradeNotRecorded);
+        missed.Rejection.ShouldBe(AcceptanceOutcome.Unconfirmed);
         await Should.ThrowAsync<IOException>(secondHit);
         var reloaded = await NextViewOnceReloadedAsync(stream, view => view.Decisions.Any(decision => decision.Kind == "Restored"));
         reloaded.Status.ShouldNotBe("Accepted");
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
-        (await HeldByTheDeskAsync("RFSJOURNALMISSED")).ShouldBe((0m, 0m));
+        await UntilTheDeskHoldsAsync("RFSJOURNALMISSED", held => held == (0m, 0m));
     }
 
     [Theory]
@@ -1102,6 +1119,16 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
     {
         var status = await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeDeskAsync();
         return status.Exposure?.SingleOrDefault(underlying => underlying.UnderlyingSymbol == underlyingSymbol) is { } held ? (held.DollarDelta, held.VegaPerVolatilityPoint) : (0m, 0m);
+    }
+
+    private async Task UntilTheDeskHoldsAsync(string underlyingSymbol, Func<(decimal DollarDelta, decimal Vega), bool> isExpected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (!isExpected(await HeldByTheDeskAsync(underlyingSymbol)))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
     }
 
     [Fact]

@@ -140,6 +140,7 @@ Views are loaded when they open, from files named after their content, and a del
 | What only a browser does | Vitest in Chromium and WebKit (`web/browser`): the grid drawn and scrolled, the referential read page by page as the trader scrolls, the settings of the assistant in the narrowest panel and with the keyboard, the shared worker against a simulated hub, Trusted Types enforced | all pass |
 | Accessibility without layout | axe-core in jsdom on every view | no violation |
 | Theme contrast | `themeContrast.test.ts` computes WCAG ratios from the CSS tokens, including stacked row and cell tints | 4.5:1 |
+| Faded text | `fadedText.test.ts` refuses an `opacity` between 0 and 1 in a desk sheet, outside animations and two named parts without text to read | None |
 | Clock | `clockReads.test.ts`: time read only through `useDeskClock()` | no direct read |
 | Mutation | Stryker JS, incremental | break at 80 (90.1 on 2026-12-03) |
 | Bundle | `bundle-budget.json` | startup JavaScript in gzip ≤ 163 KB for the cockpit, 110 KB for the client sign-in and 161 KB for the signed-in client, largest lazy chunk ≤ 360 KB |

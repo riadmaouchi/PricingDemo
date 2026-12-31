@@ -45,6 +45,10 @@ Clients ask for prices on their own site; traders price them from a cockpit buil
 
 The repository is named `PricingDemo`; MINT is the product.
 
+![A client asks for a price on a call, watches it refresh, holds the button to buy and reads the confirmation](site/src/assets/films/client-buys-an-option.webp)
+
+Filmed on the simulated market; the [Screens page](https://riadmaouchi.github.io/PricingDemo/screens/) shows the cockpit and the client site.
+
 ## Platform capabilities
 
 | | |

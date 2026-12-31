@@ -60,7 +60,7 @@
     <PackageVersion Include="RabbitMQ.Client" Version="7.3.1" />
     <PackageVersion Include="Dapr.Client" Version="1.19.1" />
     <PackageVersion Include="Dapr.Messaging" Version="1.19.1" />
-    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Dapr" Version="17.0.1-beta.1137" />
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Dapr" Version="17.0.2" />
     <PackageVersion Include="Testcontainers.Redis" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.Toxiproxy" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />

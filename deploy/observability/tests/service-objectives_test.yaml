@@ -4,6 +4,25 @@ rule_files:
 evaluation_interval: 1m
 
 tests:
+  - name: one request in two hundred refreshed late leaves half of the budget
+    interval: 1m
+    input_series:
+      - series: 'quoting_refresh_delay_seconds_bucket{le="0.025"}'
+        values: '0+995x180'
+      - series: 'quoting_refresh_delay_seconds_count'
+        values: '0+1000x180'
+    promql_expr_test:
+      - expr: round(slo:period_error_budget_remaining:ratio{sloth_slo="request-to-quote"}, 0.001)
+        eval_time: 180m
+        exp_samples:
+          - labels: '{sloth_id="money-path-request-to-quote", sloth_service="money-path", sloth_slo="request-to-quote", sloth_window="30d"}'
+            value: 0.5
+      - expr: round(slo:sli_error:ratio_rate1h{sloth_slo="request-to-quote"} / on(sloth_id, sloth_slo, sloth_service) group_left slo:error_budget:ratio, 0.001)
+        eval_time: 180m
+        exp_samples:
+          - labels: '{sloth_id="money-path-request-to-quote", sloth_service="money-path", sloth_slo="request-to-quote", sloth_window="1h"}'
+            value: 0.5
+
   - name: one trade in five booked late pages the desk within minutes
     interval: 1m
     input_series:

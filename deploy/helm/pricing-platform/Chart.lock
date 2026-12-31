@@ -1,9 +1,9 @@
 dependencies:
 - name: nats
   repository: https://nats-io.github.io/k8s/helm/charts/
-  version: 2.15.3
+  version: 2.15.4
 - name: redpanda
   repository: https://charts.redpanda.com
   version: 26.3.2
-digest: sha256:890869dad6c65264730100a4a8c02f13b3d440efc999f5bc916432fb181fcdc7
-generated: "2026-12-14T18:57:57.988389+01:00"
+digest: sha256:75c7fd5fa652333d5a0e76c64e3852a4c151c393a914be7440429b9744120a6a
+generated: "2026-12-31T15:00:40.158470294Z"

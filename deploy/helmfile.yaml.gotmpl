@@ -74,7 +74,7 @@ releases:
   - name: argo-cd
     namespace: argocd
     chart: argo/argo-cd
-    version: 10.20.12
+    version: 10.20.14
     installed: {{ .Values.argocd }}
     values:
       - argocd/argo-cd-values.yaml
@@ -95,7 +95,7 @@ releases:
   - name: cert-manager
     namespace: cert-manager
     chart: jetstack/cert-manager
-    version: 1.21.3
+    version: v1.22.0
     installed: {{ $components | get "certManager" true }}
     values:
       {{- if $workstation }}
@@ -148,7 +148,7 @@ releases:
     namespace: keda
     createNamespace: true
     chart: kedacore/keda
-    version: 2.21.1
+    version: 2.21.2
     installed: {{ $components | get "keda" false }}
     {{- if .Values | get "meshMutualTls" false }}
     values:
@@ -159,7 +159,7 @@ releases:
     namespace: argo-rollouts
     createNamespace: true
     chart: argo/argo-rollouts
-    version: 2.44.1
+    version: 2.44.2
     installed: {{ $components | get "argoRollouts" false }}
 
   - name: kargo
@@ -214,7 +214,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: chaos-mesh/chaos-mesh
-    version: 2.8.9
+    version: 2.8.10
     installed: {{ .Values | get "chaosExperiments" false }}
     needs:
       - cert-manager/cert-manager
@@ -235,7 +235,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: prometheus-community/kube-prometheus-stack
-    version: 96.2.1
+    version: 96.11.1
     installed: {{ $components | get "monitoring" true }}
     {{- if $components | get "externalSecrets" true }}
     needs:
@@ -263,7 +263,7 @@ releases:
       podSecurity: privileged
     installed: {{ and (.Values | get "logsAndTraces" true) (not $azureMonitoring) }}
     chart: grafana/loki
-    version: 7.7.0
+    version: 7.8.0
     values:
       - observability/loki.yaml
 
@@ -292,7 +292,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: open-telemetry/opentelemetry-collector
-    version: 0.184.3
+    version: 0.185.0
     installed: {{ $components | get "monitoring" true }}
     needs:
       - monitoring/kube-prometheus-stack
@@ -320,14 +320,14 @@ releases:
     labels:
       podSecurity: privileged
     chart: istio/base
-    version: 1.32.1
+    version: 1.32.2
 
   - name: istiod
     namespace: istio-system
     labels:
       podSecurity: privileged
     chart: istio/istiod
-    version: 1.32.1
+    version: 1.32.2
     needs: [istio-system/istio-base]
     values:
       - profile: ambient
@@ -342,7 +342,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: istio/cni
-    version: 1.32.1
+    version: 1.32.2
     needs: [istio-system/istiod]
     values:
       - profile: ambient
@@ -358,7 +358,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: istio/ztunnel
-    version: 1.32.1
+    version: 1.32.2
     needs: [istio-system/istio-cni]
     values:
       - hub: docker.io/istio
@@ -375,7 +375,7 @@ releases:
       podSecurity: privileged
     installed: {{ .Values | get "logsAndTraces" true }}
     chart: open-telemetry/opentelemetry-collector
-    version: 0.184.3
+    version: 0.185.0
     needs:
       {{- if $azureMonitoring }}
       - monitoring/azure-monitoring

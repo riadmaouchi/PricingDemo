@@ -19,7 +19,7 @@ public class DeskRiskBenchmarks
     [GlobalSetup]
     public void HoldOptions()
     {
-        var changes = StressGrid.Default.Moves.Select(move => move.SpotMoveInPercent * 12.5).ToArray();
+        var changes = StressGrid.Default.ListMoves().Select(move => move.SpotMoveInPercent * 12.5).ToArray();
         held =
         [
             .. Enumerable.Range(0, HeldOptions / OptionsPerChain).Select(chain => new StressedChain(
@@ -40,6 +40,6 @@ public class DeskRiskBenchmarks
     [Benchmark]
     public string? DecideWhetherATradeIsWithinTheStressLimit() =>
         Limit.RefusalOf(
-            DeskStress.Of(StressGrid.Default, held, shocks.ChangesOf).DeskProfitAndLoss,
-            DeskStress.Of(StressGrid.Default, trade, shocks.ChangesOf).DeskProfitAndLoss)?.ToString();
+            DeskStress.Of(StressGrid.Default, held, shocks.ChangesOf).SumProfitAndLoss(),
+            DeskStress.Of(StressGrid.Default, trade, shocks.ChangesOf).SumProfitAndLoss())?.ToString();
 }

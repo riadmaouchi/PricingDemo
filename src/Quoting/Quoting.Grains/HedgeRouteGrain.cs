@@ -132,7 +132,7 @@ public sealed partial class HedgeRouteGrain(
 
     private HedgeRouteOutcome OutcomeOf(decimal unitsAsked, RoutedHedge hedge)
     {
-        HedgeVenueShare[] shares = [.. hedge.Shares.Select(QuoteStreamMapping.ToLine)];
+        HedgeVenueShare[] shares = [.. hedge.SumPerVenue().Select(QuoteStreamMapping.ToLine)];
         HedgeChildOrderLine[] orders = [.. hedge.Children.Select(QuoteStreamMapping.ToLine)];
         return new HedgeRouteOutcome(
             hedge.Filled,

@@ -23,7 +23,7 @@ public sealed class DeskRisk
         BookHoldings(held);
     }
 
-    public IReadOnlyList<HedgeFlow> HedgeFlows => hedgeLedger.Flows;
+    public IReadOnlyList<HedgeFlow> ListHedgeFlows() => hedgeLedger.ListFlows();
 
     public DateTimeOffset HedgeFlowsCompleteSince => hedgeLedger.CompleteSince;
 
@@ -155,7 +155,7 @@ public sealed class DeskRisk
         }
     }
 
-    private IReadOnlyList<decimal> ProfitAndLossUnderStress(IEnumerable<DeskChainGreeks> chains) => StressOf(chains).DeskProfitAndLoss;
+    private IReadOnlyList<decimal> ProfitAndLossUnderStress(IEnumerable<DeskChainGreeks> chains) => StressOf(chains).SumProfitAndLoss();
 
     private DeskStress StressOf(IEnumerable<DeskChainGreeks> chains) =>
         DeskStress.Of(StressGrid.Default, [.. chains.Select(QuoteStreamMapping.ToStressedChain)], shocks.ChangesOf);

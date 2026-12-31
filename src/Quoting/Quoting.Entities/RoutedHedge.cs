@@ -34,15 +34,23 @@ public sealed record ChildOrder(Guid ChildId, string Venue, decimal Units, decim
             return this;
         }
 
-        return report is null || report.Filled < 0m || report.Filled > Units || (report.Filled > 0m && report.Price <= 0m)
-            ? this with { State = ChildOrderState.Unanswered }
-            : this with { State = StateOf(report), Filled = report.Filled, Price = report.Filled > 0m ? report.Price : 0m, Rejection = report.Rejection };
+        if (report is null || report.Filled < 0m || report.Filled > Units || (report.Filled > 0m && report.Price <= 0m))
+        {
+            return this with { State = ChildOrderState.Unanswered };
+        }
+
+        return this with { State = StateOf(report.Filled), Filled = report.Filled, Price = report.Filled > 0m ? report.Price : 0m, Rejection = report.Rejection };
     }
 
-    private ChildOrderState StateOf(ChildOrderReport report) =>
-        report.Filled == Units ? ChildOrderState.Filled
-        : report.Filled > 0m ? ChildOrderState.PartiallyFilled
-        : ChildOrderState.Rejected;
+    private ChildOrderState StateOf(decimal filled)
+    {
+        if (filled == Units)
+        {
+            return ChildOrderState.Filled;
+        }
+
+        return filled > 0m ? ChildOrderState.PartiallyFilled : ChildOrderState.Rejected;
+    }
 }
 
 public sealed class RoutedHedge(HedgeSide side, decimal units, decimal? limitPrice, IEnumerable<ChildOrder>? children = null, VenueShare? bestVenue = null)
@@ -74,7 +82,7 @@ public sealed class RoutedHedge(HedgeSide side, decimal units, decimal? limitPri
 
     public bool MayRouteAgain => UnitsToRoute > 0m && rounds < MaximumRounds;
 
-    public IReadOnlyList<VenueShare> Shares =>
+    public IReadOnlyList<VenueShare> SumPerVenue() =>
         [.. children
             .Where(child => child.Filled > 0m)
             .GroupBy(child => child.Venue)

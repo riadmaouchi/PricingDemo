@@ -119,13 +119,14 @@ public sealed partial class DeskStressGrain(
         var spots = await SpotsOfAsync(chains);
         var stressedOptions = values.SelectMany(chain => chain).ToDictionary(option => option.OptionId, option => new OptionUnderStress(option.TheoreticalValue, option.ValuesAfterEachMove));
         var stress = DeskStress.Of(Grid, chains, stressedOptions, spots);
+        var profitAndLoss = stress.SumProfitAndLoss();
         latest = new DeskStressView(
             timeProvider.GetUtcNow(),
             [.. Grid.SpotMovesInPercent],
             [.. Grid.VolatilityMovesInPoints],
             [.. stress.Underlyings.Select(underlying => new UnderlyingStressView(underlying.UnderlyingSymbol, [.. underlying.ProfitAndLoss], [.. underlying.EstimatedExpiries], DeskStress.WorstMoveOf(underlying.ProfitAndLoss)))],
-            [.. stress.DeskProfitAndLoss],
-            DeskStress.WorstMoveOf(stress.DeskProfitAndLoss),
+            [.. profitAndLoss],
+            DeskStress.WorstMoveOf(profitAndLoss),
             [.. ShocksOf(chains, stressedOptions, spots)]);
         return latest;
     }
@@ -190,7 +191,7 @@ public sealed partial class DeskStressGrain(
 
     private static IEnumerable<UnitShockLine> ShocksOf(StressedChain[] chains, Dictionary<Guid, OptionUnderStress> stressedOptions, Dictionary<string, double> spots)
     {
-        var moves = Grid.Moves;
+        var moves = Grid.ListMoves();
         foreach (var chain in chains)
         {
             foreach (var held in chain.Units ?? [])

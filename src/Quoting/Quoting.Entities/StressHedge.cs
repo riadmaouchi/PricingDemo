@@ -46,7 +46,7 @@ public sealed class StressHedging(StressGrid grid, IReadOnlyList<decimal> profit
     private const int UnderlyingDecimals = 8;
 
     private readonly double[] held = [.. profitAndLoss.Select(amount => (double)amount)];
-    private readonly double[] underlyingChanges = [.. grid.Moves.Select(move => spot * move.SpotMoveInPercent / 100)];
+    private readonly double[] underlyingChanges = [.. grid.ListMoves().Select(move => spot * move.SpotMoveInPercent / 100)];
 
     public StressHedge None => new(null, 0m, 0m, WorstLossAfter(null, 0m, 0m), 0m);
 
@@ -127,6 +127,7 @@ public sealed class StressHedging(StressGrid grid, IReadOnlyList<decimal> profit
 
         var least = losses.Where(line => line.Slope < 0).Select(line => (loss - line.Loss) / line.Slope).DefaultIfEmpty(0).Max();
         var most = losses.Where(line => line.Slope > 0).Select(line => (loss - line.Loss) / line.Slope).DefaultIfEmpty(0).Min();
-        return (loss, least <= 0 && most >= 0 ? 0 : least > 0 ? least : most);
+        var smallestTrade = least > 0 ? least : most;
+        return (loss, least <= 0 && most >= 0 ? 0 : smallestTrade);
     }
 }

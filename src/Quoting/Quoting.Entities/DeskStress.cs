@@ -6,10 +6,10 @@ public sealed record StressGrid(IReadOnlyList<double> SpotMovesInPercent, IReadO
 {
     public static readonly StressGrid Default = new([-30, -20, -10, -5, 0, 5, 10, 20, 30], [-10, 0, 10, 25]);
 
-    public IReadOnlyList<MarketMove> Moves =>
+    public IReadOnlyList<MarketMove> ListMoves() =>
         [.. VolatilityMovesInPoints.SelectMany(volatilityMove => SpotMovesInPercent.Select(spotMove => new MarketMove(spotMove, volatilityMove)))];
 
-    public int IndexOf(double spotMoveInPercent) => Moves.ToList().IndexOf(new MarketMove(spotMoveInPercent, 0));
+    public int IndexOf(double spotMoveInPercent) => ListMoves().ToList().IndexOf(new MarketMove(spotMoveInPercent, 0));
 }
 
 public sealed record OptionUnderStress(double Value, IReadOnlyList<double> ValuesAfterEachMove);
@@ -22,8 +22,8 @@ public sealed record StressedUnderlying(string UnderlyingSymbol, IReadOnlyList<d
 
 public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlying> Underlyings)
 {
-    public IReadOnlyList<decimal> DeskProfitAndLoss =>
-        [.. Enumerable.Range(0, Grid.Moves.Count).Select(move => Underlyings.Sum(underlying => underlying.ProfitAndLoss[move]))];
+    public IReadOnlyList<decimal> SumProfitAndLoss() =>
+        [.. Enumerable.Range(0, Grid.ListMoves().Count).Select(move => Underlyings.Sum(underlying => underlying.ProfitAndLoss[move]))];
 
     public static int? WorstMoveOf(IReadOnlyList<decimal> profitAndLoss)
     {
@@ -45,13 +45,13 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
         IReadOnlyDictionary<Guid, OptionUnderStress> options,
         IReadOnlyDictionary<string, double> spots)
     {
-        var moves = grid.Moves;
+        var moves = grid.ListMoves();
         return Of(grid, chains, (underlyingSymbol, held) => ChangesOf(held, underlyingSymbol, moves, options, spots));
     }
 
     public static DeskStress Of(StressGrid grid, IReadOnlyList<StressedChain> chains, ChangesPerUnit changesOf)
     {
-        var moves = grid.Moves;
+        var moves = grid.ListMoves();
         return new DeskStress(
             grid,
             [

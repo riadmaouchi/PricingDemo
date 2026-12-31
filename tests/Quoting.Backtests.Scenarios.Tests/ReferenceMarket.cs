@@ -117,7 +117,7 @@ public sealed class ReferenceMarket : IPastOptionChainCatalog, IUnderlyingPricin
         (FairAt(step, right, at, spotBySecond, spotFactor: 1.0001) - FairAt(step, right, at, spotBySecond, spotFactor: 0.9999)) / (0.0002 * SpotAt(at));
 
     public double[] ChangesOf(int step, OptionRight right, DateTimeOffset at, StressGrid grid) =>
-        [.. grid.Moves.Select(move => FairAt(step, right, at, spotBySecond, 1 + (move.SpotMoveInPercent / 100), move.VolatilityMoveInPoints / 100) - FairOf(step, right, at))];
+        [.. grid.ListMoves().Select(move => FairAt(step, right, at, spotBySecond, 1 + (move.SpotMoveInPercent / 100), move.VolatilityMoveInPoints / 100) - FairOf(step, right, at))];
 
     private static double FairAt(int step, OptionRight right, DateTimeOffset at, double[] spotBySecond, double spotFactor = 1, double volatilityShift = 0)
     {

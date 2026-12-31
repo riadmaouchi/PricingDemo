@@ -19,10 +19,10 @@ public sealed class DeskRiskTests
         new(held, new HedgeLedger(DateTimeOffset.MinValue, []), (_, expiryDate) => expiryDate == DateOnly.MaxValue ? DateTimeOffset.MaxValue : new DateTimeOffset(expiryDate.ToDateTime(new TimeOnly(8, 0)), TimeSpan.Zero), clock);
 
     private static DeskChainGreeks OptionTrade(decimal units, double changePerUnit = -10, decimal dollarDelta = 50m, decimal vega = 5m) =>
-        new("BTC", Tomorrow, dollarDelta, vega, [new DeskHeldUnits(Option, units, [.. StressGrid.Default.Moves.Select(_ => changePerUnit)])]);
+        new("BTC", Tomorrow, dollarDelta, vega, [new DeskHeldUnits(Option, units, [.. StressGrid.Default.ListMoves().Select(_ => changePerUnit)])]);
 
     private static DeskChainGreeks UnderlyingTrade(decimal units, decimal price) =>
-        new("BTC", DeskHedge.HeldWithoutExpiry, units * price, 0m, [new DeskHeldUnits(HeldUnits.Underlying, units, [.. StressGrid.Default.Moves.Select(_ => 0d)])]);
+        new("BTC", DeskHedge.HeldWithoutExpiry, units * price, 0m, [new DeskHeldUnits(HeldUnits.Underlying, units, [.. StressGrid.Default.ListMoves().Select(_ => 0d)])]);
 
     [Fact]
     public void A_trade_booked_then_released_leaves_nothing_held()
@@ -67,7 +67,7 @@ public sealed class DeskRiskTests
     public void The_worst_loss_reads_the_shocks_of_what_is_held_and_the_nearest_expiry_is_told()
     {
         var risk = RiskHolding(new DeskChainGreeks("BTC", Tomorrow, 0m, 0m, [new DeskHeldUnits(Option, 3m)]));
-        double[] measured = [.. StressGrid.Default.Moves.Select(_ => -100d)];
+        double[] measured = [.. StressGrid.Default.ListMoves().Select(_ => -100d)];
 
         risk.LearnShocks([new UnitShockLine("BTC", Option, measured)]);
         risk.ForgetShocksOfWhatIsNoLongerHeld();
@@ -100,7 +100,7 @@ public sealed class DeskRiskTests
         risk.UnderlyingsHedgedSince(since).ShouldBe(["BTC"]);
         risk.HedgeResultOf("BTC", since, spots).ShouldBe(new HedgeResultLine("BTC", 56m));
         risk.HedgeResultOf("ETH", since, spots).ShouldBe(new HedgeResultLine("ETH", null));
-        risk.HedgeFlows.ShouldHaveSingleItem().Fees.ShouldBe(4m);
+        risk.ListHedgeFlows().ShouldHaveSingleItem().Fees.ShouldBe(4m);
     }
 
     [Fact]

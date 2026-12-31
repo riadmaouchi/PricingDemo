@@ -50,7 +50,7 @@ public static class QuoteStreamMapping
     private static DeskChainGreeks WithChanges(DeskChainGreeks chain, IReadOnlyDictionary<Guid, double[]>? changesPerUnit) =>
         chain with { HeldUnits = [.. (chain.HeldUnits ?? []).Select(unit => unit with { ChangesAfterEachMove = changesPerUnit?.GetValueOrDefault(unit.InstrumentId) })] };
 
-    public static readonly MarketMoveLine[] StressMoves = [.. StressGrid.Default.Moves.Select(move => new MarketMoveLine(move.SpotMoveInPercent, move.VolatilityMoveInPoints))];
+    public static readonly MarketMoveLine[] StressMoves = [.. StressGrid.Default.ListMoves().Select(move => new MarketMoveLine(move.SpotMoveInPercent, move.VolatilityMoveInPoints))];
 
     public static HedgeFlow ToEntity(HedgeFlowLine line) => new(line.UnderlyingSymbol, line.QuarterOfAnHour, line.Units, line.DollarsPaid, line.Fees);
 

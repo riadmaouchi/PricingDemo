@@ -19,7 +19,7 @@ public sealed class NearExpiryWatchTests
     {
         var changesByInstrument = new Dictionary<Guid, Func<double, double>> { [Straddle] = spotMove => (100 * Math.Abs(spotMove)) + (20 * spotMove), [Future] = spotMove => 50 * spotMove };
         return changesByInstrument.TryGetValue(held.InstrumentId, out var change)
-            ? [.. StressGrid.Default.Moves.Select(move => change(move.SpotMoveInPercent) + (1_000 * move.VolatilityMoveInPoints))]
+            ? [.. StressGrid.Default.ListMoves().Select(move => change(move.SpotMoveInPercent) + (1_000 * move.VolatilityMoveInPoints))]
             : null;
     }
 

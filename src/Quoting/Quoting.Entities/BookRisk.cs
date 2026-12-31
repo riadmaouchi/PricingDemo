@@ -6,7 +6,7 @@ public sealed record BookRisk(decimal WorstLoss, decimal ResultOfAMoveOnceHedged
     {
         var moved = stress.Underlyings.FirstOrDefault(underlying => underlying.UnderlyingSymbol == underlyingSymbol);
         return new BookRisk(
-            StressLossLimit.WorstLossOf(stress.DeskProfitAndLoss),
+            StressLossLimit.WorstLossOf(stress.SumProfitAndLoss()),
             moved is null ? 0m : ResultOnceHedgedOf(stress.Grid, moved.ProfitAndLoss),
             stress.Underlyings.Any(underlying => underlying.EstimatedExpiries.Count > 0));
     }

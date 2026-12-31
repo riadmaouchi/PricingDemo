@@ -2,7 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { clientSite, deskView, signInAsTrader, signInOnTheClientSite, viewSettled } from "./signIn";
 
-test("a cockpit session never applies on the client site, which serves no cockpit route", async ({ page }) => {
+test("a cockpit session never applies on the client site, which serves no cockpit route", { tag: "@nightly" }, async ({
+  page,
+}) => {
   await signInAsTrader(page);
 
   await page.goto(`${clientSite}/`);
@@ -30,9 +32,9 @@ test("a client signs in on the client site with its own client and gets the clie
   expect((await page.request.get(`${clientSite}/api/positions/`)).status()).not.toBe(200);
 });
 
-test("a client trades from a phone: every section fits the screen and axe finds no serious violation", async ({
-  page,
-}) => {
+test("a client trades from a phone: every section fits the screen and axe finds no serious violation", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signInOnTheClientSite(page);
   const navigation = page.getByRole("navigation", { name: "Navigation" });

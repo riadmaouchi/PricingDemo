@@ -4,6 +4,7 @@ import { backupStoreInstalled, backupStoreManifest, platformValuesWithBackups, r
 import { containerRuntimeLog, helmfileApply, installedWithPodReports, k3sServerCommand, k3sServerWithContainerRuntimeWarnings, recordingsOfTheScenarios, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTests, smokeTestsWithPlatformReport, throughTheEdge } from "../platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "../platformRegistry.js";
 import { everyMeasureIsStillRead, nodeWhoseMountsReachItsAgents, onlyTheMeshEnters, platformValuesInTheMesh } from "../serviceMesh.js";
+import { answersOfTheApisNotes } from "../summaryNotes.js";
 import { deskNodeOnDebianImage, helmfileImage, playwrightImage } from "./checkTools.js";
 import { keptReports } from "./keptReports.js";
 import { platformImages } from "./imageRecipes.js";
@@ -33,6 +34,7 @@ export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImage
     .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport([calibratedByATrader, smokeTests(smokeTestPasses), ...(scenarios ? [scenarios] : [])].join(" && ")))], { expect: ReturnType.Any })
     .sync();
   const told = await tested.stdout();
+  keptReports.notes.push(...answersOfTheApisNotes(told));
   if ((await tested.exitCode()) !== 0) {
     keptReports.others.push({ name: recordingsOfTheScenarios, directory: tested.directory(`/web/${recordingsOfTheScenarios}`) });
     throw new Error(`${told}\n${await tested.stderr()}`);

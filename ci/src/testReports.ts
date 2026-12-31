@@ -98,7 +98,7 @@ export function lastLines(text: string, count: number): string {
   return text.trimEnd().split("\n").slice(-count).join("\n");
 }
 
-export function groupSummary(group: string, passed: boolean, detail: string, outcomes: TestRunOutcome[], flaky: readonly FlakyTests[] = []): string {
+export function groupSummary(group: string, passed: boolean, detail: string, outcomes: TestRunOutcome[], flaky: readonly FlakyTests[] = [], notes: readonly string[] = []): string {
   const lines = [`### ${passed ? "✅" : "❌"} ${group}`, ""];
   if (outcomes.length > 0) {
     const total = outcomes.reduce((sum, outcome) => sum + outcome.total, 0);
@@ -115,6 +115,9 @@ export function groupSummary(group: string, passed: boolean, detail: string, out
   const flakyTests = flaky.flatMap((run) => run.tests.map((test) => `- ${run.name}: ${test}`));
   if (flakyTests.length > 0) {
     lines.push("", "⚠️ Flaky tests (failed, then passed when rerun alone; the group stays red until they are fixed):", ...flakyTests);
+  }
+  if (notes.length > 0) {
+    lines.push(...(outcomes.length > 0 || flakyTests.length > 0 ? [""] : []), "Also checked:", ...notes.map((note) => `- ${note}`));
   }
   if (!passed) {
     lines.push("", "```", lastLines(detail, 40), "```");

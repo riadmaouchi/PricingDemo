@@ -1,6 +1,8 @@
 export const scenarioTags = ["@smoke", "@nightly", "@outage", "@calibration", "@workstation"];
 
-export const listOfUnplayedScenarios = ["npx", "playwright", "test", "--project", "chromium", "--list", "--pass-with-no-tests", "--grep-invert", scenarioTags.join("|")];
+export const listOfScenarios = ["npx", "playwright", "test", "--project", "chromium", "--list"];
+
+export const listOfUnplayedScenarios = [...listOfScenarios, "--pass-with-no-tests", "--grep-invert", scenarioTags.join("|")];
 
 export function everyScenarioIsPlayed(listed: string): string {
   if (!/^Total: \d+ tests? in \d+ files?$/m.test(listed)) {

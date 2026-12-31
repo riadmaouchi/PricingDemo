@@ -6,7 +6,8 @@ export const keptReports: {
   others: { name: string; directory: Directory }[];
   sarif: { name: string; file: File }[];
   flaky: FlakyTests[];
-} = { tests: [], others: [], sarif: [], flaky: [] };
+  notes: string[];
+} = { tests: [], others: [], sarif: [], flaky: [], notes: [] };
 
 export function forgetReports(): void {
   for (const reports of Object.values(keptReports)) {

@@ -59,6 +59,7 @@ export default defineConfig({
           items: [
             { label: "Home", link: "/" },
             { label: "Screens", slug: "screens" },
+            { label: "Components", slug: "components" },
             { label: "Business rules", slug: "rules" },
             { label: "Quality", slug: "quality" },
           ],
@@ -66,7 +67,6 @@ export default defineConfig({
         { label: "Guides", items: [{ autogenerate: { directory: "guides" } }] },
         { label: "Decisions", collapsed: true, items: [{ autogenerate: { directory: "decisions" } }] },
         { label: "HTTP APIs", collapsed: true, items: openAPISidebarGroups },
-        { label: "Component kit", link: "/PricingDemo/kit/", attrs: { target: "_self" } },
       ],
     }),
   ],

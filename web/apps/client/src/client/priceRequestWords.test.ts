@@ -259,6 +259,33 @@ describe("the edges of a price request typed in words", () => {
     );
   });
 
+  it.each([
+    ["btc 1 dec 70k call", { day: 1, contracts: null }],
+    ["btc 31 dec 70k call", { day: 31, contracts: null }],
+    ["btc 32 dec 70k call", { day: null, contracts: 32 }],
+    ["btc 0 dec 70k call", { day: null, contracts: 0 }],
+    ["btc dec 1 70k call", { day: 1, contracts: null }],
+    ["btc dec 31 70k call", { day: 31, contracts: null }],
+    ["btc dec 32 70k call", { day: null, contracts: 32 }],
+  ])("reads in %s a day of the month only between 1 and 31", (text, { day, contracts }) => {
+    expect(asked(text)).toEqual(
+      request({ underlying: "BTC", expiry: { month: 12, day, year: null }, strike: 70_000, right: "Call", contracts }),
+    );
+  });
+
+  it.each([
+    ["buy sell btc", request({ side: "Buy", underlying: "BTC" }), ["sell"]],
+    ["call put btc", request({ right: "Call", underlying: "BTC" }), ["put"]],
+    ["dec jan btc", request({ expiry: { month: 12, day: null, year: null }, underlying: "BTC" }), ["jan"]],
+    ["70k 80k btc", request({ strike: 70_000, underlying: "BTC" }), ["80k"]],
+    ["70000c 80000c btc", request({ strike: 70_000, right: "Call", underlying: "BTC" }), ["80000c"]],
+    ["btc 70k 500", request({ strike: 70_000, underlying: "BTC" }), ["500"]],
+    ["x3 x4 btc", request({ contracts: 3, underlying: "BTC" }), ["x4"]],
+    ["btc eth", request({ underlying: "BTC" }), ["eth"]],
+  ])("keeps the first answer of %s and tells the other one was not read", (text, expected, unread) => {
+    expect(readPriceRequest(text)).toMatchObject({ request: expected, unread });
+  });
+
   it("ignores repeated spaces and keeps the words it could not read", () => {
     const read = readPriceRequest("buy   btc  dec  70k  call zebra");
 

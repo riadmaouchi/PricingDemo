@@ -1,5 +1,110 @@
 # Changelog
 
+## [0.7.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.6.0...v0.7.0) (2026-12-31)
+
+
+### Features
+
+* **deploy:** kargo proposes to production what staging has proven ([#749](https://github.com/riadmaouchi/PricingDemo/issues/749)) ([4eed35a](https://github.com/riadmaouchi/PricingDemo/commit/4eed35aef3c4bef584e902f2398c476edaca3750))
+* **desk:** a client aims at a price and sees simple ways to trade it ([#823](https://github.com/riadmaouchi/PricingDemo/issues/823)) ([dcdbe85](https://github.com/riadmaouchi/PricingDemo/commit/dcdbe85aee64f47a01a90b4d6faba703f2b9d271))
+* **desk:** a client sees the expected move of each market and sets price alerts ([#819](https://github.com/riadmaouchi/PricingDemo/issues/819)) ([27677b0](https://github.com/riadmaouchi/PricingDemo/commit/27677b0182249ab094c0d21fde879f3fe71cf499))
+* **desk:** a client tries options in its portfolio before asking a price ([#822](https://github.com/riadmaouchi/PricingDemo/issues/822)) ([2245330](https://github.com/riadmaouchi/PricingDemo/commit/224533041b92502010766502e16476590e776a42))
+* **desk:** a package is priced option by option, in volatility, in the ticket of the station ([#790](https://github.com/riadmaouchi/PricingDemo/issues/790)) ([38be36d](https://github.com/riadmaouchi/PricingDemo/commit/38be36d72d2ef26043049091e2065463951fc572))
+* **desk:** a request is answered by keyboard, the keys written on the ticket ([#791](https://github.com/riadmaouchi/PricingDemo/issues/791)) ([425329e](https://github.com/riadmaouchi/PricingDemo/commit/425329e777f6dfe12cf2acf5ebdc1cc5f5af571c))
+* **desk:** a screen that stops in a browser is told to the gateway ([#860](https://github.com/riadmaouchi/PricingDemo/issues/860)) ([d354c48](https://github.com/riadmaouchi/PricingDemo/commit/d354c489966b1e70be38e86b33a9bdd9b615e6d3))
+* **desk:** a trader leaves a handover note to the next one ([#812](https://github.com/riadmaouchi/PricingDemo/issues/812)) ([a5198de](https://github.com/riadmaouchi/PricingDemo/commit/a5198de799cff63b122d1fbfa1268dbc6308d779))
+* **desk:** a trader taking over the desk reads what changed on one page ([#811](https://github.com/riadmaouchi/PricingDemo/issues/811)) ([c90e22e](https://github.com/riadmaouchi/PricingDemo/commit/c90e22e277eba232492b6b0ef9a0a2bb0d1218fc))
+* **desk:** a widget of a workspace opens in a window of its own ([#804](https://github.com/riadmaouchi/PricingDemo/issues/804)) ([4187b95](https://github.com/riadmaouchi/PricingDemo/commit/4187b95df0337c79657a8947d301463082060876))
+* **desk:** every block of the trading station can be placed in a workspace ([#794](https://github.com/riadmaouchi/PricingDemo/issues/794)) ([c2c588b](https://github.com/riadmaouchi/PricingDemo/commit/c2c588b66db0972a7f67bb8a9a754fb88eada0fb))
+* **desk:** one list of alerts, what presses first ([#814](https://github.com/riadmaouchi/PricingDemo/issues/814)) ([eb6c12f](https://github.com/riadmaouchi/PricingDemo/commit/eb6c12ff2bd8b806f79003a936f8644612535b5b))
+* **desk:** one trading station to answer a request with its market in sight ([#783](https://github.com/riadmaouchi/PricingDemo/issues/783)) ([ff638e7](https://github.com/riadmaouchi/PricingDemo/commit/ff638e73a21ce1c0e2032bdef2f7cb892b97250c))
+* **desk:** ready-made workspaces for quoting, volatility, risk and expiry ([#805](https://github.com/riadmaouchi/PricingDemo/issues/805)) ([951dd1e](https://github.com/riadmaouchi/PricingDemo/commit/951dd1e53b115e1b989aba4a5f4d7ca5f9248b55))
+* **desk:** the curve of the market stands above the whole chain ([#824](https://github.com/riadmaouchi/PricingDemo/issues/824)) ([3b776c9](https://github.com/riadmaouchi/PricingDemo/commit/3b776c91b8960a131a7d0e97268942a7b285a4c3))
+* **desk:** the greeks of the book by strike and expiry ([#800](https://github.com/riadmaouchi/PricingDemo/issues/800)) ([9b2b69d](https://github.com/riadmaouchi/PricingDemo/commit/9b2b69df488ff0c627d8de75404a750db6dbc4fe))
+* **desk:** the near expiries show the strikes at risk and what to hedge ([#810](https://github.com/riadmaouchi/PricingDemo/issues/810)) ([6e173bc](https://github.com/riadmaouchi/PricingDemo/commit/6e173bc5b12b2cd21e7bcb7c6811cb7c48824f3c))
+* **desk:** the open requests are sorted by time left, size or client ([#806](https://github.com/riadmaouchi/PricingDemo/issues/806)) ([3097b96](https://github.com/riadmaouchi/PricingDemo/commit/3097b96a90e972795da92ae2f161409fd7fdd14e))
+* **desk:** the operations of the desk have one view and the news stay beside any screen ([#817](https://github.com/riadmaouchi/PricingDemo/issues/817)) ([e96d4aa](https://github.com/riadmaouchi/PricingDemo/commit/e96d4aad951f87f5bf4d048a1bd91cd2213c2caf))
+* **desk:** the portfolio of a client opens on four figures and each request takes one line ([#820](https://github.com/riadmaouchi/PricingDemo/issues/820)) ([c0cc4ed](https://github.com/riadmaouchi/PricingDemo/commit/c0cc4ed7268483a4becc660f6e25b28e17d4beca))
+* **desk:** the pricing sheet works like a spreadsheet, in the station and in full screen ([#793](https://github.com/riadmaouchi/PricingDemo/issues/793)) ([e6ec2e1](https://github.com/riadmaouchi/PricingDemo/commit/e6ec2e13000da0adccc13bfc4bbf1a8deac1da79))
+* **desk:** the report, the profitability and the pricing rules join the review ([#813](https://github.com/riadmaouchi/PricingDemo/issues/813)) ([fc75320](https://github.com/riadmaouchi/PricingDemo/commit/fc753204e4b200f610990404093fd913945455cb))
+* **desk:** the result of the moment explained with trades and hedges ([#801](https://github.com/riadmaouchi/PricingDemo/issues/801)) ([e5bd407](https://github.com/riadmaouchi/PricingDemo/commit/e5bd407901f030def480bddf984352d913e59548))
+* **desk:** the station follows the request chosen, and calculates a price without one ([#785](https://github.com/riadmaouchi/PricingDemo/issues/785)) ([eb15b11](https://github.com/riadmaouchi/PricingDemo/commit/eb15b11753511ce17ed8d6d5b0d1aa65573a68f4))
+* **desk:** the ticket of a client stays beside the chain and tells both sides ([#818](https://github.com/riadmaouchi/PricingDemo/issues/818)) ([5600042](https://github.com/riadmaouchi/PricingDemo/commit/560004265a43eb5fd78c1ab0237c21a4c38a40eb))
+* **desk:** the ticket of the station takes its prices in volatility ([#787](https://github.com/riadmaouchi/PricingDemo/issues/787)) ([995eb5a](https://github.com/riadmaouchi/PricingDemo/commit/995eb5a4b3e1cee824068d0a81f7c2a79cd55b8f))
+* **desk:** the ticket shows the gain before expiry and the chance of a profit ([#821](https://github.com/riadmaouchi/PricingDemo/issues/821)) ([4ffe5a2](https://github.com/riadmaouchi/PricingDemo/commit/4ffe5a252d83d0ff8b16418745faced72e66708a))
+* **desk:** the ticket shows the risk of the book before and after the trade ([#796](https://github.com/riadmaouchi/PricingDemo/issues/796)) ([0d27043](https://github.com/riadmaouchi/PricingDemo/commit/0d27043a36495640653cb03790e6baeb8480eb5b))
+* **desk:** the trading station is the workspace a trader starts with and can copy ([#795](https://github.com/riadmaouchi/PricingDemo/issues/795)) ([7e55518](https://github.com/riadmaouchi/PricingDemo/commit/7e55518450f5c7a0e76ff05bf315b8c42d393e85))
+* **desk:** the volatility is set beside the price, for one request or the whole desk ([#788](https://github.com/riadmaouchi/PricingDemo/issues/788)) ([f776796](https://github.com/riadmaouchi/PricingDemo/commit/f776796426d50fa84f55ea92947cdf72f5edde20))
+* **desk:** the what-if keeps named shocks and proposes the hedge of the worst ([#808](https://github.com/riadmaouchi/PricingDemo/issues/808)) ([e6a097a](https://github.com/riadmaouchi/PricingDemo/commit/e6a097af77c8d5a827af53af7fe3580db91810bd))
+* **desk:** widgets of one colour follow the same chain ([#803](https://github.com/riadmaouchi/PricingDemo/issues/803)) ([9f19f01](https://github.com/riadmaouchi/PricingDemo/commit/9f19f015e34637a1aff9bbdfe03fe1a54ecb04fe))
+* **platform:** a slow decline of a service objective is told too ([#869](https://github.com/riadmaouchi/PricingDemo/issues/869)) ([eeb64b1](https://github.com/riadmaouchi/PricingDemo/commit/eeb64b13b3af6ee9c0eb14171a5ae81e779b68d4))
+* **platform:** messages may travel through rabbitmq ([#743](https://github.com/riadmaouchi/PricingDemo/issues/743)) ([14f8269](https://github.com/riadmaouchi/PricingDemo/commit/14f826926ecd9b091e231446e91ab73dfc47aa21))
+* **platform:** the budget left of each service objective is on a dashboard ([#883](https://github.com/riadmaouchi/PricingDemo/issues/883)) ([3926ac6](https://github.com/riadmaouchi/PricingDemo/commit/3926ac6f7115b67780d2548ee15fd1e6a7ba98bb))
+* **positions:** the token ledger is compared with the trades of the positions every hour ([#764](https://github.com/riadmaouchi/PricingDemo/issues/764)) ([7709ba6](https://github.com/riadmaouchi/PricingDemo/commit/7709ba647de866a13ef9c02f86adc6cf6ec7cc0b))
+* **positions:** the trades, the settled requests and the positions are compared every hour ([#755](https://github.com/riadmaouchi/PricingDemo/issues/755)) ([77fb23d](https://github.com/riadmaouchi/PricingDemo/commit/77fb23d516c6c52cf321001c73af1ab283243335))
+* **pricing:** a row of the pricing sheet is valued at the volatility a trader types ([#792](https://github.com/riadmaouchi/PricingDemo/issues/792)) ([72ea762](https://github.com/riadmaouchi/PricingDemo/commit/72ea76255f41d23fa9cb7d6dc6282416c4279094))
+* **quoting:** a request for stream may be kept as a snapshot instead of a journal ([#753](https://github.com/riadmaouchi/PricingDemo/issues/753)) ([9390f7f](https://github.com/riadmaouchi/PricingDemo/commit/9390f7f283bbf6d85db06e3efc79104d4a52ff65))
+* **quoting:** a trader takes a request on or hands it to a colleague ([#807](https://github.com/riadmaouchi/PricingDemo/issues/807)) ([51678fb](https://github.com/riadmaouchi/PricingDemo/commit/51678fb990d5e391c957aa8404f964c2fdd42bbf))
+* **quoting:** quoting may have its own silos ([#747](https://github.com/riadmaouchi/PricingDemo/issues/747)) ([a7bad65](https://github.com/riadmaouchi/PricingDemo/commit/a7bad65c79ddc54c838a64821f50705fe020d19d))
+* **quoting:** the exposure of the desk is compared with its positions ([#770](https://github.com/riadmaouchi/PricingDemo/issues/770)) ([1225f6f](https://github.com/riadmaouchi/PricingDemo/commit/1225f6f7f1ca47c95824e3c1a3cd09e6614fdcee))
+* **quoting:** the ticket proposes the hedge of the trade with its cost ([#798](https://github.com/riadmaouchi/PricingDemo/issues/798)) ([2e29548](https://github.com/riadmaouchi/PricingDemo/commit/2e2954845308200f17a81533c5b1034dcda05124))
+* **quoting:** the ticket says who the client is and the last prices it was given ([#797](https://github.com/riadmaouchi/PricingDemo/issues/797)) ([34044c5](https://github.com/riadmaouchi/PricingDemo/commit/34044c548750a0ec26b1f9e1c05a52f017f1456e))
+* the desk token is copied on a test blockchain ([#748](https://github.com/riadmaouchi/PricingDemo/issues/748)) ([fede142](https://github.com/riadmaouchi/PricingDemo/commit/fede142684d8eaf4fbda4bb4a5d4f62e58cc698b))
+
+
+### Fixes
+
+* **deploy:** the platform answers behind strict mutual tls ([#744](https://github.com/riadmaouchi/PricingDemo/issues/744)) ([cfc27c9](https://github.com/riadmaouchi/PricingDemo/commit/cfc27c90d59dd54b739f942ae7941466f4d6f96e))
+* **deploy:** the proxy drops idle connections before the servers do ([#746](https://github.com/riadmaouchi/PricingDemo/issues/746)) ([54c3cb7](https://github.com/riadmaouchi/PricingDemo/commit/54c3cb7abd2c207e3cd6078a186f244b81c64877))
+* **desk:** a chain followed twice shows at once ([#799](https://github.com/riadmaouchi/PricingDemo/issues/799)) ([a9ff857](https://github.com/riadmaouchi/PricingDemo/commit/a9ff8578a8a5743276e664469770bbeea26a5209))
+* **desk:** a client can sign in on the client site of a developer's machine ([#773](https://github.com/riadmaouchi/PricingDemo/issues/773)) ([ab89336](https://github.com/riadmaouchi/PricingDemo/commit/ab89336ab11db7cbb5bb775a4566a8ab6809cfdf))
+* **desk:** a new attempt withdraws the refusal of the previous one ([#759](https://github.com/riadmaouchi/PricingDemo/issues/759)) ([64effb1](https://github.com/riadmaouchi/PricingDemo/commit/64effb1c76f61a4427c119e9521484e6ed0d1aa8))
+* **desk:** a repeated word of a request is never taken for its underlying ([#918](https://github.com/riadmaouchi/PricingDemo/issues/918)) ([020bd31](https://github.com/riadmaouchi/PricingDemo/commit/020bd318f744a2be0d062856e8ae44c79e99e028))
+* **desk:** a screen file missing after a delivery reloads the page instead of leaving it empty ([#754](https://github.com/riadmaouchi/PricingDemo/issues/754)) ([6daf679](https://github.com/riadmaouchi/PricingDemo/commit/6daf679b1bb76338f8eb6300ac8e3d405e7d44e7))
+* **desk:** no text is faded below its contrast ([#838](https://github.com/riadmaouchi/PricingDemo/issues/838)) ([f839281](https://github.com/riadmaouchi/PricingDemo/commit/f8392814657d401a5f1f080ecd9a3af2d88a1fdf))
+* **desk:** the client chain says buy and sell, and the phone menu is whole ([#780](https://github.com/riadmaouchi/PricingDemo/issues/780)) ([8798d64](https://github.com/riadmaouchi/PricingDemo/commit/8798d6482fe6a8b9cbca16d2610e16413ad56c07))
+* **desk:** the client ticket follows the theme the client chose ([#828](https://github.com/riadmaouchi/PricingDemo/issues/828)) ([3f61275](https://github.com/riadmaouchi/PricingDemo/commit/3f6127520d5b5c3d6f8a5a64946588ab92031313))
+* **desk:** the mutation tests start again with cross-spawn 7.1.2 ([#890](https://github.com/riadmaouchi/PricingDemo/issues/890)) ([fed09de](https://github.com/riadmaouchi/PricingDemo/commit/fed09de30dc300c514b482ac8ea05f6f8245a80a))
+* **desk:** the portfolio says when a sale awaits its settlement ([#915](https://github.com/riadmaouchi/PricingDemo/issues/915)) ([97b8f50](https://github.com/riadmaouchi/PricingDemo/commit/97b8f50768f001dcda12f403dbd88c4de42e727e))
+* **desk:** the request inbox takes the whole width and the halt is told once ([#779](https://github.com/riadmaouchi/PricingDemo/issues/779)) ([d36be87](https://github.com/riadmaouchi/PricingDemo/commit/d36be87e02ffa7cf9af9464ef93d5620141c0795))
+* **desk:** the requests for stream show every column and the manual price can be typed ([#827](https://github.com/riadmaouchi/PricingDemo/issues/827)) ([f4881f2](https://github.com/riadmaouchi/PricingDemo/commit/f4881f2b3e567175e7c3908194f65b86bec2f005))
+* **gateway:** a pricing sheet waits for its silent chains once ([#742](https://github.com/riadmaouchi/PricingDemo/issues/742)) ([f2f935c](https://github.com/riadmaouchi/PricingDemo/commit/f2f935cac448d5acd43947a3e25a28480e784a49))
+* **messaging:** a broadcast subscriber takes its partitions without waiting for a group ([#861](https://github.com/riadmaouchi/PricingDemo/issues/861)) ([184b76b](https://github.com/riadmaouchi/PricingDemo/commit/184b76b434e6754bd3a5a6a809d4ae52ac2c62cf))
+* **messaging:** a trade rabbitmq refuses while a subscriber leaves is sent again ([#907](https://github.com/riadmaouchi/PricingDemo/issues/907)) ([b21b5c7](https://github.com/riadmaouchi/PricingDemo/commit/b21b5c7e35b81b4f0be6dcf4fe84e4d163dd852f))
+* **platform:** a valkey outage no longer floods the logs ([#815](https://github.com/riadmaouchi/PricingDemo/issues/815)) ([f9dd418](https://github.com/riadmaouchi/PricingDemo/commit/f9dd418488ac89972f94de770df5852a1da19bf3))
+* **platform:** the alert of a spot resting on one venue can ring, and the dashboards are explained in pictures ([#887](https://github.com/riadmaouchi/PricingDemo/issues/887)) ([d770580](https://github.com/riadmaouchi/PricingDemo/commit/d7705806d06b6e510f56eb92f14210fb8b4ff347))
+* **platform:** the market history database starts on a developer's machine ([#767](https://github.com/riadmaouchi/PricingDemo/issues/767)) ([42f437e](https://github.com/riadmaouchi/PricingDemo/commit/42f437eadd3e0070c812fd7a020afc25c5cd7e32))
+* **platform:** the three desk sites start together on a developer's machine ([#768](https://github.com/riadmaouchi/PricingDemo/issues/768)) ([c60c095](https://github.com/riadmaouchi/PricingDemo/commit/c60c0954fa023e67cf5afd61ae0db929457ad2e3))
+* **positions:** a position expired for more than a month settles at its delivery price ([#772](https://github.com/riadmaouchi/PricingDemo/issues/772)) ([f1ae3a3](https://github.com/riadmaouchi/PricingDemo/commit/f1ae3a341c6c70286f5e1945e9a72f51b278299a))
+* **quoting:** a client is always told that its request traded ([#816](https://github.com/riadmaouchi/PricingDemo/issues/816)) ([5115220](https://github.com/riadmaouchi/PricingDemo/commit/5115220c6103c28b761a23377fa4aa9bd5c22149))
+* **quoting:** a pulled request that expires is told to its client and to the desk ([#761](https://github.com/riadmaouchi/PricingDemo/issues/761)) ([81ac55d](https://github.com/riadmaouchi/PricingDemo/commit/81ac55d201a69e15d281dbaa4f86276dae5ea316))
+* **quoting:** a refusal is told even when the store does not answer ([#879](https://github.com/riadmaouchi/PricingDemo/issues/879)) ([507d9d5](https://github.com/riadmaouchi/PricingDemo/commit/507d9d52d7b70b358ba50c18ae2afd9985c84150))
+* **quoting:** a request for a price survives a cut of the desk store ([#809](https://github.com/riadmaouchi/PricingDemo/issues/809)) ([cd092d2](https://github.com/riadmaouchi/PricingDemo/commit/cd092d293be4dcbffacad3f046713cbbcce6c1c0))
+* **quoting:** a request for a price survives a store that cancels its reading ([#829](https://github.com/riadmaouchi/PricingDemo/issues/829)) ([e85a4b2](https://github.com/riadmaouchi/PricingDemo/commit/e85a4b25438622e34eb60c4311cc4025b45e12a0))
+* **quoting:** a store that cancels the write of a trade refuses it like any other failure ([#832](https://github.com/riadmaouchi/PricingDemo/issues/832)) ([1bd8663](https://github.com/riadmaouchi/PricingDemo/commit/1bd866381ea04ff19b245f1b9429348b913a04a9))
+* **quoting:** a trade recorded without an answer of the store is told as it is booked ([#833](https://github.com/riadmaouchi/PricingDemo/issues/833)) ([33feee1](https://github.com/riadmaouchi/PricingDemo/commit/33feee1f3e6f29c9d4e0c3162d3da8c6b49c370c))
+* what the first security review found ([#871](https://github.com/riadmaouchi/PricingDemo/issues/871)) ([01fb125](https://github.com/riadmaouchi/PricingDemo/commit/01fb1255780336267c4a46a76716cebb0f20d153))
+* **workstation:** a command of the machine is never an argument of a shell ([#877](https://github.com/riadmaouchi/PricingDemo/issues/877)) ([723f4d0](https://github.com/riadmaouchi/PricingDemo/commit/723f4d005fd29056872135205d7b2d26edda4a96))
+* **workstation:** the options of a command are written in full ([#880](https://github.com/riadmaouchi/PricingDemo/issues/880)) ([905ec91](https://github.com/riadmaouchi/PricingDemo/commit/905ec91b4abda9bb4507d0111bcd2a32a5f7a2df))
+
+
+### Performance
+
+* the token copy finds the waiting movements by index ([#756](https://github.com/riadmaouchi/PricingDemo/issues/756)) ([7fe5ba0](https://github.com/riadmaouchi/PricingDemo/commit/7fe5ba06b786e2dd53e0fd18728db7dae2200a6f))
+
+
+### Dependencies
+
+* **desk:** minimatch 11.0.25 fixes a denial of service in the development tools ([#777](https://github.com/riadmaouchi/PricingDemo/issues/777)) ([2af50da](https://github.com/riadmaouchi/PricingDemo/commit/2af50dae693a1f0fb49e977c33ca5817b3b99710))
+* **desk:** the desk packages move to their latest minor releases ([#839](https://github.com/riadmaouchi/PricingDemo/issues/839)) ([2b75dea](https://github.com/riadmaouchi/PricingDemo/commit/2b75dea44d33cf54dfc19fefe9637304af022be3))
+* the .net packages move to their latest minor releases, aspire 17.0.2 included ([#840](https://github.com/riadmaouchi/PricingDemo/issues/840)) ([ead06c5](https://github.com/riadmaouchi/PricingDemo/commit/ead06c589ba9edfaf5c085579ea36376e2c69a59))
+* update dependency cross-spawn to v8 ([#849](https://github.com/riadmaouchi/PricingDemo/issues/849)) ([fc2fceb](https://github.com/riadmaouchi/PricingDemo/commit/fc2fceb6d2fd734cc4fed9ca241964a0a63d2131))
+* update dependency react-grid-layout to v3 ([#858](https://github.com/riadmaouchi/PricingDemo/issues/858)) ([bd1e659](https://github.com/riadmaouchi/PricingDemo/commit/bd1e65995739d9261b8a609fafe67cf500051253))
+* update fontsource monorepo to v6 ([#868](https://github.com/riadmaouchi/PricingDemo/issues/868)) ([b02c845](https://github.com/riadmaouchi/PricingDemo/commit/b02c84586a08ee1963f435754f79b286e8c861f4))
+* update helm charts (non-major) ([#843](https://github.com/riadmaouchi/PricingDemo/issues/843)) ([842eae8](https://github.com/riadmaouchi/PricingDemo/commit/842eae8c3d3db2d7dbf9d8667241e4e2d5eced0f))
+* update helm release external-secrets to v3 ([#854](https://github.com/riadmaouchi/PricingDemo/issues/854)) ([243231a](https://github.com/riadmaouchi/PricingDemo/commit/243231adfafaa86cc705ddca172f8523994756e4))
+* update npm packages (non-major) ([#848](https://github.com/riadmaouchi/PricingDemo/issues/848)) ([35e104c](https://github.com/riadmaouchi/PricingDemo/commit/35e104c67abc95b0f23da04b538118aa0479cc43))
+
 ## [0.6.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.5.0...v0.6.0) (2026-12-29)
 
 

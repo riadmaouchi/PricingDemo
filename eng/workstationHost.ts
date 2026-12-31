@@ -3,6 +3,7 @@ export type HostKind = "podman-machine" | "linux";
 export interface HostCommand {
   readonly tool: string;
   readonly args: readonly string[];
+  readonly input?: string;
 }
 
 export interface WorkstationHost {
@@ -47,7 +48,7 @@ export function workstationHostOf(kind: HostKind, machine: string, platform: str
       state: { tool: "systemctl", args: ["is-active", "podman.socket"] },
       start: { tool: "sudo", args: ["systemctl", "start", "podman.socket"] },
       isRunning: (stateOutput) => stateOutput.trim() === "active",
-      inMachine: (shellCommand) => ({ tool: "sh", args: ["-c", shellCommand] }),
+      inMachine: (shellCommand) => ({ tool: "sh", args: ["-s"], input: shellCommand }),
     };
   }
   return {

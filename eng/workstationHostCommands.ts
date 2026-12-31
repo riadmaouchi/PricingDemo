@@ -11,8 +11,8 @@ if (workstationHost.containerHost !== undefined) {
   process.env.CONTAINER_HOST ??= workstationHost.containerHost;
 }
 
-const outputOf = (command: HostCommand) => output(command.tool, command.args);
-const outputOrNothingOf = (command: HostCommand) => outputOrNothing(command.tool, command.args);
+const outputOf = (command: HostCommand) => output(command.tool, command.args, { input: command.input });
+const outputOrNothingOf = (command: HostCommand) => outputOrNothing(command.tool, command.args, { input: command.input });
 
 export const machineIsRunning = () => workstationHost.isRunning(outputOrNothingOf(workstationHost.state));
 
@@ -38,7 +38,7 @@ export const inMachineOrNothing = (shellCommand: string) => outputOrNothingOf(wo
 
 export function inMachineWithStatus(shellCommand: string): { status: number | null; output: string } {
   const command = workstationHost.inMachine(shellCommand);
-  const finished = spawnSync(installedTool(command.tool), command.args, { encoding: "utf8" });
+  const finished = spawnSync(installedTool(command.tool), command.args, { encoding: "utf8", input: command.input });
   return { status: finished.status, output: `${finished.stdout ?? ""}${finished.stderr ?? ""}` };
 }
 

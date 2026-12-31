@@ -8,9 +8,9 @@ export function deploymentEnvironmentNamed(name: string): string {
   return environment;
 }
 
-const installedByHelmfile: readonly string[] = ["local", "sandbox"];
+const installedByHelmfile: ReadonlySet<string> = new Set(["local", "sandbox"]);
 
-export const isDeliveredByArgoCd = (environment: string) => !installedByHelmfile.includes(environment);
+export const isDeliveredByArgoCd = (environment: string) => !installedByHelmfile.has(environment);
 
 export interface RenderChoices {
   environment: string;

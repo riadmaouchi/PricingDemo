@@ -24,40 +24,34 @@ export function changedLinesOf(unifiedDiff: string): Map<string, LineRange[]> {
 
 const isTest = (path: string) => (path.startsWith("tests/") && path.endsWith(".cs")) || (path.startsWith("web/") && /\.test\.tsx?$/.test(path));
 
+interface ComparedFile {
+  before: string;
+  after: string;
+  losesLines: boolean;
+}
+
+const nowhere = "/dev/null";
+
+function comparedFilesOf(unifiedDiff: string): ComparedFile[] {
+  return unifiedDiff.split(/^diff --git /m).flatMap((section) => {
+    const lines = section.split("\n");
+    const firstHunk = lines.findIndex((line) => line.startsWith("@@ "));
+    const header = firstHunk === -1 ? lines : lines.slice(0, firstHunk);
+    const named = (mark: string) => header.find((line) => line.startsWith(mark))?.slice(mark.length).trim();
+    const after = named("+++ ");
+    if (after === undefined) {
+      return [];
+    }
+    const losesLines = lines.some((line) => /^@@ -\d+(?!,0 )(?:,\d+)? \+/.test(line));
+    return [{ before: (named("--- ") ?? "").replace(/^a\//, ""), after: after.replace(/^b\//, ""), losesLines }];
+  });
+}
+
 export function testsOnlyAddedToOf(unifiedDiff: string): Set<string> {
-  const onlyAddedTo = new Set<string>();
-  const created = new Set<string>();
-  let removesATestFile = false;
-  let before = "";
-  let file: string | null = null;
-  for (const line of unifiedDiff.split("\n")) {
-    if (line.startsWith("diff --git ")) {
-      file = null;
-      continue;
-    }
-    if (file === null && line.startsWith("--- ")) {
-      before = line.slice(4).trim().replace(/^a\//, "");
-      continue;
-    }
-    if (file === null && line.startsWith("+++ ")) {
-      const target = line.slice(4).trim();
-      file = target.replace(/^b\//, "");
-      if (target === "/dev/null") {
-        removesATestFile ||= isTest(before);
-      } else if (isTest(file)) {
-        onlyAddedTo.add(file);
-        if (before === "/dev/null") {
-          created.add(file);
-        }
-      }
-      continue;
-    }
-    const removed = /^@@ -\d+(?:,(\d+))? \+/.exec(line);
-    if (file !== null && removed !== null && removed[1] !== "0") {
-      onlyAddedTo.delete(file);
-    }
-  }
-  return removesATestFile ? new Set([...onlyAddedTo].filter((path) => !created.has(path))) : onlyAddedTo;
+  const files = comparedFilesOf(unifiedDiff);
+  const removesATestFile = files.some((file) => file.after === nowhere && isTest(file.before));
+  const onlyAddedTo = files.filter((file) => isTest(file.after) && !file.losesLines && !(removesATestFile && file.before === nowhere));
+  return new Set(onlyAddedTo.map((file) => file.after));
 }
 
 export const onlyAddedToMark = "#only-added-to";
@@ -77,7 +71,7 @@ export function withChangedLines(
         return `${path}${onlyAddedToMark}`;
       }
       const ranges = path.startsWith("src/") ? changedLines.get(path) : undefined;
-      return ranges === undefined || ranges.length === 0 ? path : `${path}#${ranges.map((range) => `${range.first}-${range.last}`).join("+")}`;
+      return ranges === undefined || ranges.length === 0 ? path : [path, ranges.map(({ first, last }) => `${first}-${last}`).join("+")].join("#");
     })
     .join(",");
 }

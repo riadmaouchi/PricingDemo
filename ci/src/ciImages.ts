@@ -19,7 +19,7 @@ export const directoryImageRoots: readonly CiImageInputs[] = [
   { name: "dotnet-profiler", roots: ["deploy/profiling"] },
 ];
 
-const ordinal = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
+const ordinal = (left: string, right: string) => Number(left > right) - Number(left < right);
 
 export function contentTagOf(files: readonly RepositoryFile[], salt: string): string {
   const digest = createHash("sha256").update(salt).update("\0");

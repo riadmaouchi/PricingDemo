@@ -52,10 +52,12 @@ export function recoveryProblemOf({ failure, interruptionSeconds, silenceAtEndSe
   return spotIsStale === false ? undefined : `after losing ${failure.name}, the chain ends on a stale or missing spot`;
 }
 
+const interruptionTold = (seconds: number | undefined) => (seconds === undefined ? "not measured" : `${seconds} s`);
+
 export function recoveryReport(recoveries: readonly ObservedRecovery[]): string {
   return [
     "| Lost | Pods before | Longest time without a price | Tolerated |",
     "|---|---:|---:|---:|",
-    ...recoveries.map(({ failure, replicas, interruptionSeconds }) => `| ${failure.name} | ${replicas} | ${interruptionSeconds === undefined ? "not measured" : `${interruptionSeconds} s`} | ${failure.toleratedGapSeconds} s |`),
+    ...recoveries.map(({ failure, replicas, interruptionSeconds }) => `| ${failure.name} | ${replicas} | ${interruptionTold(interruptionSeconds)} | ${failure.toleratedGapSeconds} s |`),
   ].join("\n");
 }

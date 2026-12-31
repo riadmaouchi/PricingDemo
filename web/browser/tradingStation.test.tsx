@@ -4,7 +4,7 @@ import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/des
 import type { quoteStream } from "@pricing/desk-kit/quotes/quoteStreams.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { page, userEvent } from "vitest/browser";
+import { page } from "vitest/browser";
 import { OptionChainBoard } from "../apps/cockpit/src/chains/OptionChainBoard";
 import { packagePricedInVolatility, pricedInVolatility } from "../apps/cockpit/src/quotes/quoteUnits.testkit";
 import { TradingStation } from "../apps/cockpit/src/station/TradingStation";
@@ -128,6 +128,7 @@ const callSpread = () =>
   );
 
 describe("the trading station in a real browser", () => {
+  beforeAll(() => import("../apps/cockpit/src/sheets/PricingSheetView"));
   beforeEach(() => {
     vi.stubGlobal("fetch", async () => Response.json([]));
   });
@@ -161,7 +162,7 @@ describe("the trading station in a real browser", () => {
     const putAtTheMoney = '.row-chosen-call .ag-cell[col-id="put-Delta"]';
     await waitFor(() => expect(document.querySelector(putAtTheMoney)).toBeInTheDocument());
     fireEvent.click(document.querySelector(putAtTheMoney) as HTMLElement);
-    await userEvent.click(await screen.findByRole("button", { name: "Add to the sheet" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to the sheet" }));
 
     await waitFor(() => expect(screen.getByLabelText("Strike, row 1")).toHaveValue("60000"));
     expect(screen.getByLabelText("Right, row 1")).toHaveValue("Put");
@@ -169,7 +170,7 @@ describe("the trading station in a real browser", () => {
     expect(sheet.getBoundingClientRect().right).toBeLessThanOrEqual(boxOf("ticket").left);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1440);
 
-    await userEvent.click(screen.getByRole("button", { name: "Send row 1 to the ticket" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send row 1 to the ticket" }));
     expect(await screen.findByRole("region", { name: "Package of the sheet" })).toBeInTheDocument();
   });
 

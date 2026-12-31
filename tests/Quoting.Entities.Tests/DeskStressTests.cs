@@ -21,9 +21,9 @@ public sealed class DeskStressTests
     [Fact]
     public void The_moves_go_through_every_spot_for_each_volatility()
     {
-        TwoByTwo.Moves.ShouldBe([new MarketMove(-10, 0), new MarketMove(10, 0), new MarketMove(-10, 5), new MarketMove(10, 5)]);
-        StressGrid.Default.Moves.Count.ShouldBe(36);
-        StressGrid.Default.Moves.ShouldContain(new MarketMove(0, 0));
+        TwoByTwo.ListMoves().ShouldBe([new MarketMove(-10, 0), new MarketMove(10, 0), new MarketMove(-10, 5), new MarketMove(10, 5)]);
+        StressGrid.Default.ListMoves().Count.ShouldBe(36);
+        StressGrid.Default.ListMoves().ShouldContain(new MarketMove(0, 0));
     }
 
     [Fact]
@@ -87,8 +87,8 @@ public sealed class DeskStressTests
             Spots);
 
         stress.Underlyings.Select(underlying => underlying.UnderlyingSymbol).ShouldBe(["BTC", "ETH"]);
-        stress.DeskProfitAndLoss.ShouldBe([-4_000m, 6_000m, -3_500m, 6_500m]);
-        DeskStress.Of(TwoByTwo, [], Options, Spots).DeskProfitAndLoss.ShouldBe([0m, 0m, 0m, 0m]);
+        stress.SumProfitAndLoss().ShouldBe([-4_000m, 6_000m, -3_500m, 6_500m]);
+        DeskStress.Of(TwoByTwo, [], Options, Spots).SumProfitAndLoss().ShouldBe([0m, 0m, 0m, 0m]);
     }
 
     [Fact]

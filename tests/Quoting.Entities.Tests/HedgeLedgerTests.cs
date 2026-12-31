@@ -51,7 +51,7 @@ public sealed class HedgeLedgerTests
         ledger.Record("BTC", 2m, 210m, 2m, Midnight.AddMinutes(29));
         ledger.Record("BTC", 1m, 99m, 0m, Midnight.AddMinutes(14));
 
-        ledger.Flows.ShouldBe(
+        ledger.ListFlows().ShouldBe(
         [
             new HedgeFlow("BTC", Midnight, 1m, 99m, 0m),
             new HedgeFlow("BTC", Midnight.AddMinutes(15), 3m, 310m, 3m),
@@ -73,7 +73,7 @@ public sealed class HedgeLedgerTests
         ledger.Record("BTC", 1m, 100m, 0m, Midnight + HedgeLedger.Span + TimeSpan.FromMinutes(15));
 
         ledger.CompleteSince.ShouldBe(Midnight.AddMinutes(15));
-        ledger.Flows.Count.ShouldBe(3);
+        ledger.ListFlows().Count.ShouldBe(3);
         ledger.Covers(Midnight.AddMinutes(15)).ShouldBeTrue();
         ledger.Covers(Midnight.AddMinutes(14)).ShouldBeFalse();
     }
@@ -96,7 +96,7 @@ public sealed class HedgeLedgerTests
 
         ledger.Record("BTC", 1m, 101m, 1m, Midnight.AddMinutes(1));
 
-        ledger.Flows.ShouldBe([new HedgeFlow("BTC", Midnight, 2m, 201m, 2m)]);
+        ledger.ListFlows().ShouldBe([new HedgeFlow("BTC", Midnight, 2m, 201m, 2m)]);
         ledger.CompleteSince.ShouldBe(Midnight);
     }
 }

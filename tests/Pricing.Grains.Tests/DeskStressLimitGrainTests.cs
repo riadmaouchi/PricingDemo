@@ -37,7 +37,7 @@ public sealed class DeskStressLimitGrainTests(PricingClusterFixture fixture) : I
 
     private static DeskChainGreeks LosingEverywhere(string underlyingSymbol, decimal units, double changePerUnit, decimal dollarDelta = 0m)
     {
-        var changes = new double[StressGrid.Default.Moves.Count];
+        var changes = new double[StressGrid.Default.ListMoves().Count];
         Array.Fill(changes, changePerUnit);
         return new DeskChainGreeks(underlyingSymbol, Expiry, dollarDelta, 0m, [new DeskHeldUnits(Guid.NewGuid(), units, changes)]);
     }
@@ -86,7 +86,7 @@ public sealed class DeskStressLimitGrainTests(PricingClusterFixture fixture) : I
     [Fact]
     public async Task The_risk_of_the_desk_is_told_before_and_after_a_trade_without_booking_it()
     {
-        double[] losingEitherWay = [.. StressGrid.Default.Moves.Select(move => -Math.Abs(move.SpotMoveInPercent))];
+        double[] losingEitherWay = [.. StressGrid.Default.ListMoves().Select(move => -Math.Abs(move.SpotMoveInPercent))];
         double[] winningEitherWay = [.. losingEitherWay.Select(change => -change)];
         DeskChainGreeks[] held = [new("RISKBEFORE", Expiry, 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), 100m, losingEitherWay)])];
         DeskChainGreeks[] reducing = [new("RISKBEFORE", Expiry, 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), 60m, winningEitherWay)])];
@@ -111,7 +111,7 @@ public sealed class DeskStressLimitGrainTests(PricingClusterFixture fixture) : I
     {
         await fixture.FlattenTheDeskAsync();
         var tomorrow = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(1));
-        double[] losingEitherWay = [.. StressGrid.Default.Moves.Select(move => -Math.Abs(move.SpotMoveInPercent))];
+        double[] losingEitherWay = [.. StressGrid.Default.ListMoves().Select(move => -Math.Abs(move.SpotMoveInPercent))];
         DeskChainGreeks[] trade =
         [
             new("NEAREXPIRY", tomorrow, 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), 300m, losingEitherWay)]),

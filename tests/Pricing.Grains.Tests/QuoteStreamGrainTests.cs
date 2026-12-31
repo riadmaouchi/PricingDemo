@@ -723,7 +723,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
         var limits = await desk.DescribeDeskAsync();
         limits.MaximumStressLoss.ShouldBe(5_000_000m);
-        var losingInEveryMove = new double[StressGrid.Default.Moves.Count];
+        var losingInEveryMove = new double[StressGrid.Default.ListMoves().Count];
         Array.Fill(losingInEveryMove, -1d);
         var units = limits.MaximumStressLoss - 10m - limits.WorstStressLoss;
         var heldElsewhere = new[] { new DeskChainGreeks("RFSSTRESSHELD", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(90)), 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), units, losingInEveryMove)]) };
@@ -780,7 +780,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         var revalued = (await chain.ValueUnderStressAsync([request.OptionId], QuoteStreamMapping.StressMoves)).ShouldHaveSingleItem();
         var lossOfTheTrade = request.Quantity * (decimal)(revalued.ValuesAfterEachMove.Max() - revalued.TheoreticalValue);
         var limits = await desk.DescribeDeskAsync();
-        var losingInEveryMove = new double[StressGrid.Default.Moves.Count];
+        var losingInEveryMove = new double[StressGrid.Default.ListMoves().Count];
         Array.Fill(losingInEveryMove, -1d);
         var units = limits.MaximumStressLoss - limits.WorstStressLoss - (lossOfTheTrade * (decimal)shareOfTheLossLeft);
         DeskChainGreeks[] heldElsewhere = [new("RFSSTRESSLEFT", request.ExpiryDate, 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), units, losingInEveryMove)])];

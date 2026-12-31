@@ -36,7 +36,7 @@ public sealed class HedgeLedger(DateTimeOffset completeSince, IEnumerable<HedgeF
 
     public DateTimeOffset CompleteSince { get; private set; } = completeSince;
 
-    public IReadOnlyList<HedgeFlow> Flows => [.. flowsByQuarter.Values.OrderBy(flow => flow.QuarterOfAnHour).ThenBy(flow => flow.UnderlyingSymbol, StringComparer.Ordinal)];
+    public IReadOnlyList<HedgeFlow> ListFlows() => [.. flowsByQuarter.Values.OrderBy(flow => flow.QuarterOfAnHour).ThenBy(flow => flow.UnderlyingSymbol, StringComparer.Ordinal)];
 
     public static DateTimeOffset QuarterOf(DateTimeOffset instant) => new(instant.UtcTicks - (instant.UtcTicks % QuarterOfAnHour.Ticks), TimeSpan.Zero);
 

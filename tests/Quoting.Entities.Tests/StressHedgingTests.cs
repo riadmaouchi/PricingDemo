@@ -178,5 +178,5 @@ public sealed class StressHedgingTests
     }
 
     private static decimal LossWith(decimal[] held, StressGrid grid, double units) =>
-        Math.Max(0m, held.Zip(grid.Moves, (amount, move) => -(amount + (decimal)(units * Spot * move.SpotMoveInPercent / 100))).Max());
+        Math.Max(0m, held.Zip(grid.ListMoves(), (amount, move) => -(amount + (decimal)(units * Spot * move.SpotMoveInPercent / 100))).Max());
 }

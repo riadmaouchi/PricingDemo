@@ -77,7 +77,7 @@ public sealed partial class QuoteBlotterGrain(
         record.State.LiftedHalts = [.. desk.LiftedHalts.Select(lifted => new DeskLiftedHalt(lifted.Halt.At, lifted.Halt.DecidedBy, lifted.Halt.Reason, lifted.LiftedAt, lifted.LiftedBy))];
         record.State.LimitRaises = [.. limitRaises.OpenAt(timeProvider.GetUtcNow()).Select(LimitRaiseMapping.ToContract)];
         record.State.HeldGreeks = [.. risk.HeldChains()];
-        record.State.HedgeFlows = [.. risk.HedgeFlows.Select(QuoteStreamMapping.ToContract)];
+        record.State.HedgeFlows = [.. risk.ListHedgeFlows().Select(QuoteStreamMapping.ToContract)];
         record.State.HedgeFlowsCompleteSince = risk.HedgeFlowsCompleteSince;
         await record.WriteStateAsync();
     }

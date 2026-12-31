@@ -9,7 +9,7 @@ public sealed class UnitShocksTests
     private readonly UnitShocks shocks = new();
 
     private IReadOnlyList<decimal> ProfitAndLoss() =>
-        DeskStress.Of(Grid, [new StressedChain(new ChainGreeks("BTC", Expiry, 1_000m, 0m), [new HeldUnits(Call, -2m)])], shocks.ChangesOf).DeskProfitAndLoss;
+        DeskStress.Of(Grid, [new StressedChain(new ChainGreeks("BTC", Expiry, 1_000m, 0m), [new HeldUnits(Call, -2m)])], shocks.ChangesOf).SumProfitAndLoss();
 
     [Fact]
     public void An_option_is_revalued_with_the_last_changes_learnt_for_it()

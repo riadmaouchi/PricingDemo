@@ -23,8 +23,11 @@ public sealed class DollarOrderBooks(IGrainFactory grains, IVenueOrderBooks orde
         return
         [
             .. books
-                .Select(book => book.IsInDollars ? book : DollarsPerTokenOf(book.QuoteCurrency, pegs) is { } dollarsPerToken ? book.InDollarsAt(dollarsPerToken) : null)
+                .Select(book => book.IsInDollars ? book : InDollars(book, pegs))
                 .OfType<VenueOrderBook>(),
         ];
     }
+
+    private static VenueOrderBook? InDollars(VenueOrderBook book, IEnumerable<StablecoinPegReading> pegs) =>
+        DollarsPerTokenOf(book.QuoteCurrency, pegs) is { } dollarsPerToken ? book.InDollarsAt(dollarsPerToken) : null;
 }

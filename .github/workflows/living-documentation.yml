@@ -64,15 +64,18 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Site of the platform, from its docs and the reports of the run
         run: |
+          set -o pipefail
           commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REPORTS_RUN" --jq .head_sha)
           npm ci --prefix site --ignore-scripts --engine-strict --no-audit
           node ci/cli/projectSite.ts test-reports site "$commit" "$GITHUB_REPOSITORY" /PricingDemo/ | tee -a "$GITHUB_STEP_SUMMARY"
+          node ci/cli/qualityHistoryCommand.ts site "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/" | tee -a "$GITHUB_STEP_SUMMARY"
           npm run build --prefix site
           npm ci --prefix web --ignore-scripts --engine-strict --no-audit
           npm run build-storybook --prefix web
           cp -R web/storybook-static site/dist/kit
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/dist

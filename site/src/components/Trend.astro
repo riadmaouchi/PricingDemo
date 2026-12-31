@@ -1,0 +1,193 @@
+---
+interface Props {
+  title: string;
+  explanation: string;
+  unit: string;
+  measures: { day: string; value: number }[];
+}
+
+const { title, explanation, unit, measures } = Astro.props;
+const [width, height, inset] = [320, 96, 6];
+const shown = (value: number) => `${value.toLocaleString("en", { maximumFractionDigits: 1 })} ${unit}`;
+const dayName = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const instants = measures.map(({ day }) => Date.parse(day));
+const values = measures.map(({ value }) => value);
+const [firstInstant, lastInstant] = [Math.min(...instants), Math.max(...instants)];
+const [lowest, highest] = [Math.min(...values), Math.max(...values)];
+const between = (value: number, from: number, to: number) => (to === from ? 0.5 : (value - from) / (to - from));
+const points = measures.map((measure, index) => ({
+  ...measure,
+  x: inset + between(instants[index] ?? 0, firstInstant, lastInstant) * (width - 2 * inset),
+  y: height - inset - between(measure.value, lowest, highest) * (height - 2 * inset),
+}));
+const latest = points.at(-1);
+const slice = width / Math.max(1, points.length);
+---
+
+<figure class="trend">
+  <figcaption>
+    <span class="trend-title">{title}</span>
+    <strong>{latest ? shown(latest.value) : "—"}</strong>
+    <span class="trend-explanation">{explanation}</span>
+  </figcaption>
+  {
+    latest === undefined || points.length < 2 ? (
+      <p class="trend-empty">{latest === undefined ? "Not measured yet." : `First measured on ${dayName(latest.day)}: the curve starts with the next day.`}</p>
+    ) : (
+      <>
+        <div class="trend-plot">
+          <span class="trend-highest">{shown(highest)}</span>
+          <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${title}: from ${shown(points[0].value)} on ${dayName(points[0].day)} to ${shown(latest.value)} on ${dayName(latest.day)}`}>
+            <polyline points={points.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")} />
+            <circle class="trend-latest" cx={latest.x} cy={latest.y} r="4" />
+            {points.map((point) => (
+              <g class="trend-day">
+                <rect x={point.x - slice / 2} y="0" width={slice} height={height} />
+                <circle cx={point.x} cy={point.y} r="4" />
+                <title>{`${dayName(point.day)}: ${shown(point.value)}`}</title>
+              </g>
+            ))}
+          </svg>
+          <span class="trend-lowest">{shown(lowest)}</span>
+        </div>
+        <p class="trend-days">
+          <span>{dayName(points[0].day)}</span>
+          <span>{dayName(latest.day)}</span>
+        </p>
+        <details>
+          <summary>Every day</summary>
+          <div class="trend-table">
+            <table>
+              <thead>
+                <tr><th>Day</th><th>{title}</th></tr>
+              </thead>
+              <tbody>
+                {[...points].reverse().map((point) => (
+                  <tr><td>{dayName(point.day)}</td><td>{shown(point.value)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </>
+    )
+  }
+</figure>
+
+<style>
+  .trend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--site-card-border);
+    border-radius: 0.9rem;
+    background: var(--site-card);
+  }
+
+  figcaption {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .trend-title {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+  }
+
+  strong {
+    color: var(--sl-color-white);
+    font-size: 1.6rem;
+    line-height: 1.1;
+  }
+
+  .trend-explanation,
+  .trend-days,
+  .trend-highest,
+  .trend-lowest,
+  summary {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .trend-plot {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: auto;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  polyline {
+    fill: none;
+    stroke: var(--sl-color-accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  circle {
+    fill: var(--sl-color-accent);
+    stroke: var(--site-card);
+    stroke-width: 2;
+  }
+
+  .trend-day rect {
+    fill: transparent;
+  }
+
+  .trend-day circle {
+    visibility: hidden;
+  }
+
+  .trend-day:hover circle {
+    visibility: visible;
+  }
+
+  .trend-days {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+  }
+
+  .trend-empty {
+    margin: auto 0;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  .trend-table {
+    max-height: 14rem;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--sl-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--site-card-border);
+    text-align: left;
+  }
+
+  th:last-child,
+  td:last-child {
+    text-align: right;
+  }
+</style>

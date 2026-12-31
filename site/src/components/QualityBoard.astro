@@ -1,5 +1,7 @@
 ---
+import history from "../data/history.json";
 import quality from "../data/quality.json";
+import Trend from "./Trend.astro";
 
 const mutation = quality.mutation.filter((tally) => tally.score !== null);
 const budgets = Object.entries(quality.stageBudgets).sort(([, left], [, right]) => right - left);
@@ -11,6 +13,18 @@ const benchmarkName = (benchmark: string) => benchmark.replace(/^Pricing\.Benchm
 ---
 
 <div class="quality not-content">
+  <section>
+    <h2>How it moves</h2>
+    <p class="quality-lead">
+      A slow decline goes unnoticed while every check is green. Each curve has its own scale, from its lowest to its highest day.
+    </p>
+    <div class="quality-trends">
+      <Trend title="Mutation score" explanation="Changes of the code that the tests notice, the whole platform" unit="%" measures={history.mutationScore} />
+      <Trend title="Coverage" explanation="Lines and branches the tests run, on the main branch" unit="%" measures={history.coverage} />
+      <Trend title="Wait of a pull request" explanation="Median duration of the runs of the day that passed" unit="min" measures={history.pullRequestMinutes} />
+    </div>
+  </section>
+
   <section>
     <h2>Mutation score per project</h2>
     <p class="quality-lead">
@@ -94,6 +108,13 @@ const benchmarkName = (benchmark: string) => benchmark.replace(/^Pricing\.Benchm
   .quality-lead {
     max-width: 48rem;
     color: var(--sl-color-gray-3);
+  }
+
+  .quality-trends {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
   }
 
   .quality-bars {

@@ -21,6 +21,26 @@ async function filmed(page: Page, name: string, scene: () => Promise<void>) {
   await page.screencast.stop();
 }
 
+test("a trader sees a request arrive and raises its volatility", async ({ trader, client }) => {
+  await skipTheGuide(client);
+  await chooseAnExpiryThatShowsACurve(client);
+  await trader.setViewportSize(filmSize);
+  await readInEnglish(trader, "terminal");
+  await deskView(trader, "Requests for stream").click();
+  const ticket = await openTheTicketOfTheCallAtTheMoney(client);
+  await filmed(trader, "trader-prices-a-request", async () => {
+    await askForAPrice(ticket, 5);
+    await expect(ticket.getByTestId("quote-validity")).toBeVisible({ timeout: 20_000 });
+    const request = trader.locator(`tr[data-request-id="${await ticket.getAttribute("data-request-id")}"]`);
+    await expect(request).toBeVisible();
+    await trader.waitForTimeout(timeToRead);
+    await request.getByRole("button").first().click();
+    const detail = trader.getByRole("complementary", { name: "Request detail" });
+    await trader.waitForTimeout(timeToRead);
+    await detail.getByRole("button", { name: "Raise the volatility by 0.5 pt" }).click();
+  });
+});
+
 test("a client asks for a price and buys", async ({ client }) => {
   await client.setViewportSize(filmSize);
   await skipTheGuide(client);
@@ -42,25 +62,5 @@ test("a client asks for a price and buys", async ({ client }) => {
     await expect(buy).toBeEnabled({ timeout: 20_000 });
     await client.waitForTimeout(timeToRead);
     await buyAtTheAsk(ticket);
-  });
-});
-
-test("a trader sees a request arrive and raises its volatility", async ({ trader, client }) => {
-  await skipTheGuide(client);
-  await chooseAnExpiryThatShowsACurve(client);
-  await trader.setViewportSize(filmSize);
-  await readInEnglish(trader, "terminal");
-  await deskView(trader, "Requests for stream").click();
-  const ticket = await openTheTicketOfTheCallAtTheMoney(client);
-  await filmed(trader, "trader-prices-a-request", async () => {
-    await askForAPrice(ticket, 5);
-    await expect(ticket.getByTestId("quote-validity")).toBeVisible({ timeout: 20_000 });
-    const request = trader.locator(`tr[data-request-id="${await ticket.getAttribute("data-request-id")}"]`);
-    await expect(request).toBeVisible();
-    await trader.waitForTimeout(timeToRead);
-    await request.getByRole("button").first().click();
-    const detail = trader.getByRole("complementary", { name: "Request detail" });
-    await trader.waitForTimeout(timeToRead);
-    await detail.getByRole("button", { name: "Raise the volatility by 0.5 pt" }).click();
   });
 });

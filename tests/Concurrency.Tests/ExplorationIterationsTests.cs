@@ -1,5 +1,6 @@
 namespace Concurrency.Tests;
 
+[Collection(SystematicConcurrencyTesting.OneExplorationAtATime)]
 public sealed class ExplorationIterationsTests
 {
     [Theory]
@@ -26,4 +27,9 @@ public sealed class ExplorationIterationsTests
         SystematicConcurrencyTesting.ConfiguredFor(3_000, ExplorationStrategy.Probabilistic).TestingIterations.ShouldBe(3_000u);
         SystematicConcurrencyTesting.ConfiguredFor(300, ExplorationStrategy.Random).TestingIterations.ShouldBe(300u);
     }
+
+    [Fact]
+    public void A_scenario_in_which_nothing_runs_at_the_same_time_proves_nothing() =>
+        Should.Throw<ShouldAssertException>(() => SystematicConcurrencyTesting.ExploreInterleavings(() => Task.CompletedTask))
+            .Message.ShouldContain("NoSchedulingDecisions");
 }

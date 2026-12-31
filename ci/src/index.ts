@@ -4,7 +4,7 @@ import { benchmarkAllocationBudget, benchmarks } from "./checks/benchmarks.js";
 import { build, buildGate } from "./checks/buildGate.js";
 import { codeFormat } from "./checks/codeFormat.js";
 import { concurrencyTests } from "./checks/concurrency.js";
-import { codeInspection, codeInspectionCache, codeInspectionReport, contractingMigrations, messageBreakingChanges, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
+import { codeInspection, codeInspectionCache, codeInspectionReport, contractingMigrations, messageBreakingChanges, migrationsHoldNoLongLock, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
 import { dependencyAudit, prereleasePackages } from "./checks/dependencies.js";
 import { supportingChartsChecks, deploymentChecks, helmLint, helmUnitTests, kubernetesConfigScan, managedDatabaseRoles, serviceObjectiveRules } from "./checks/deployment.js";
 import { deskChecks, deskInRealBrowsers, deskLoad, deskStoryReferences, webChecks, webSecurityHeaders } from "./checks/deskChecks.js";
@@ -589,7 +589,7 @@ export class PricingPlatform {
               breakingChangeDeclared ? check.catch((breakingError: unknown) => acceptedBreakingChange(breakingError)) : check,
             )
           : []),
-        ...(contractBaseline ? [this.contractingMigrations(contractBaseline)] : []),
+        ...(contractBaseline ? [this.contractingMigrations(contractBaseline), this.migrationsHoldNoLongLock(contractBaseline)] : []),
       ],
       static: () => [
         this.secretScan(),
@@ -626,6 +626,11 @@ export class PricingPlatform {
   @func()
   contractingMigrations(baseline: Directory): Promise<string> {
     return contractingMigrations(this.pipeline(), baseline);
+  }
+
+  @func()
+  migrationsHoldNoLongLock(baseline: Directory): Promise<string> {
+    return migrationsHoldNoLongLock(this.pipeline(), baseline);
   }
 
   @func()

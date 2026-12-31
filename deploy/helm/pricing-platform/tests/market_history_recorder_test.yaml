@@ -81,7 +81,7 @@ tests:
       - notExists:
           path: spec.imageCatalogRef
       - notExists:
-          path: spec.postgresql
+          path: spec.postgresql.shared_preload_libraries
       - notContains:
           path: spec.bootstrap.initdb.postInitApplicationSQL
           content: CREATE EXTENSION IF NOT EXISTS timescaledb

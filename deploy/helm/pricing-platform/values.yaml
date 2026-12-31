@@ -222,7 +222,9 @@ postgres:
     storageSize: 20Gi
     probes: {}
     resources: {}
-    parameters: {}
+    parameters:
+      pg_stat_statements.max: "1000"
+      pg_stat_statements.track: top
   backup:
     enabled: false
     destinationPath: ""
@@ -323,6 +325,7 @@ continuousDelivery:
   argoCd: false
 
 databaseMigrations:
+  lockTimeout: 5s
   resources:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 256Mi }

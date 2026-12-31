@@ -1,0 +1,7 @@
+pg_version = "18"
+excluded_rules = [
+  "prefer-bigint-over-int",
+  "prefer-text-field",
+  "require-lock-timeout",
+  "require-statement-timeout",
+]

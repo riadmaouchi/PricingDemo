@@ -70,3 +70,13 @@ tests:
     asserts:
       - notExists:
           path: spec.probes
+  - it: counts the requests of every database, so the slow ones can be named
+    template: templates/postgres.yaml
+    documentSelector:
+      path: kind
+      value: Cluster
+      matchMany: true
+    asserts:
+      - equal:
+          path: spec.postgresql.parameters["pg_stat_statements.track"]
+          value: top

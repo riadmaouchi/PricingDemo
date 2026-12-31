@@ -1,9 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { expect, type Page } from "@playwright/test";
 import { askForAPrice, openTheTicketOfTheCallAtTheMoney, openTheTicketOfThePutAtTheMoney } from "../e2e/clientDesk";
-import { buyAtTheAsk, chooseTheTestExpiry, sellAtTheBid } from "../e2e/desk";
+import { buyAtTheAsk, sellAtTheBid } from "../e2e/desk";
 import { test } from "../e2e/people";
 import { deskView, viewSettled } from "../e2e/signIn";
+import { chooseAnExpiryThatShowsACurve, readInEnglish, skipTheGuide } from "./capturedPages";
 
 const screensDirectory = new URL("../../site/src/assets/screens/", import.meta.url);
 const screenFile = (name: string) => fileURLToPath(new URL(`${name}.png`, screensDirectory));
@@ -17,17 +18,8 @@ const cockpitViews = [
   ["positions", "Positions"],
   ["review", "Review"],
   ["parameters", "Parameters and marks"],
-  ["markets", "Markets"],
   ["operations", "Operations"],
 ] as const;
-
-async function readInEnglish(page: Page, theme: string) {
-  await page.evaluate((chosenTheme) => {
-    window.localStorage.setItem("pricing-desk.language", "en");
-    window.localStorage.setItem("pricing-desk.theme", chosenTheme);
-  }, theme);
-  await page.reload();
-}
 
 async function capture(page: Page, name: string) {
   await viewSettled(page);
@@ -35,19 +27,9 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: screenFile(name) });
 }
 
-async function skipTheGuide(client: Page) {
-  const skip = client.getByRole("button", { name: /^(Passer le guide|Skip the guide)$/ });
-  const isShown = await skip.waitFor({ timeout: 5_000 }).then(
-    () => true,
-    () => false,
-  );
-  if (isShown) {
-    await skip.click();
-  }
-}
-
 test("a client trades first, so the screens have something to tell", async ({ client }) => {
   await skipTheGuide(client);
+  await chooseAnExpiryThatShowsACurve(client);
   const call = await openTheTicketOfTheCallAtTheMoney(client);
   await askForAPrice(call, 3);
   await buyAtTheAsk(call);
@@ -61,9 +43,11 @@ for (const theme of ["terminal", "day"]) {
     trader,
     client,
   }) => {
-    await chooseTheTestExpiry(trader);
     await skipTheGuide(client);
+    await chooseAnExpiryThatShowsACurve(client);
     await readInEnglish(trader, theme);
+    await deskView(trader, "Option chain").click();
+    await chooseAnExpiryThatShowsACurve(trader);
     await askForAPrice(await openTheTicketOfTheCallAtTheMoney(client), 5);
     for (const [file, view] of cockpitViews) {
       await deskView(trader, view).click();
@@ -83,8 +67,11 @@ test("the client site, on a desk and on a phone", async ({ client }) => {
   await readInEnglish(client, "terminal");
   const navigation = client.getByRole("navigation", { name: "Navigation" });
   await expect(navigation).toBeVisible();
-  for (const section of ["Trade", "Portfolio", "Markets"]) {
+  for (const section of ["Trade", "Portfolio"]) {
     await navigation.getByRole("button", { name: section, exact: true }).click();
+    if (section === "Trade") {
+      await chooseAnExpiryThatShowsACurve(client);
+    }
     await capture(client, `client-${section.toLowerCase()}`);
   }
   await navigation.getByRole("button", { name: "Trade", exact: true }).click();

@@ -66,6 +66,21 @@ tests:
       - equal:
           path: spec.groups[1].rules[2].expr
           value: sum by (underlying) (increase(pricing_parameters_trader_changes_total{kind="large"}[10m])) > 0
+  - it: alerts when a screen of the desk stopped in a browser
+    set:
+      observability.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-alerts
+    asserts:
+      - contains:
+          path: spec.groups[?(@.name == "pricing-platform.services")].rules
+          content:
+            alert: DeskScreenStoppedInABrowser
+            expr: sum by (job) (increase(desk_browser_failures_total{kind="screen"}[10m])) > 0
+            labels: { severity: warning }
+            annotations:
+              summary: "A screen of {{ $labels.job }} stopped in the browser of a user; the log of the gateway names the error and the script it comes from"
   - it: alerts when the broker keeps refusing a message of an outbox, per service and topic
     set:
       observability.enabled: true

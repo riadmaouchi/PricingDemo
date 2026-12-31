@@ -9,6 +9,11 @@ import { requireMarkupFreeHtml } from "./trustedTypes";
 import { loadWebVitalListeners, reportWebVitals, sendToGateway } from "./webVitals";
 import "../styles.css";
 
+const withBrowserFailures = (use: (failures: typeof import("./browserFailures").browserFailures) => void) =>
+  void import("./browserFailures").then(({ browserFailures }) => use(browserFailures)).catch(() => {});
+
+const tellInterruption = (error: unknown) => withBrowserFailures((failures) => failures.tellInterruption(error));
+
 export function startDesk(application: ReactNode, pageMessages?: Parameters<typeof startDeskTranslations>[1]) {
   requireMarkupFreeHtml();
   noticeMissingDeskFiles();
@@ -19,11 +24,12 @@ export function startDesk(application: ReactNode, pageMessages?: Parameters<type
   }
   createRoot(rootElement).render(
     <StrictMode>
-      <InterruptionBoundary>
+      <InterruptionBoundary onInterruption={tellInterruption}>
         <QueryClientProvider client={deskQueryClient()}>{application}</QueryClientProvider>
       </InterruptionBoundary>
     </StrictMode>,
   );
+  withBrowserFailures((failures) => failures.watchScripts());
   void loadWebVitalListeners()
     .then((listeners) => reportWebVitals(sendToGateway, listeners))
     .catch(() => {});

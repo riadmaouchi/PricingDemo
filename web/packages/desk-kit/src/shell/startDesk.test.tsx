@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import { browserFailures } from "./browserFailures";
 import { startDesk } from "./startDesk";
 import { loadWebVitalListeners, reportWebVitals, sendToGateway } from "./webVitals";
 
@@ -7,6 +8,8 @@ vi.mock("./webVitals", () => ({
   reportWebVitals: vi.fn(),
   sendToGateway: vi.fn(),
 }));
+
+vi.mock("./browserFailures", () => ({ browserFailures: { tellInterruption: vi.fn(), watchScripts: vi.fn() } }));
 
 describe("start of a desk page", () => {
   afterEach(() => {
@@ -41,6 +44,23 @@ describe("start of a desk page", () => {
 
     expect(await screen.findByText("desk without vitals")).toBeInTheDocument();
     expect(reportWebVitals).not.toHaveBeenCalled();
+  });
+
+  it("tells the gateway a script that fails and a screen that stops", async () => {
+    vi.mocked(browserFailures.watchScripts).mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const defect = new Error("a defect");
+    const StoppedScreen = () => {
+      throw defect;
+    };
+    document.body.innerHTML = '<div id="root"></div>';
+
+    startDesk(<StoppedScreen />);
+
+    await screen.findByRole("alert");
+    await waitFor(() => expect(browserFailures.tellInterruption).toHaveBeenCalledExactlyOnceWith(defect));
+    expect(browserFailures.watchScripts).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
   });
 
   it("renders nothing on a page without a root", () => {

@@ -1359,7 +1359,7 @@
           "Microsoft.Orleans.Server": "[10.4.2, )",
           "Microsoft.Orleans.TestingHost": "[10.4.2, )",
           "Microsoft.Testing.Extensions.CodeCoverage": "[18.12.0, )",
-          "Microsoft.Testing.Extensions.TrxReport": "[2.5.2, )",
+          "Microsoft.Testing.Extensions.TrxReport": "[2.5.3, )",
           "NSubstitute": "[6.2.0, )",
           "Pricing.Grains": "[0.6.0-dev, )",
           "Pricing.Silo": "[0.6.0-dev, )",

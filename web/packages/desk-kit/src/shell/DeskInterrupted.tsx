@@ -26,12 +26,14 @@ function DeskInterrupted({ error, reload }: Readonly<Pick<FallbackProps, "error"
 export function InterruptionBoundary({
   children,
   reload = reloadPage,
-}: Readonly<{ children: ReactNode; reload?: () => void }>) {
+  onInterruption,
+}: Readonly<{ children: ReactNode; reload?: () => void; onInterruption?: (error: unknown) => void }>) {
   const clock = useDeskClock();
   return (
     <ErrorBoundary
       fallbackRender={({ error }) => <DeskInterrupted error={error} reload={reload} />}
       onError={(error) => {
+        onInterruption?.(error);
         if (isMissingDeskFile(error)) {
           void reloadForMissingFile(clock.now(), reload);
         }

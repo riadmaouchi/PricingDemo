@@ -93,6 +93,11 @@ spec:
           labels: { severity: critical }
           annotations:
             summary: "{{ "{{ $labels.job }}" }} answers more than 2 % of server errors"
+        - alert: DeskScreenStoppedInABrowser
+          expr: sum by (job) (increase(desk_browser_failures_total{kind="screen"}[10m])) > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "A screen of {{ "{{ $labels.job }}" }} stopped in the browser of a user; the log of the gateway names the error and the script it comes from"
         - alert: PricingPodMemoryNearLimit
           expr: sum by (pod) (container_memory_working_set_bytes{namespace="{{ .Release.Namespace }}",container!=""}) / sum by (pod) (kube_pod_container_resource_limits{namespace="{{ .Release.Namespace }}",resource="memory"}) > 0.9
           for: 10m

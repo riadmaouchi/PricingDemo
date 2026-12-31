@@ -14,7 +14,7 @@ import { migrationsMatchTheModel } from "./checks/dotnetTests.js";
 import { compiledWorkspace, dotnetWorkspace } from "./checks/dotnetWorkspace.js";
 import { chiseledBaseImage, dotnetProfilerImage, keycloakImage, marketHistoryDatabaseImage, serviceImages, webImage } from "./checks/imageRecipes.js";
 import { buildImages, scanImages, serviceImagesStart } from "./checks/images.js";
-import { forgetReports, keptReports } from "./checks/keptReports.js";
+import { forgetReports, keptReports, withKeptFigures } from "./checks/keptReports.js";
 import { mutationTests } from "./checks/mutation.js";
 import type { Pipeline } from "./checks/pipeline.js";
 import { helmInstallTest, recoveryAndRestoreTests, simulatedPlatformEndToEndTests, strictMeshTests } from "./checks/platform.js";
@@ -153,7 +153,7 @@ export class PricingPlatform {
     if (findings) {
       reports = reports.withNewFile("sarif/findings.sarif", findings);
     }
-    return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes, keptReports.flaky, keptReports.notes));
+    return withKeptFigures(reports).withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes, keptReports.flaky, keptReports.notes));
   }
 
   @func()

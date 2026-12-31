@@ -1,9 +1,10 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { median } from "../budget/stageBudget.ts";
-import { type FinishedRun, lastMeasureOfEachDay, medianMinutesOfEachDay, publishedMeasuresIn, type QualityHistory, withMeasureOf } from "../src/qualityHistory.ts";
+import type { MeasuredFigure } from "../src/measuredFigures.ts";
+import { type FinishedRun, lastMeasureOfEachDay, medianMinutesOfEachDay, publishedHistoryIn, type QualityHistory, type RepositoryScore, withFiguresOf, withMeasureOf } from "../src/qualityHistory.ts";
 
-const [siteDirectory = "site", publishedSite = "https://riadmaouchi.github.io/PricingDemo/", analysedProject = "riadmaouchi_PricingDemo"] = process.argv.slice(2);
+const [siteDirectory = "site", publishedSite = "https://riadmaouchi.github.io/PricingDemo/", analysedProject = "riadmaouchi_PricingDemo", ...reportDirectories] = process.argv.slice(2);
 const { GITHUB_REPOSITORY: repository, GITHUB_TOKEN: token } = process.env;
 const historyPath = "history/quality.json";
 const daysOfRuns = 30;
@@ -50,18 +51,33 @@ const pullRequestRuns = async (): Promise<FinishedRun[]> => {
   return runs;
 };
 
+const scoreOfTheRepository = async (): Promise<RepositoryScore[]> => {
+  const answer = (await read(`https://api.scorecard.dev/projects/github.com/${repository}`)) as { score: number; date: string };
+  return [{ score: answer.score, day: answer.date.slice(0, 10) }];
+};
+
+const measuredFigures = reportDirectories
+  .map((directory) => join(directory, "figures.json"))
+  .filter((path) => existsSync(path))
+  .flatMap((path) => JSON.parse(readFileSync(path, "utf8")) as MeasuredFigure[]);
+const cockpitPage = "index.html";
+const cockpitWeight = measuredFigures.find(({ kind, name }) => kind === "startup-kilobytes" && name === cockpitPage)?.value ?? null;
+const today = now.toISOString().slice(0, 10);
 const published = await fetch(new URL(historyPath, publishedSite), { headers: agent, signal: AbortSignal.timeout(30_000) });
-const keptMutationScores = publishedMeasuresIn({ status: published.status, body: await published.text() });
-const [coverage, runs] = await Promise.all([orNothing("coverage", coverageOfMain()), orNothing("durations of the CI", pullRequestRuns())]);
+const kept = publishedHistoryIn({ status: published.status, body: await published.text() });
+const [coverage, runs, scores] = await Promise.all([orNothing("coverage", coverageOfMain()), orNothing("durations of the CI", pullRequestRuns()), orNothing("score of the repository", scoreOfTheRepository())]);
 const { figures } = JSON.parse(readFileSync(join(siteDirectory, "src", "data", "site.json"), "utf8")) as { figures: { mutationScore: number | null } };
 const history: QualityHistory = {
-  mutationScore: withMeasureOf(now.toISOString().slice(0, 10), figures.mutationScore, keptMutationScores),
+  mutationScore: withMeasureOf(today, figures.mutationScore, kept.mutationScore),
   coverage,
   pullRequestMinutes: medianMinutesOfEachDay(runs, median),
+  cockpitKilobytes: withMeasureOf(today, cockpitWeight, kept.cockpitKilobytes),
+  latestFigures: withFiguresOf(today, measuredFigures, kept.latestFigures),
+  repositoryScore: scores[0] ?? kept.repositoryScore,
 };
 
 for (const path of [join(siteDirectory, "src", "data", "history.json"), join(siteDirectory, "public", historyPath)]) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(history, null, 2)}\n`);
 }
-console.log(`quality history: ${history.mutationScore.length} days of mutation score, ${coverage.length} of coverage, ${history.pullRequestMinutes.length} of CI durations`);
+console.log(`quality history: ${history.mutationScore.length} days of mutation score, ${coverage.length} of coverage, ${history.pullRequestMinutes.length} of CI durations, ${measuredFigures.length} figures of the short checks, score of the repository ${history.repositoryScore?.score ?? "not published"}`);

@@ -51,6 +51,14 @@ jobs:
           path: test-reports
           run-id: ${{ env.REPORTS_RUN }}
           github-token: ${{ github.token }}
+      - name: Report of the platform, where the APIs answered
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reports-platform
+          path: platform-reports
+          run-id: ${{ env.REPORTS_RUN }}
+          github-token: ${{ github.token }}
       - name: Latest mutation reports of main, the oldest night first so the newest result of a project is kept
         run: |
           set -o pipefail
@@ -68,7 +76,7 @@ jobs:
           commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REPORTS_RUN" --jq .head_sha)
           npm ci --prefix site --ignore-scripts --engine-strict --no-audit
           node ci/cli/projectSite.ts test-reports site "$commit" "$GITHUB_REPOSITORY" /PricingDemo/ | tee -a "$GITHUB_STEP_SUMMARY"
-          node ci/cli/qualityHistoryCommand.ts site "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/" | tee -a "$GITHUB_STEP_SUMMARY"
+          node ci/cli/qualityHistoryCommand.ts site "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/" "${GITHUB_REPOSITORY/\//_}" test-reports platform-reports | tee -a "$GITHUB_STEP_SUMMARY"
           npm run build --prefix site
           npm ci --prefix web --ignore-scripts --engine-strict --no-audit
           npm run build-storybook --prefix web

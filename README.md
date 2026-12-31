@@ -13,6 +13,8 @@
 [![Watches](https://github.com/riadmaouchi/PricingDemo/actions/workflows/watches.yml/badge.svg?branch=main)](https://github.com/riadmaouchi/PricingDemo/actions/workflows/watches.yml)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=coverage)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
+[![Security](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
+[![Reliability](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
 [![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
 [![Security review](https://github.com/riadmaouchi/PricingDemo/actions/workflows/security-review.yml/badge.svg?branch=main)](https://github.com/riadmaouchi/PricingDemo/actions/workflows/security-review.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/riadmaouchi/PricingDemo/badge)](https://scorecard.dev/viewer/?uri=github.com/riadmaouchi/PricingDemo)

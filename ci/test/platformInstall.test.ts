@@ -162,7 +162,9 @@ describe("platform install", () => {
       scenariosAfterTheSmokeTests("712", "deskControls,tradeJourney,a;b"),
       "KUBE_CONTEXT=$(kubectl config current-context) FILMS_THE_SCENARIOS=1 npx playwright test --project chromium --retries 0 --reporter list --grep-invert '@smoke|@calibration' --pass-with-no-tests e2e/deskControls.spec.ts e2e/tradeJourney.spec.ts",
     );
-    assert.match(scenariosAfterTheSmokeTests("", "deskControls") ?? "", /--grep @nightly && .* --grep @outage$/);
+    assert.match(scenariosAfterTheSmokeTests("", "deskControls") ?? "", /--grep @nightly && .* --grep @outage && API_CONFORMANCE_DEPTH=night node \/workspace\/eng\/apiConformanceCommand\.ts$/);
+    assert.equal(scenariosAfterTheSmokeTests("712", "apiConformance"), "API_CONFORMANCE_DEPTH=change node /workspace/eng/apiConformanceCommand.ts");
+    assert.match(scenariosAfterTheSmokeTests("712", "apiConformance,roles") ?? "", / e2e\/roles\.spec\.ts && API_CONFORMANCE_DEPTH=change /);
   });
 
   it("reconciles the reference data once and waits for it before the tests read any chain", () => {

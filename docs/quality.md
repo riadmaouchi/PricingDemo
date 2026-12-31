@@ -55,6 +55,7 @@ The same weekly group then proves the backups (`eng/databaseRestoreCommand.ts`).
 | Concurrency | Every type sharing state between threads is explored by a Coyote scenario, without uncontrolled call | `Concurrency.Tests`, `ConcurrencyRulesTests` |
 | Allocations | Every benchmark within its budget (+10 % + 64 B) | `benchmarks/allocation-budget.json`, Dagger `benchmark-allocation-budget` |
 | Contracts | No breaking change of OpenAPI, protobuf or a message between services against the base branch on pull requests | oasdiff, buf, `ci/src/messageContracts.ts` |
+| Answers of the APIs | Through the gateway of the simulated platform, as a trader: generated requests, valid or not, never get a server error, a status, a content type or a body their OpenAPI document does not describe; every night with new requests, and on a pull request that changes an API with the same ones each time | Schemathesis, `eng/apiConformanceCommand.ts` |
 | Migrations | The EF Core model matches the migrations | `dotnet ef migrations has-pending-model-changes` |
 | Desk | Lint, types, knip, tests, axe, contrast, bundle budget, end to end | see [desk.md](desk.md#quality-gates-of-the-desk) |
 | Request lifecycle | 500 random sequences of desk and client actions keep a request for stream consistent (`QuoteStreamLifecycleProperties`) | FsCheck |

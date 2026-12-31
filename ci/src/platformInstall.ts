@@ -126,13 +126,22 @@ export function smokeTests(passes: number): string {
   return `npx playwright test --project chromium --grep @smoke --repeat-each ${passes} --retries 0 --reporter list`;
 }
 
+const apiConformanceScenario = "apiConformance";
+
+const answersAgainstTheDocuments = (depth: "night" | "change") => `API_CONFORMANCE_DEPTH=${depth} node /workspace/eng/apiConformanceCommand.ts`;
+
 export function scenariosAfterTheSmokeTests(pullRequest: string, changedScenarios: string): string | null {
   const played = "KUBE_CONTEXT=$(kubectl config current-context) FILMS_THE_SCENARIOS=1 npx playwright test --project chromium --retries 0 --reporter list";
   if (!pullRequest) {
-    return `${played} --grep @nightly && ${played} --grep @outage`;
+    return `${played} --grep @nightly && ${played} --grep @outage && ${answersAgainstTheDocuments("night")}`;
   }
-  const files = changedScenarios.split(",").filter((name) => /^[A-Za-z]+$/.test(name)).map((name) => `e2e/${name}.spec.ts`);
-  return files.length === 0 ? null : `${played} --grep-invert '@smoke|@calibration' --pass-with-no-tests ${files.join(" ")}`;
+  const changed = changedScenarios.split(",").filter((name) => /^[A-Za-z]+$/.test(name));
+  const files = changed.filter((name) => name !== apiConformanceScenario).map((name) => `e2e/${name}.spec.ts`);
+  const scenarios = [
+    ...(files.length === 0 ? [] : [`${played} --grep-invert '@smoke|@calibration' --pass-with-no-tests ${files.join(" ")}`]),
+    ...(changed.includes(apiConformanceScenario) ? [answersAgainstTheDocuments("change")] : []),
+  ];
+  return scenarios.length === 0 ? null : scenarios.join(" && ");
 }
 
 export function throughTheEdge(tests: string): string {

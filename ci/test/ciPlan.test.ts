@@ -75,7 +75,7 @@ describe("CI plan", () => {
     assert.deepEqual(groupsOf(["src/Pricing/Pricing.Entities/OptionChain.cs"]).includes("platform"), false);
     assert.deepEqual(groupsOf(["deploy/keycloak/Dockerfile"]).includes("platform"), false);
     assert.deepEqual(groupsOf(["docs/pitfalls.md", "README.md"]), ["static"]);
-    assert.deepEqual(groupsOf(["api/positions-api.json"]), ["quality", "contracts", "static"]);
+    assert.deepEqual(groupsOf(["api/positions-api.json"]), ["quality", "platform", "contracts", "static"]);
     assert.deepEqual(planOf([]), nothing);
   });
 

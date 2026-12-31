@@ -111,6 +111,8 @@ The site is Astro with Starlight (decision 0048), in `site/`: it also renders th
 
 The quality page of the site also draws how four measures move, one point per day: the mutation score, the coverage of `main`, the median wait of a pull request and the weight of the cockpit; below them, the answers of the APIs and the score of OpenSSF Scorecard. SonarCloud and GitHub keep the coverage and the waits, read again at each publication; nobody keeps the others, so the site publishes its own history (`history/quality.json`) and each publication adds its day to it. A history that cannot be read stops the publication, which would otherwise replace it with an empty one (`ci/src/qualityHistory.ts`).
 
+The pictures of the Screens page are taken in CI, not on a workstation: the `site screens` workflow, started by hand, installs the platform with the simulated market, lets a client trade, photographs the cockpit and the client site (`web/site-screens`, `screensOfTheProjectSite`) and keeps the pictures as an artifact. They are looked at, then committed in `site/src/assets/screens`. No price of a real venue is published this way.
+
 ## Concurrency testing with Coyote
 
 Coyote rewrites the IL of the tested assemblies so that its scheduler decides every interleaving of the calls it controls (`Task`, `Monitor`, `TaskCompletionSource`…). It explores 300 interleavings per scenario.

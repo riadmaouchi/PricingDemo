@@ -107,3 +107,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0101](0101-kargo-proposes-production-what-staging-has-proven.md) | Kargo proposes to production what staging has proven | Accepted |
 | [0102](0102-the-desk-stays-one-grain.md) | The desk stays one grain | Accepted |
 | [0103](0103-one-trading-station-and-a-client-site-around-a-curve.md) | One trading station, and a client site around a curve | Accepted |
+| [0104](0104-sloth-writes-the-rules-of-the-objectives.md) | Sloth writes the rules of the service objectives | Accepted, on trial |

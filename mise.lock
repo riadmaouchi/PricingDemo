@@ -3,97 +3,98 @@
 lockfile_version = 4
 
 [[tools."aqua:cilium/hubble"]]
-version = "1.20.5"
+version = "1.20.6"
 backend = "aqua:cilium/hubble"
-specifiers = ["1.20.5"]
+specifiers = ["1.20.6"]
 
 [tools."aqua:cilium/hubble"."platforms.linux-arm64"]
-checksum = "sha256:6fbc624ae32749d2e9f7021ffbc2c1ea3fb08c308c26f64e901e044285c03bf4"
+checksum = "sha256:c4ba7cf8b8b8f35eca65cdd105db191695a8c34c733a46e141196eddfc94e184"
 checksum_source = "mise-versions"
-url = "https://github.com/cilium/hubble/releases/download/v1.20.5/hubble-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/846009814"
+url = "https://github.com/cilium/hubble/releases/download/v1.20.6/hubble-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/914841274"
 
 [tools."aqua:cilium/hubble"."platforms.linux-arm64-musl"]
-checksum = "sha256:6fbc624ae32749d2e9f7021ffbc2c1ea3fb08c308c26f64e901e044285c03bf4"
+checksum = "sha256:c4ba7cf8b8b8f35eca65cdd105db191695a8c34c733a46e141196eddfc94e184"
 checksum_source = "mise-versions"
-url = "https://github.com/cilium/hubble/releases/download/v1.20.5/hubble-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/846009814"
+url = "https://github.com/cilium/hubble/releases/download/v1.20.6/hubble-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/914841274"
 
 [tools."aqua:cilium/hubble"."platforms.linux-x64"]
-checksum = "sha256:d69b44afe87cb66d10c6e45b03c0c8e2996d78f1c41b7b968d7d96c03ea4b12f"
+checksum = "sha256:58859137eee2064053d4d24adb73b16093f09c605ce9460f065b734bfe79aca2"
 checksum_source = "mise-versions"
-url = "https://github.com/cilium/hubble/releases/download/v1.20.5/hubble-linux-amd64.tar.gz"
-url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/846009817"
+url = "https://github.com/cilium/hubble/releases/download/v1.20.6/hubble-linux-amd64.tar.gz"
+url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/914841280"
 
 [tools."aqua:cilium/hubble"."platforms.linux-x64-musl"]
-checksum = "sha256:d69b44afe87cb66d10c6e45b03c0c8e2996d78f1c41b7b968d7d96c03ea4b12f"
+checksum = "sha256:58859137eee2064053d4d24adb73b16093f09c605ce9460f065b734bfe79aca2"
 checksum_source = "mise-versions"
-url = "https://github.com/cilium/hubble/releases/download/v1.20.5/hubble-linux-amd64.tar.gz"
-url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/846009817"
+url = "https://github.com/cilium/hubble/releases/download/v1.20.6/hubble-linux-amd64.tar.gz"
+url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/914841280"
 
 [tools."aqua:cilium/hubble"."platforms.macos-arm64"]
-checksum = "sha256:956323d39eabd372b836c9648250fd44341082ccd0aebb12177b6fb222cad9be"
+checksum = "sha256:7cb9c0df0a9bd8703f6f3bbcfde6f4ab44cc88c2d005110de5d1d5202093486b"
 checksum_source = "mise-versions"
-url = "https://github.com/cilium/hubble/releases/download/v1.20.5/hubble-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/846009815"
+url = "https://github.com/cilium/hubble/releases/download/v1.20.6/hubble-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/914841273"
 
 [tools."aqua:cilium/hubble"."platforms.macos-x64"]
-checksum = "sha256:0e46db9a5dd407548f21b22b4db249f8fec35e6ef18a72becf79f614adb82c0e"
+checksum = "sha256:ed64e3432131d64209614f7ad38062f95ec3913326cdc331ae0905612f777c39"
 checksum_source = "mise-versions"
-url = "https://github.com/cilium/hubble/releases/download/v1.20.5/hubble-darwin-amd64.tar.gz"
-url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/846009812"
+url = "https://github.com/cilium/hubble/releases/download/v1.20.6/hubble-darwin-amd64.tar.gz"
+url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/914841268"
 
 [tools."aqua:cilium/hubble"."platforms.windows-x64"]
-checksum = "sha256:335e4b5897a9e07becbb1940d465fe4b8ce7a077fb87cd27fcbc3d9784f12507"
+checksum = "sha256:f51e2dbfd89dab4a68be666a7c95dcbb07ac82e2bf66b560a24fe1f7bd54a1c4"
 checksum_source = "mise-versions"
-url = "https://github.com/cilium/hubble/releases/download/v1.20.5/hubble-windows-amd64.tar.gz"
-url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/846009805"
+url = "https://github.com/cilium/hubble/releases/download/v1.20.6/hubble-windows-amd64.tar.gz"
+url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/914841284"
 
 [[tools.clusterctl]]
-version = "1.15.0"
+version = "1.15.1"
 backend = "aqua:kubernetes-sigs/cluster-api"
-specifiers = ["1.15.0"]
+specifiers = ["1.15.1"]
 
 [tools.clusterctl."platforms.linux-arm64"]
-checksum = "sha256:dddcdef7cd9cb77583b096bdd379cba5e9b9475be47b67e5b137a8ec4b1bd5e7"
+checksum = "sha256:a2aa6ce6303bfca67f9e1e93e14c7f700df25203493d5dc37345df39ce505ade"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-linux-arm64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973046"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/clusterctl-linux-arm64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/896111065"
 
 [tools.clusterctl."platforms.linux-arm64-musl"]
-checksum = "sha256:dddcdef7cd9cb77583b096bdd379cba5e9b9475be47b67e5b137a8ec4b1bd5e7"
+checksum = "sha256:a2aa6ce6303bfca67f9e1e93e14c7f700df25203493d5dc37345df39ce505ade"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-linux-arm64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973046"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/clusterctl-linux-arm64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/896111065"
 
 [tools.clusterctl."platforms.linux-x64"]
-checksum = "sha256:7294fd8af691a586a7b66c300afc8938ff27918ed5e53d95c97e778589b5617c"
+checksum = "sha256:861c8f60bf400fe1a809ea055cbeff8684d842675df43146d540b15cf4c8591b"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-linux-amd64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973037"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/clusterctl-linux-amd64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/896111061"
 
 [tools.clusterctl."platforms.linux-x64-musl"]
-checksum = "sha256:7294fd8af691a586a7b66c300afc8938ff27918ed5e53d95c97e778589b5617c"
+checksum = "sha256:861c8f60bf400fe1a809ea055cbeff8684d842675df43146d540b15cf4c8591b"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-linux-amd64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973037"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/clusterctl-linux-amd64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/896111061"
 
 [tools.clusterctl."platforms.macos-arm64"]
-checksum = "sha256:ffa9143642d544e407f4a5207efc454fdc86e672b658328a45195812cfc7010f"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-darwin-arm64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973034"
+checksum = "sha256:4338136e22724a0659956865425fdcddf438378340012e647fc3617c9db5c0fa"
+checksum_source = "mise-versions"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/clusterctl-darwin-arm64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/896111048"
 
 [tools.clusterctl."platforms.macos-x64"]
-checksum = "sha256:d3afdee0c06d376a5fea4ead7b7f1e47e5100c50c84b1a17fe1bcf8a73c19c60"
+checksum = "sha256:a85bf2e81c46804755474026de63b433bc9df7978bd68b13545b5fbcded6fa5a"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-darwin-amd64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973039"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/clusterctl-darwin-amd64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/896111059"
 
 [tools.clusterctl."platforms.windows-x64"]
-checksum = "sha256:6bb45e083baf35a839f548a99eb8a5a1e8fe7c8c598322488e4dfcb95ab98acc"
+checksum = "sha256:104348c43d462869c2096f5599ab66f7105b46273a9e6c3d603ed6f885cb9e0e"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-windows-amd64.exe"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973027"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.1/clusterctl-windows-amd64.exe"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/896111057"
 
 [[tools.dagger]]
 version = "0.21.12"
@@ -413,170 +414,217 @@ url = "https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform
 url_api = "https://api.github.com/repos/yannh/kubeconform/releases/assets/438612665"
 
 [[tools.kubectl]]
-version = "1.37.4"
+version = "1.38.0"
 backend = "aqua:kubernetes/kubernetes/kubectl"
-specifiers = ["1.37.4"]
+specifiers = ["1.38.0"]
 
 [tools.kubectl."platforms.linux-arm64"]
-checksum = "sha256:266da77a984d697e61062c7e37ddfee81b95804913ea7e564a9188a04784d871"
-url = "https://dl.k8s.io/v1.37.4/bin/linux/arm64/kubectl"
+checksum = "sha256:221b7e17e75568a6b65f8c73e8c2db5392784c0083328b83e9c80e603817eee0"
+url = "https://dl.k8s.io/v1.38.0/bin/linux/arm64/kubectl"
 
 [tools.kubectl."platforms.linux-arm64-musl"]
-checksum = "sha256:266da77a984d697e61062c7e37ddfee81b95804913ea7e564a9188a04784d871"
-url = "https://dl.k8s.io/v1.37.4/bin/linux/arm64/kubectl"
+checksum = "sha256:221b7e17e75568a6b65f8c73e8c2db5392784c0083328b83e9c80e603817eee0"
+url = "https://dl.k8s.io/v1.38.0/bin/linux/arm64/kubectl"
 
 [tools.kubectl."platforms.linux-x64"]
-checksum = "sha256:dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8"
-url = "https://dl.k8s.io/v1.37.4/bin/linux/amd64/kubectl"
+checksum = "sha256:1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"
+url = "https://dl.k8s.io/v1.38.0/bin/linux/amd64/kubectl"
 
 [tools.kubectl."platforms.linux-x64-musl"]
-checksum = "sha256:dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8"
-url = "https://dl.k8s.io/v1.37.4/bin/linux/amd64/kubectl"
+checksum = "sha256:1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"
+url = "https://dl.k8s.io/v1.38.0/bin/linux/amd64/kubectl"
 
 [tools.kubectl."platforms.macos-arm64"]
-checksum = "sha256:8d1fa50cc2f7d4bce004a0fd91c3e4d25cb4f8af4ba72c0ca2f6087c594b4e70"
-url = "https://dl.k8s.io/v1.37.4/bin/darwin/arm64/kubectl"
+checksum = "sha256:6a684d35df8804a63611144380b918cbcc0874a316f0c41917fbb1c167b2b978"
+url = "https://dl.k8s.io/v1.38.0/bin/darwin/arm64/kubectl"
 
 [tools.kubectl."platforms.macos-x64"]
-checksum = "sha256:c05ca5243893c412800aae8f5fbec76408775bc4df5bff20c0d174cc8a51f410"
-url = "https://dl.k8s.io/v1.37.4/bin/darwin/amd64/kubectl"
+checksum = "sha256:6794699814a5bb1f461b8ce06b6c4edde128273810d683032be8a2a752496f68"
+url = "https://dl.k8s.io/v1.38.0/bin/darwin/amd64/kubectl"
 
 [tools.kubectl."platforms.windows-x64"]
-checksum = "sha256:f167b827e2592ab050128d6d73c6d369fad6e6092b89c27ef1c48b923688acee"
-url = "https://dl.k8s.io/v1.37.4/bin/windows/amd64/kubectl.exe"
+checksum = "sha256:c3e0e4e867cb37aa0e84cb40d7a371701381d9d456798d5fa723dc3b440fbd63"
+url = "https://dl.k8s.io/v1.38.0/bin/windows/amd64/kubectl.exe"
 
 [[tools.node]]
-version = "26.15.0"
+version = "26.15.1"
 backend = "core:node"
-specifiers = ["26.15.0"]
+specifiers = ["26.15.1"]
 
 [tools.node."platforms.linux-arm64"]
-checksum = "sha256:7fee839b2ac4e5f1ed4cf56c2e484b317e9ca8e06b7829fa10ba465a98251e67"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-arm64.tar.gz"
+checksum = "sha256:445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz"
 
 [tools.node."platforms.linux-arm64-musl"]
-checksum = "sha256:0627d69272f0f6a5e039ab6181886a58fb61c2a4f01f7988c04393551133008c"
-url = "https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-arm64-musl.tar.gz"
+checksum = "sha256:27d40f7d5b93efedd7af56fc00ee1e4646ff0a33f6593d627c1c3b1ea6bfd28f"
+url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-arm64-musl.tar.gz"
 
 [tools.node."platforms.linux-x64"]
-checksum = "sha256:a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.gz"
+checksum = "sha256:1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.gz"
 
 [tools.node."platforms.linux-x64-musl"]
-checksum = "sha256:533401eda25d4f517d668d1f93bc586eca1e120ca9d68f966518fd4268cfa352"
-url = "https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-x64-musl.tar.gz"
+checksum = "sha256:efee4f064dca7445b102877948808658147747db940a8fa0b786c64c543e37a4"
+url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.15.1-linux-x64-musl.tar.gz"
 
 [tools.node."platforms.macos-arm64"]
-checksum = "sha256:6de622de10ad1bd66a25d6d5d9cef09aafc9b9985a79e83dfa0d52f0c93be406"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-darwin-arm64.tar.gz"
+checksum = "sha256:61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz"
 
 [tools.node."platforms.macos-x64"]
-checksum = "sha256:4cb7bb2d4757f21159359588d340a77df31c6055af4948e0891de910474f7f06"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-darwin-x64.tar.gz"
+checksum = "sha256:e03baed9ebdf74d98987bff133984d3546458ace517fe6669c6e995ff0c61a32"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-x64.tar.gz"
 
 [tools.node."platforms.windows-x64"]
-checksum = "sha256:879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97f53"
-url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip"
+checksum = "sha256:d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
 
 [[tools.oras]]
-version = "1.4.0"
+version = "1.5.0"
 backend = "aqua:oras-project/oras"
-specifiers = ["1.4.0"]
+specifiers = ["1.5.0"]
 
 [tools.oras."platforms.linux-arm64"]
-checksum = "sha256:0791fc200831563e498638d30e8ee8aac20ad1da2610760120fe3f770e12a8a4"
-url = "https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/759440604"
+checksum = "sha256:26a0cc897d9237b828c997b767d096798cdb46184183e20765d623edaf3eba95"
+url = "https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/890398834"
 provenance = "github-attestations"
 
 [tools.oras."platforms.linux-arm64-musl"]
-checksum = "sha256:0791fc200831563e498638d30e8ee8aac20ad1da2610760120fe3f770e12a8a4"
-url = "https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/759440604"
+checksum = "sha256:26a0cc897d9237b828c997b767d096798cdb46184183e20765d623edaf3eba95"
+url = "https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/890398834"
 provenance = "github-attestations"
 
 [tools.oras."platforms.linux-x64"]
-checksum = "sha256:d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1"
-url = "https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/759440697"
+checksum = "sha256:a3f9600ede822fa0eacc1160cb27243c1253f62cf2ddada7bebe203c551e6bb6"
+url = "https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/890398931"
 provenance = "github-attestations"
 
 [tools.oras."platforms.linux-x64-musl"]
-checksum = "sha256:d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1"
-url = "https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/759440697"
+checksum = "sha256:a3f9600ede822fa0eacc1160cb27243c1253f62cf2ddada7bebe203c551e6bb6"
+url = "https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/890398931"
 provenance = "github-attestations"
 
 [tools.oras."platforms.macos-arm64"]
-checksum = "sha256:0a7f499bb28793a97bd0939de8654607e753ff6082fd72697a700868b9cdab53"
-url = "https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/759440609"
+checksum = "sha256:a863b01fcd45366c9eb203a4a3665675d23201ea50c86c180cfcd66c25d00360"
+url = "https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/890398810"
 provenance = "github-attestations"
 
 [tools.oras."platforms.macos-x64"]
-checksum = "sha256:17d5c1b435023fe86c3a36bfbf048ac352c61484350c5250ce31131f104a2802"
-url = "https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/759440601"
+checksum = "sha256:4a3b4f6840243bdcc0b7ec6680daf55fbfa5b925182255901fc5175d65fda2f2"
+url = "https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/890398929"
 provenance = "github-attestations"
 
 [tools.oras."platforms.windows-x64"]
-checksum = "sha256:c70d25e3463a161a5aeeddd9fe5ef882c811dde8115ab0883c0b87d3f0c50832"
-url = "https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_windows_amd64.zip"
-url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/759440743"
+checksum = "sha256:251dd31946534b14b771f965ec96ebe6547e8e07d85a232754ce3ff9e966a643"
+url = "https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_windows_amd64.zip"
+url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/890398695"
 provenance = "github-attestations"
 
 [[tools.rust]]
-version = "1.100.1"
+version = "1.101.0"
 backend = "core:rust"
-specifiers = ["1.100.1"]
+specifiers = ["1.101.0"]
 
 [tools.rust.options]
 components = "clippy,rustfmt"
 profile = "minimal"
 
+[[tools.sloth]]
+version = "0.16.0"
+backend = "aqua:slok/sloth"
+specifiers = ["0.16.0"]
+
+[tools.sloth."platforms.linux-arm64"]
+checksum = "sha256:7b570c465df3cc997e744dfcfcea83c3559bba6b12f4d6165994925419cbb41c"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-linux-arm64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523785"
+
+[tools.sloth."platforms.linux-arm64-musl"]
+checksum = "sha256:7b570c465df3cc997e744dfcfcea83c3559bba6b12f4d6165994925419cbb41c"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-linux-arm64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523785"
+
+[tools.sloth."platforms.linux-x64"]
+checksum = "sha256:1cecaa50853abbb3669a928612b523df8174d258ea6f2a3c8f048e5fc5af90b2"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-linux-amd64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523724"
+
+[tools.sloth."platforms.linux-x64-musl"]
+checksum = "sha256:1cecaa50853abbb3669a928612b523df8174d258ea6f2a3c8f048e5fc5af90b2"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-linux-amd64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523724"
+
+[tools.sloth."platforms.macos-arm64"]
+checksum = "sha256:d9ee5967fd412f6592a0c5aec35f7f9f1fc4a2726eb25414a11815ca78185aa9"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-darwin-arm64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523699"
+
+[tools.sloth."platforms.macos-x64"]
+checksum = "sha256:c62623ea730818ef611c82fd1318d9741cfde4717a6179ebd9e3649a3b8b6017"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-darwin-amd64"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523669"
+
+[tools.sloth."platforms.windows-x64"]
+checksum = "sha256:49f5fa5b8fce11814f5e81ab6a142c634963a15740a78b8451c9fb5969d93e30"
+checksum_source = "mise-versions"
+url = "https://github.com/slok/sloth/releases/download/v0.16.0/sloth-windows-amd64.exe"
+url_api = "https://api.github.com/repos/slok/sloth/releases/assets/388523832"
+
 [[tools.uv]]
-version = "0.13.10"
+version = "0.14.0"
 backend = "aqua:astral-sh/uv"
-specifiers = ["0.13.10"]
+specifiers = ["0.14.0"]
 
 [tools.uv."platforms.linux-arm64"]
-checksum = "sha256:14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884668"
+checksum = "sha256:8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898257719"
 provenance = "github-attestations"
 
 [tools.uv."platforms.linux-arm64-musl"]
-checksum = "sha256:68174084fe40b6300361c5b2038066120dc62c92920c22a0f31f6fc74b066b57"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884695"
+checksum = "sha256:b2e6fd5c9810c7a510850c23d53b673c46c38cbdf88c20c20a4e2f2fcc6c699c"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898257758"
 provenance = "github-attestations"
 
 [tools.uv."platforms.linux-x64"]
-checksum = "sha256:bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788885027"
+checksum = "sha256:5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258101"
 provenance = "github-attestations"
 
 [tools.uv."platforms.linux-x64-musl"]
-checksum = "sha256:5597970380083a340b7983af05a84824b4db1c62b7059c796935b7fd6dc95fd2"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788885050"
+checksum = "sha256:faea6f7a44be208b108a0356a889cad02491e558920276c8622cf8c9d2caca08"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258131"
 provenance = "github-attestations"
 
 [tools.uv."platforms.macos-arm64"]
-checksum = "sha256:e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884643"
+checksum = "sha256:9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898257654"
 provenance = "github-attestations"
 
 [tools.uv."platforms.macos-x64"]
-checksum = "sha256:153e03197588204c04fc4c81cc4bafbfa4280222a385e4ee36a87aeec0ae63b4"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884988"
+checksum = "sha256:07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258066"
 provenance = "github-attestations"
 
 [tools.uv."platforms.windows-x64"]
-checksum = "sha256:297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788885003"
+checksum = "sha256:4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f"
+url = "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898258082"
 provenance = "github-attestations"

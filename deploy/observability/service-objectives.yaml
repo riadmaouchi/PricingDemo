@@ -1,0 +1,51 @@
+version: "prometheus/v1"
+service: money-path
+slos:
+  - name: tick-to-desk
+    objective: 99
+    description: "Revaluations of the desk run on a spot older than 1 s"
+    sli:
+      events:
+        error_query: sum(rate(pricing_spot_age_seconds_count[{{.window}}])) - sum(rate(pricing_spot_age_seconds_bucket{le="1"}[{{.window}}]))
+        total_query: sum(rate(pricing_spot_age_seconds_count[{{.window}}]))
+    alerting:
+      name: TickToDeskErrorBudgetBurning
+      labels: { objective: tick_to_desk }
+      annotations:
+        summary: "Revaluations of the desk run on a spot older than 1 s"
+      page_alert:
+        labels: { severity: critical }
+      ticket_alert:
+        labels: { severity: warning }
+  - name: request-to-quote
+    objective: 99
+    description: "Requests for stream take more than 25 ms to follow a revaluation of their chain"
+    sli:
+      events:
+        error_query: sum(rate(quoting_refresh_delay_seconds_count[{{.window}}])) - sum(rate(quoting_refresh_delay_seconds_bucket{le="0.025"}[{{.window}}]))
+        total_query: sum(rate(quoting_refresh_delay_seconds_count[{{.window}}]))
+    alerting:
+      name: RequestToQuoteErrorBudgetBurning
+      labels: { objective: request_to_quote }
+      annotations:
+        summary: "Requests for stream take more than 25 ms to follow a revaluation of their chain"
+      page_alert:
+        labels: { severity: critical }
+      ticket_alert:
+        labels: { severity: warning }
+  - name: hit-to-booking
+    objective: 99.9
+    description: "Executed trades take more than 5 s to reach the desk positions"
+    sli:
+      events:
+        error_query: sum(rate(positions_booking_delay_seconds_count[{{.window}}])) - sum(rate(positions_booking_delay_seconds_bucket{le="5"}[{{.window}}]))
+        total_query: sum(rate(positions_booking_delay_seconds_count[{{.window}}]))
+    alerting:
+      name: HitToBookingErrorBudgetBurning
+      labels: { objective: hit_to_booking }
+      annotations:
+        summary: "Executed trades take more than 5 s to reach the desk positions"
+      page_alert:
+        labels: { severity: critical }
+      ticket_alert:
+        labels: { severity: warning }

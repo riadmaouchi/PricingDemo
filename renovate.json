@@ -162,6 +162,29 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "A version forced in overrides repairs a dependency of a dependency: Renovate changes it without writing the lock file again, so npm ci refuses the change; it is moved or removed by hand",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchDepTypes": [
+        "overrides"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "A minor version of the Solidity compiler changes the language and the compiled contract, which is compiled again by hand",
+      "matchPackageNames": [
+        "solc"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Solidity compiler",
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
       "matchDatasources": [
         "nuget"
       ],

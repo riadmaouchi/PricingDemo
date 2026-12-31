@@ -6,7 +6,11 @@ import { MarginFigure } from "./MarginFigure";
 import type { OwnTokenAccountReading } from "./OwnTokenAccount";
 
 const { units } = formattersFor("fr");
-const marginOf = (margin: Partial<OwnTokenAccountReading["margin"]>) => ({
+const marginOf = (
+  margin: Partial<OwnTokenAccountReading["margin"]>,
+  settlements: readonly Pick<OwnTokenAccountReading["settlements"][number], "isBought" | "settledAt">[] = [],
+) => ({
+  settlements,
   margin: {
     isMeasured: true,
     required: 0,
@@ -16,6 +20,12 @@ const marginOf = (margin: Partial<OwnTokenAccountReading["margin"]>) => ({
     ...margin,
   },
 });
+
+const settledAt = "2026-12-03T09:00:00Z";
+const bought = { isBought: true, settledAt };
+const waitingPurchase = { isBought: true, settledAt: null };
+const waitingSale = { isBought: false, settledAt: null };
+const settledSale = { isBought: false, settledAt };
 
 function show(answer: () => Response) {
   vi.stubGlobal(
@@ -38,7 +48,9 @@ describe("margin beside the value of a client's portfolio", () => {
 
   it.each([
     ["none", marginOf({}), "0"],
-    ["covered", marginOf({ required: 1_500 }), units.format(1_500)],
+    ["awaitingSettlement", marginOf({}, [bought, waitingSale]), "0"],
+    ["none", marginOf({}, [waitingPurchase, settledSale]), "0"],
+    ["covered", marginOf({ required: 1_500 }, [waitingSale]), units.format(1_500)],
     ["missing", marginOf({ required: 2_500, tokensMissing: 500 }), units.format(2_500)],
   ] as const)("tells the collateral required and that it is %s", async (state, account, required) => {
     show(() => Response.json(account));

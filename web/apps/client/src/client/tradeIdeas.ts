@@ -149,7 +149,10 @@ export function tradeIdeasOf(expectation: Expectation): TradeIdea[] {
 
 export function requestOf(idea: TradeIdea, board: TraderBoard, rows: readonly StrikeRow[]): QuotedOptionRequest | null {
   const [first] = idea.legs;
-  const option = first ? quoteRequestOf(board, rows, first.strike, first.right === "Call" ? "call" : "put") : null;
+  if (!first) {
+    return null;
+  }
+  const option = quoteRequestOf(board, rows, first.strike, first.right === "Call" ? "call" : "put");
   return (
     option && {
       ...option,

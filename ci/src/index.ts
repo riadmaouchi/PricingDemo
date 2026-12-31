@@ -2,8 +2,9 @@ import { setTimeout } from "node:timers/promises";
 import { argument, type Container, dag, type Directory, type File, func, object, type Platform, type Secret, type Socket } from "@dagger.io/dagger";
 import { benchmarkAllocationBudget, benchmarks } from "./checks/benchmarks.js";
 import { build, buildGate } from "./checks/buildGate.js";
+import { codeFormat } from "./checks/codeFormat.js";
 import { concurrencyTests } from "./checks/concurrency.js";
-import { codeFormat, codeInspection, codeInspectionCache, codeInspectionReport, contractingMigrations, messageBreakingChanges, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
+import { codeInspection, codeInspectionCache, codeInspectionReport, contractingMigrations, messageBreakingChanges, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
 import { dependencyAudit, prereleasePackages } from "./checks/dependencies.js";
 import { supportingChartsChecks, deploymentChecks, helmLint, helmUnitTests, kubernetesConfigScan, managedDatabaseRoles, serviceObjectiveRules } from "./checks/deployment.js";
 import { deskChecks, deskInRealBrowsers, deskLoad, deskStoryReferences, webChecks, webSecurityHeaders } from "./checks/deskChecks.js";
@@ -21,7 +22,7 @@ import { everyTest, grainTests, integrationTests, qualityAnalysis } from "./chec
 import { provenancePredicates, publish, publishCiImages, publishHelmCharts, publishSignedImages, softwareBillsOfMaterials, vexDocuments, vulnerabilityReports } from "./checks/release.js";
 import { projectSite } from "./checks/site.js";
 import { reproducibleServiceBuilds, stabilityTests, timeTravelTests } from "./checks/stability.js";
-import { ciModuleTests, desktopShell, engToolTests, lineEndings, secretScan, staticAnalysis, workstationToolingScript } from "./checks/statics.js";
+import { ciModuleTests, desktopShell, engToolTests, lineEndings, secretScan, staticAnalysis, workflowSecurity, workflowSyntax, workstationToolingScript } from "./checks/statics.js";
 import { reportWatches } from "./checks/watches.js";
 import { scenariosAfterTheSmokeTests, smokeTestPassesOf } from "./platformInstall.js";
 import { againWhenADownloadIsRefused } from "./refusedDownloads.js";
@@ -580,7 +581,6 @@ export class PricingPlatform {
       mesh: () => [this.strictMeshTests(ciImages, ciImagesUsername, ciImagesToken)],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.supportingChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
-        this.codeFormat(formattedFiles),
         ...(inspectsCode ? [this.codeInspection(mutatedFiles, inspectionCache)] : []),
         this.openApiLint(),
         this.protoLint(),
@@ -594,6 +594,7 @@ export class PricingPlatform {
       static: () => [
         this.secretScan(),
         this.staticAnalysis(),
+        ...(formattedFiles === "" ? [] : [this.codeFormat(formattedFiles)]),
         ...(auditsDependencies ? [this.dependencyAudit()] : []),
         this.engToolTests(),
         ...(checksDesktopShell ? [this.desktopShell()] : []),
@@ -601,6 +602,8 @@ export class PricingPlatform {
         this.projectSite(),
         this.workstationToolingScript(),
         this.lineEndings(),
+        this.workflowSyntax(),
+        this.workflowSecurity(),
       ],
     };
     const checksOfGroup = checksOf[group];
@@ -623,6 +626,16 @@ export class PricingPlatform {
   @func()
   contractingMigrations(baseline: Directory): Promise<string> {
     return contractingMigrations(this.pipeline(), baseline);
+  }
+
+  @func()
+  workflowSyntax(): Promise<string> {
+    return workflowSyntax(this.pipeline());
+  }
+
+  @func()
+  workflowSecurity(): Promise<string> {
+    return workflowSecurity(this.pipeline());
   }
 
   @func()

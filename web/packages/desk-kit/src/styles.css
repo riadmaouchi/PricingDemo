@@ -2282,6 +2282,11 @@ button.ticker-item--action[data-state="open"] {
   font-size: 0.85em;
 }
 
+.pricing-parameters-reason {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 .pricing-parameters-problem {
   margin: 0;
   color: var(--negative);
@@ -3055,6 +3060,15 @@ fieldset.request-stepper {
   padding: 1.5rem;
 }
 
+.client-picker-placeholder {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  font-family: var(--font-numeric);
+  font-weight: 700;
+}
+
 .client-trade-pickers {
   display: flex;
   flex-wrap: wrap;
@@ -3063,7 +3077,8 @@ fieldset.request-stepper {
   margin-bottom: 1rem;
 }
 
-.client-trade-pickers > button {
+.client-trade-pickers > button,
+.client-trade-pickers > .client-picker-placeholder {
   width: 14rem;
 }
 
@@ -3082,13 +3097,6 @@ fieldset.request-stepper {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-}
-
-.client-trade-pickers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
 }
 
 @media (max-width: 720px) {

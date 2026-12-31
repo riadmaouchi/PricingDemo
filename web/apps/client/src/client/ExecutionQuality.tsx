@@ -10,7 +10,7 @@ export function ExecutionQuality({ windows }: Readonly<{ windows: readonly Execu
     return null;
   }
   return (
-    <section className="execution-quality" aria-label={t("client.activity.execution.title")}>
+    <section aria-label={t("client.activity.execution.title")}>
       <h3 className="panel-title">{t("client.activity.execution.title")}</h3>
       <p className="panel-hint">{t("client.activity.execution.hint")}</p>
       <dl className="execution-quality-windows">

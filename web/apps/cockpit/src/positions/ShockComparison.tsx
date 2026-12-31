@@ -75,7 +75,7 @@ export function ShockComparison({
         {outcomes.map(({ shock, profitAndLoss }) => (
           <li key={shock.key} className="named-shock">
             <button type="button" className="named-shock-choice" onClick={() => onChoose(shock.scenario)}>
-              <span className="named-shock-name">{nameOf(shock)}</span>{" "}
+              <span>{nameOf(shock)}</span>{" "}
               {worst?.shock.key === shock.key && profitAndLoss.total < 0 && (
                 <span className="named-shock-worst">{t("positions.shocks.worst")}</span>
               )}{" "}

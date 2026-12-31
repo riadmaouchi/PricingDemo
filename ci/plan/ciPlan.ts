@@ -1,4 +1,4 @@
-import { belongsToThePipeline, changesHowTestsRun, changesTheDesktopCheck, groupsOfPipelineChange, type PipelineFiles } from "./pipelineChecks.ts";
+import { belongsToThePipeline, changesHowTestsRun, changesTheDesktopCheck, changesTheFormatCheck, groupsOfPipelineChange, type PipelineFiles } from "./pipelineChecks.ts";
 import { type DotnetProject, everyTestProject, testedProjects } from "./testedProjects.ts";
 
 export const weeklyGroups = ["benchmarks", "time-travel", "stability", "recovery", "mesh"];
@@ -110,7 +110,7 @@ function impactOf(path: string, projects: ProjectsUnderTest): ChangeImpact[] {
     return [{ groups: ["quality", "concurrency", "mutation", "images", "contracts", "static"], mutated: pipelineCanaryProject }];
   }
   if (path.startsWith("benchmarks/")) {
-    return [{ groups: ["benchmarks", "quality", "contracts"] }];
+    return [{ groups: ["benchmarks", "quality", "contracts", "static"] }];
   }
   if (path.startsWith("tests/") && isIntegrationTestProject(project)) {
     return [{ groups: ["quality", "contracts", "static"] }];
@@ -152,6 +152,13 @@ const setsFormattingRules = (path: string) => path.endsWith(".editorconfig") || 
 export function filesToFormat(changedFiles: string[]): string {
   const changedCode = changedFiles.filter((path) => path.endsWith(".cs"));
   return changedCode.length === 0 || changedFiles.some(setsFormattingRules) ? everyProject : [...changedCode].sort(ordinal).join(",");
+}
+
+function formattedFilesOf(changedFiles: string[], groups: ReadonlySet<string>, changesThePipelineCheck: boolean): string {
+  if (changesThePipelineCheck) {
+    return everyProject;
+  }
+  return groups.has("contracts") || changedFiles.some(setsFormattingRules) ? filesToFormat(changedFiles) : "";
 }
 
 const meshGroupsOf = (changedFiles: readonly string[]) => (changedFiles.some((path) => startsWithAny(path, meshInputs)) ? ["mesh"] : []);
@@ -214,7 +221,7 @@ export function plan(
     auditsDependencies: changedFiles.some(changesDependencies) || pipelineGroupsToRun.has("images"),
     checksDesktopShell: changedFiles.some((path) => path.startsWith("desktop/") || changesTheDesktopCheck(path, pipelineFiles)),
     inspectsCode: changedFiles.some(inspectsCodeFor) || pipelineGroupsToRun.has("contracts"),
-    formattedFiles: pipelineGroupsToRun.has("contracts") ? everyProject : filesToFormat(changedFiles),
+    formattedFiles: formattedFilesOf(changedFiles, groups, pipelineGroupsToRun.has("contracts") || changedFiles.some((path) => changesTheFormatCheck(path, pipelineFiles))),
     mutatesDesk: mutatedDeskFiles.length > 0,
     mutatedDeskFiles: mutatedDeskFiles.join(","),
     testedProjects: changedFiles.some((path) => changesHowTestsRun(path, pipelineFiles)) ? everyTestProject : testedProjects(changedFiles, dotnetProjects),
@@ -265,7 +272,7 @@ export function releasePullRequest(): CiPlan {
     mutatedProjects: "",
     mutatedFiles: "",
     inspectsCode: false,
-    formattedFiles: everyProject,
+    formattedFiles: "",
     auditsDependencies: false,
     checksDesktopShell: true,
     mutatesDesk: false,

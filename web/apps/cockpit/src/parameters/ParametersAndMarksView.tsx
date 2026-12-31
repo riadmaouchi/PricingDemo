@@ -122,7 +122,7 @@ function UnderlyingMarks({ underlyingSymbol, reason }: Readonly<{ underlyingSymb
       readFromGateway<string[]>(`/api/instruments/underlyings/${encodeURIComponent(underlyingSymbol)}/expiries`),
   });
   return (
-    <table className="parameters-table parameters-table--marks">
+    <table className="parameters-table">
       <caption>{t("parametersView.marksOf", { underlying: underlyingSymbol })}</caption>
       <ColumnHeaders
         labels={[

@@ -179,7 +179,7 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
       </CardHeader>
       <CardContent className="quote-ticket-content">
         {stream !== null && isOpen(stream) && browserAlerts.permission === "default" && (
-          <Button type="button" variant="link" size="sm" className="quote-enable-alerts" onClick={browserAlerts.enable}>
+          <Button type="button" variant="link" size="sm" onClick={browserAlerts.enable}>
             {t("quotes.enableAlerts")}
           </Button>
         )}

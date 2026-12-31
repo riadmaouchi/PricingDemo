@@ -21,7 +21,7 @@ export function LimitUsages({ desk, isShort = false }: Readonly<{ desk: DeskQuot
     <ul className="risk-strip-limits">
       {limitUsagesOf(desk).map((usage) => (
         <li key={limitKeyOf(usage)} className="risk-strip-limit" data-level={usage.level} title={told(usage)}>
-          <span className="risk-strip-name">
+          <span data-testid="risk-strip-name">
             {t(`riskStrip.${usage.label}`, limitNamesOf(usage, formatters.expiry))}
           </span>
           <meter

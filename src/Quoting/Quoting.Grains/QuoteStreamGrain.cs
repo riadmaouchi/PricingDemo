@@ -199,8 +199,7 @@ public sealed partial class QuoteStreamGrain(
         if (acceptance.Trade is not { } trade)
         {
             await blotter.ReleaseExposureAsync(deskGreeks);
-            await NotifyAsync();
-            return new AcceptanceOutcome(false, acceptance.Rejection.ToString(), null, null);
+            return new AcceptanceOutcome(false, await IsRefusalRecordedAsync() ? acceptance.Rejection.ToString() : AcceptanceOutcome.Unconfirmed, null, null);
         }
 
         unpublishedTrade = trade;
@@ -612,6 +611,19 @@ public sealed partial class QuoteStreamGrain(
     private static IOException ReloadedFromItsJournal(QuoteStream request) =>
         new($"The request {request.RequestId} is being reloaded from its journal, which missed a change.");
 
+    private async Task<bool> IsRefusalRecordedAsync()
+    {
+        try
+        {
+            await NotifyAsync();
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
     private bool IsJournaled(Trade trade) => journaledTrade?.TradeId == trade.TradeId;
 
     private async Task PersistIfChangedAsync()
@@ -636,7 +648,7 @@ public sealed partial class QuoteStreamGrain(
             LogJournalBehind(exception, current.RequestId);
             journalBehind = true;
             DeactivateOnIdle();
-            throw;
+            throw ReloadedFromItsJournal(current);
         }
 
         persistedShape = writtenShape;

@@ -50,5 +50,7 @@ export function ciModuleWorkspace(pipeline: Pipeline): Container {
     .withDirectory("/workspace/.github/actions", pipeline.source.directory(".github/actions"))
     .withFile("/workspace/deploy/helmfile.yaml.gotmpl", pipeline.source.file("deploy/helmfile.yaml.gotmpl"))
     .withFile("/workspace/renovate.json", pipeline.source.file("renovate.json"))
+    .withFile("/workspace/deploy/helm/azure-foundations/values.yaml", pipeline.source.file("deploy/helm/azure-foundations/values.yaml"))
+    .withFile("/workspace/deploy/helm/pricing-platform/values.yaml", pipeline.source.file("deploy/helm/pricing-platform/values.yaml"))
     .withWorkdir("/workspace/ci");
 }

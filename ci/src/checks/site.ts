@@ -6,7 +6,7 @@ export function projectSite(pipeline: Pipeline): Promise<string> {
   return siteWorkspace(pipeline)
     .withExec(["node", "../ci/cli/projectSite.ts", "/no-reports", ".", "local", "riadmaouchi/PricingDemo", "/PricingDemo/"])
     .withExec(["npx", "astro", "build"])
-    .withExec(["sh", "-c", "test -f dist/index.html && test -f dist/rules/index.html && test -f dist/decisions/index.html && test -f dist/guides/architecture/index.html && test -f dist/apis/instruments/index.html && test -f dist/badges/rules.json"])
+    .withExec(["sh", "-c", "test -f dist/index.html && test -f dist/rules/index.html && grep -q data-picture-theme dist/components/index.html && test -f dist/decisions/index.html && test -f dist/guides/architecture/index.html && test -f dist/apis/instruments/index.html && test -f dist/badges/rules.json"])
     .stdout();
 }
 
@@ -20,6 +20,7 @@ export function siteWorkspace(pipeline: Pipeline): Container {
     })
     .withDirectory("/workspace/ci", pipeline.source.directory("ci"), { include: ["src", "cli", "mutation-targets.json", "stage-budget.json"] })
     .withDirectory("/workspace/docs", pipeline.source.directory("docs"))
+    .withDirectory("/workspace/web/stories-visual/references", pipeline.source.directory("web/stories-visual/references"))
     .withDirectory("/workspace/api", pipeline.source.directory("api"))
     .withFile("/workspace/benchmarks/allocation-budget.json", pipeline.source.file("benchmarks/allocation-budget.json"))
     .withWorkdir("/workspace/site")

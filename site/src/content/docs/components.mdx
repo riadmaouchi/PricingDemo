@@ -1,0 +1,26 @@
+---
+title: Components
+description: "The parts the cockpit and the client site are made of, in each of their states and themes, as CI last checked them."
+---
+
+import { LinkButton } from "@astrojs/starlight/components";
+import ComponentGallery from "../../components/ComponentGallery.astro";
+import GalleryTheme from "../../components/GalleryTheme.astro";
+
+The screens are made of the parts below. Each picture is the reference CI compares the component with on every change, so this page always shows what the code draws. Click a picture to open the component itself in Storybook, where its values can be changed; the texts are those of the French desk.
+
+<LinkButton href="/PricingDemo/kit/" variant="secondary">Open Storybook</LinkButton>
+
+<GalleryTheme />
+
+## Cockpit
+
+<ComponentGallery family="cockpit" />
+
+## Client site
+
+<ComponentGallery family="client" />
+
+## Kit shared by both
+
+<ComponentGallery family="kit" />

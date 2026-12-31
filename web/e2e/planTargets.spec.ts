@@ -23,7 +23,9 @@ async function passEveryOpenRequest(page: Page) {
 const pricedClientCells = (page: Page) =>
   page.locator("table.simple-chain-table .simple-chain-price").filter({ hasText: /\d/ });
 
-test("a trader prices a request that just arrived in at most three keys, without the mouse", async ({ page }) => {
+test("a trader prices a request that just arrived in at most three keys, without the mouse", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await signInAsTrader(page);
   await passEveryOpenRequest(page);
   await deskView(page, "Chaîne d'options").click();
@@ -53,7 +55,7 @@ test("a trader prices a request that just arrived in at most three keys, without
   expect(keystrokes.length, `keys pressed: ${keystrokes.join(" ")}`).toBeLessThanOrEqual(mostKeystrokesToPriceARequest);
 });
 
-test("a client reads a first live price within three seconds of signing in", async ({ page }) => {
+test("a client reads a first live price within three seconds of signing in", { tag: "@nightly" }, async ({ page }) => {
   await signInOnTheClientSite(page);
 
   const firstPriceAt = await page.waitForFunction(

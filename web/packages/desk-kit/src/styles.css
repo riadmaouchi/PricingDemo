@@ -1132,7 +1132,7 @@ body {
 }
 
 .favourite-tab-spot--stale {
-  opacity: 0.5;
+  color: var(--text-muted);
 }
 
 .favourite-tab-remove {
@@ -1938,8 +1938,8 @@ fieldset.quote-presets {
   margin: 0;
 }
 
-.desk-positions tr[data-state="flat"] {
-  opacity: 0.55;
+.desk-positions tr[data-state="flat"] td {
+  color: var(--text-muted);
 }
 
 .pnl-gain {
@@ -2552,8 +2552,8 @@ button.ticker-item--action[data-state="open"] {
   color: var(--warning);
 }
 
-.ag-row:has(.cell-expired) {
-  opacity: 0.6;
+.ag-row:has(.cell-expired) .ag-cell:not(.cell-expired) {
+  color: var(--text-muted);
 }
 
 .status-bar-link {

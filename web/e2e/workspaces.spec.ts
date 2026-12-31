@@ -28,7 +28,7 @@ async function openTheStartingLayout(page: Page) {
   return workspace;
 }
 
-test.describe("workspaces of a trader on a 1280 px screen", () => {
+test.describe("workspaces of a trader on a 1280 px screen", { tag: "@nightly" }, () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
   test("start on the trading station, move a widget by its title, widen it by its edge, arrange it with the keyboard", async ({
@@ -92,7 +92,7 @@ test.describe("workspaces of a trader on a 1280 px screen", () => {
   });
 });
 
-test.describe("workspaces of a client on a phone", () => {
+test.describe("workspaces of a client on a phone", { tag: "@nightly" }, () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("stack the designed trade page in reading order, within the width of the phone", async ({ page }) => {

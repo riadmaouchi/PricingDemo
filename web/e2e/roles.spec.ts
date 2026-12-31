@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import { blotterRowOf, chooseTheTestExpiry, requestDetailOf } from "./desk";
 import { deskView, signInAsDevelopmentAccount, signInAsTrader } from "./signIn";
 
-test("a client account requests prices but sees neither the trader blotter nor anything to price", async ({ page }) => {
+test("a client account requests prices but sees neither the trader blotter nor anything to price", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await signInAsDevelopmentAccount(page, "client");
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
 
@@ -21,9 +23,9 @@ test("a client account requests prices but sees neither the trader blotter nor a
   await expect(ticket.getByText("Annulée", { exact: true }).first()).toBeVisible();
 });
 
-test("the trader rejects a request with a reason, the client ticket shows it and the history records who did it", async ({
-  page,
-}) => {
+test("the trader rejects a request with a reason, the client ticket shows it and the history records who did it", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await signInAsTrader(page);
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   await chooseTheTestExpiry(page);

@@ -49,15 +49,15 @@
       },
       "OpenFeature.Providers.Flagd": {
         "type": "Direct",
-        "requested": "[0.8.2, )",
-        "resolved": "0.8.2",
-        "contentHash": "FLLplfb5S43C1xf5qf3NtLBelMdGNXyTgM6ytB1x7uI9PUaFznqNd85xWB/1yOQKcuPTbN+gkLrqUyH5ZJLycw==",
+        "requested": "[0.8.3, )",
+        "resolved": "0.8.3",
+        "contentHash": "qnIy4ik2SwPNYEKrOtMtvYdYCc0yn0c1+VjeG8wzkrQz90Q29N/4Qko2xsZ4toMYUdiYGoAToiAfCHCXfjjDUA==",
         "dependencies": {
           "Google.Protobuf": "3.30.2",
           "Grpc.Net.Client": "2.71.0",
           "OpenFeature": "[2.9.0, 2.99999.0]",
           "OpenFeature.Hosting": "[2.9.0, 2.99999.0]",
-          "OpenFeature.Providers.Flagd.Core": "2.0.3",
+          "OpenFeature.Providers.Flagd.Core": "2.1.0",
           "murmurhash": "1.0.3"
         }
       },
@@ -281,8 +281,8 @@
       },
       "OpenFeature.Providers.Flagd.Core": {
         "type": "Transitive",
-        "resolved": "2.0.3",
-        "contentHash": "kIAVcT3LvYXqwmcsjUkWCN4LGrJTm/CEtQS4UpwjrJQjCV7N9dALeqa/QnThDxOa7wjXE91E9qiRMYFZNgqVGQ==",
+        "resolved": "2.1.0",
+        "contentHash": "Le1UguxbbIxa3F7HdtXqQ7Lrv2qboadPMQA54TvQOs9q+uK0Dvw4qbtDa4FU6W1cIkoUORy6OgCSn9u5dmltkg==",
         "dependencies": {
           "Json.More.Net": "[2.2.0, 3.0.0)",
           "JsonLogic": "[5.5.0]",
@@ -311,9 +311,9 @@
       },
       "Google.Protobuf": {
         "type": "CentralTransitive",
-        "requested": "[3.37.0, )",
-        "resolved": "3.37.0",
-        "contentHash": "qyfUWUvKx/W+0PKypLFdM664RTkI8fCQPh3+35UsNTCVMstyhBJMmARhH1SsDLiE0tkovexp10QX6wYIPHarSA=="
+        "requested": "[3.37.1, )",
+        "resolved": "3.37.1",
+        "contentHash": "VqdUbXoLypd3ujQCN4Z06LOlBDMUQT76pLHUhyZDBUdhFRbKUiNljmHyWWUx9MYCLAeenTVoe+mP2jaqnaUsbQ=="
       },
       "Grpc.Core.Api": {
         "type": "CentralTransitive",

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
-import { clientMessages } from "../i18n/clientMessages";
+import { glossaryMessages } from "../i18n/glossaryMessages";
 import { Glossary } from "./Glossary";
 import { glossaryTerms } from "./glossaryTerms";
 
@@ -51,8 +51,8 @@ describe("glossary of the client", () => {
 
   it("explains each term in both languages, differently", () => {
     for (const term of glossaryTerms) {
-      expect(clientMessages.en.client.glossary.terms[term].meaning).not.toBe(
-        clientMessages.fr.client.glossary.terms[term].meaning,
+      expect(glossaryMessages.en.client.glossary.terms[term].meaning).not.toBe(
+        glossaryMessages.fr.client.glossary.terms[term].meaning,
       );
     }
   });

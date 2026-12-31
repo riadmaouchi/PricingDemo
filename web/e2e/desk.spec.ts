@@ -55,7 +55,7 @@ test("a price valued by the engine is on the screen within the budget", { tag: "
 });
 
 for (const width of [1280, 1600]) {
-  test(`the top bar keeps the account menu on screen at ${width} px`, async ({ page }) => {
+  test(`the top bar keeps the account menu on screen at ${width} px`, { tag: "@nightly" }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
 
     const account = page.getByRole("button", { name: /^Compte de / });
@@ -65,7 +65,9 @@ for (const width of [1280, 1600]) {
 }
 
 for (const view of ["Chaîne d'options", "Mes espaces", "Demandes de prix"]) {
-  test(`every band of the cockpit keeps its height and the view takes the rest, on ${view}`, async ({ page }) => {
+  test(`every band of the cockpit keeps its height and the view takes the rest, on ${view}`, {
+    tag: "@nightly",
+  }, async ({ page }) => {
     await deskView(page, view).click();
 
     const heights = await page
@@ -81,9 +83,9 @@ for (const view of ["Chaîne d'options", "Mes espaces", "Demandes de prix"]) {
   });
 }
 
-test("the chain starts at the top: its first row within 200 px at 1600 by 900, tools in its header, no figure cut", async ({
-  page,
-}) => {
+test("the chain starts at the top: its first row within 200 px at 1600 by 900, tools in its header, no figure cut", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   await expect(page.locator(".top-bar").getByTestId("spot-price")).toBeVisible();
@@ -108,9 +110,9 @@ test("the chain starts at the top: its first row within 200 px at 1600 by 900, t
   expect(cutFigures).toEqual([]);
 });
 
-test("a chain and a view have their own address, which a link opens and the back button returns to", async ({
-  page,
-}) => {
+test("a chain and a view have their own address, which a link opens and the back button returns to", {
+  tag: "@nightly",
+}, async ({ page }) => {
   const expiry = await chooseTheTestExpiry(page);
   await expect(page).toHaveURL(/\/chain\/BTC\/\d{4}-\d{2}-\d{2}$/);
   const chainAddress = new URL(page.url()).pathname;
@@ -142,7 +144,7 @@ test("a trader finds ether with the autocomplete and its nearest expiry opens", 
   await expect(page.getByText("Chaîne échue")).toHaveCount(0);
 });
 
-test("the chosen theme is applied to the whole desk and kept after a reload", async ({ page }) => {
+test("the chosen theme is applied to the whole desk and kept after a reload", { tag: "@nightly" }, async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "terminal");
 
   await page.getByRole("button", { name: /^Compte de / }).click();
@@ -156,7 +158,7 @@ test("the chosen theme is applied to the whole desk and kept after a reload", as
   expect(await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor)).toBe(lightBackground);
 });
 
-test("a pinned chain stays one click away in the favourite tabs", async ({ page }, testInfo) => {
+test("a pinned chain stays one click away in the favourite tabs", { tag: "@nightly" }, async ({ page }, testInfo) => {
   const [pinned, other] = testInfo.project.name === "webkit" ? (["ETH", "BTC"] as const) : (["BTC", "ETH"] as const);
   const chooseUnderlying = async (symbol: string) => {
     await page.getByRole("combobox", { name: "Changer de sous-jacent" }).click();
@@ -189,7 +191,7 @@ test("a pinned chain stays one click away in the favourite tabs", async ({ page 
   await expect(pinnedTabs).toHaveCount(pinnedBefore);
 });
 
-test("the referential view browses listed contracts by pages", async ({ page }) => {
+test("the referential view browses listed contracts by pages", { tag: "@nightly" }, async ({ page }) => {
   await deskView(page, "Référentiel").click();
 
   await expect(
@@ -201,9 +203,9 @@ test("the referential view browses listed contracts by pages", async ({ page }) 
   ).toBeVisible();
 });
 
-test("the desk keeps at most one connection to the option chain hub while the trader switches chains, in the page or in its shared worker", async ({
-  page,
-}) => {
+test("the desk keeps at most one connection to the option chain hub while the trader switches chains, in the page or in its shared worker", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   const openSockets = new Set<WebSocket>();
   let opened = 0;
@@ -220,17 +222,14 @@ test("the desk keeps at most one connection to the option chain hub while the tr
 
   await chooseTheTestExpiry(page);
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
-  await page
-    .getByRole("radio", { name: /\d+ janv\./ })
-    .first()
-    .click();
+  await page.getByRole("radiogroup", { name: "Échéance" }).getByRole("radio", { checked: false }).last().click();
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
 
   expect(opened).toBe(openedToShowTheFirstChain);
   expect(openSockets.size).toBeLessThanOrEqual(1);
 });
 
-test("the trader reads the desk in English and keeps it after a reload", async ({ page }) => {
+test("the trader reads the desk in English and keeps it after a reload", { tag: "@nightly" }, async ({ page }) => {
   await page.getByRole("button", { name: /^Compte de / }).click();
   await page.getByRole("radiogroup", { name: "Langue" }).getByRole("radio", { name: "EN" }).click();
   await page.keyboard.press("Escape");
@@ -246,7 +245,7 @@ test("the trader reads the desk in English and keeps it after a reload", async (
   await expect(deskView(page, "Chaîne d'options")).toBeVisible();
 });
 
-test("the markets view gives the composite spot of the venues that answer", async ({ page }) => {
+test("the markets view gives the composite spot of the venues that answer", { tag: "@nightly" }, async ({ page }) => {
   await deskView(page, "Marchés").click();
 
   await expect(
@@ -255,9 +254,9 @@ test("the markets view gives the composite spot of the venues that answer", asyn
   await expect(page.getByRole("table", { name: "Cotations d'options" })).toBeVisible();
 });
 
-test("the markets view lists the spot index venue by venue and tells which venues answered the last synchronization", async ({
-  page,
-}) => {
+test("the markets view lists the spot index venue by venue and tells which venues answered the last synchronization", {
+  tag: "@nightly",
+}, async ({ page }) => {
   test.skip(process.env.CI !== undefined, "the simulated market of the pipeline has none of the real venues");
   await deskView(page, "Marchés").click();
   const spotIndex = page.getByRole("table", { name: "Indice spot composite" });
@@ -276,9 +275,9 @@ test("the markets view lists the spot index venue by venue and tells which venue
   ).toBeVisible();
 });
 
-test("the inspector compares the theoretical value with the venues' market and its implied volatility", async ({
-  page,
-}) => {
+test("the inspector compares the theoretical value with the venues' market and its implied volatility", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await expect(page.getByTestId("model-volatility")).toHaveText(/\d+,\d\s%/);
   await chooseTheTestExpiry(page);
   await inspectTheStrikeNearestTheSpot(page);
@@ -290,9 +289,9 @@ test("the inspector compares the theoretical value with the venues' market and i
   await expect(page.getByRole("grid").getByRole("columnheader", { name: "IV bid" }).first()).toBeVisible();
 });
 
-test("the trader sees where the price stands against the market: smile, ticks and volatility points", async ({
-  page,
-}) => {
+test("the trader sees where the price stands against the market: smile, ticks and volatility points", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await expect(page.getByRole("figure", { name: /Smile de volatilité/ })).toBeVisible();
   await expect(page.getByTestId("smile-chart").locator("canvas")).toBeVisible({ timeout: 30_000 });
   const position = page.getByRole("region", { name: "Position dans le marché" });
@@ -304,7 +303,7 @@ test("the trader sees where the price stands against the market: smile, ticks an
   });
 });
 
-test("a column the trader widened keeps its width while the chain ticks", async ({ page }) => {
+test("a column the trader widened keeps its width while the chain ticks", { tag: "@nightly" }, async ({ page }) => {
   await chooseTheTestExpiry(page);
   const grid = page.getByRole("grid");
   await expect(grid.getByRole("gridcell").filter({ hasText: /%/ }).first()).toBeVisible({ timeout: 30_000 });
@@ -329,9 +328,9 @@ test("a column the trader widened keeps its width while the chain ticks", async 
   expect(Math.abs(((await header.boundingBox())?.width ?? 0) - widened)).toBeLessThan(2);
 });
 
-test("the model follows the market smile and the trader reads a buy or sell signal at the chosen threshold", async ({
-  page,
-}) => {
+test("the model follows the market smile and the trader reads a buy or sell signal at the chosen threshold", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await chooseTheTestExpiry(page);
   await expect(page.locator('.ag-cell[col-id="call-BidAmount"]').filter({ hasText: /\d/ }).first()).toBeVisible({
     timeout: 30_000,
@@ -349,9 +348,9 @@ test("the model follows the market smile and the trader reads a buy or sell sign
   await expect(page.getByLabel("Signal à partir de")).toHaveValue("5");
 });
 
-test("a client opens a price ticket from the grid, buys at the ask and the desk blotter shows the trade", async ({
-  page,
-}) => {
+test("a client opens a price ticket from the grid, buys at the ask and the desk blotter shows the trade", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   const expiry = await chooseTheTestExpiry(page);
   await page
@@ -383,7 +382,9 @@ test("a client opens a price ticket from the grid, buys at the ask and the desk 
   ).toBeVisible({ timeout: 15_000 });
 });
 
-test("a client buys a call spread built from the inspected strike and the desk books both legs", async ({ page }) => {
+test("a client buys a call spread built from the inspected strike and the desk books both legs", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   const expiry = await chooseTheTestExpiry(page);
   await page
@@ -410,7 +411,9 @@ test("a client buys a call spread built from the inspected strike and the desk b
   });
 });
 
-test("a client buys a calendar that sells the inspected call and buys it at the next expiry", async ({ page }) => {
+test("a client buys a calendar that sells the inspected call and buys it at the next expiry", {
+  tag: "@nightly",
+}, async ({ page }) => {
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   await chooseTheTestExpiry(page);
   await page
@@ -435,9 +438,9 @@ test("a client buys a calendar that sells the inspected call and buys it at the 
   await expect(traded).toContainText("Exécuté");
 });
 
-test("the trader widens, skews and then prices by hand, and the client ticket shows it when the client looks again", async ({
-  page,
-}) => {
+test("the trader widens, skews and then prices by hand, and the client ticket shows it when the client looks again", {
+  tag: "@nightly",
+}, async ({ page }) => {
   const amountIn = (text: string | null) => Number((text ?? "").replace(/[^\d,]/g, "").replace(",", "."));
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   await chooseTheTestExpiry(page);
@@ -487,9 +490,9 @@ test("the trader widens, skews and then prices by hand, and the client ticket sh
   await expect(request).toContainText("Manuelle");
 });
 
-test("the trader sees what a request was priced with and raises its volatility, which lifts the client's ask", async ({
-  page,
-}) => {
+test("the trader sees what a request was priced with and raises its volatility, which lifts the client's ask", {
+  tag: "@nightly",
+}, async ({ page }) => {
   const amountIn = (text: string | null) => Number((text ?? "").replace(/[^\d,]/g, "").replace(",", "."));
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   await chooseTheTestExpiry(page);

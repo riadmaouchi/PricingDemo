@@ -76,7 +76,7 @@ function markOf(line: PortfolioLine, board: TraderBoard | undefined): MarkedLine
 }
 
 const sumOrNull = (values: (number | null)[]) =>
-  values.some((value) => value === null) ? null : values.reduce<number>((total, value) => total + (value ?? 0), 0);
+  values.includes(null) ? null : values.reduce<number>((total, value) => total + (value ?? 0), 0);
 
 export function portfolioValuationOf(
   portfolio: Portfolio,

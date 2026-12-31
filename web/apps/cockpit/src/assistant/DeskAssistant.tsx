@@ -90,7 +90,7 @@ export function DeskAssistant({ chains = noChain }: Readonly<{ chains?: readonly
     <section className="desk-assistant" aria-label={t("assistant.title")}>
       <header className="assistant-header">
         <h2>{t("assistant.title")}</h2>
-        {status !== null && status.secondsBetweenLooks !== undefined && status.secondsBetweenLooks > 0 && (
+        {status?.secondsBetweenLooks !== undefined && status.secondsBetweenLooks > 0 && (
           <DeskWatch
             look={look}
             chains={chains}

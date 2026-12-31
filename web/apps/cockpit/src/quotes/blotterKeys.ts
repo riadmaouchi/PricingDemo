@@ -14,7 +14,7 @@ export type TicketKeyAction = (typeof ticketKeyActions)[number];
 export type BlotterKeyAction = TicketKeyAction | "next" | "previous" | "price" | "reject" | "hedge";
 
 export function isTicketKeyAction(action: BlotterKeyAction): action is TicketKeyAction {
-  return ticketKeyActions.some((candidate) => candidate === action);
+  return (ticketKeyActions as readonly BlotterKeyAction[]).includes(action);
 }
 
 const actions: Record<string, BlotterKeyAction> = {

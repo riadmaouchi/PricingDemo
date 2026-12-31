@@ -8,58 +8,80 @@ tests:
     interval: 1m
     input_series:
       - series: 'positions_booking_delay_seconds_bucket{le="5"}'
-        values: '0+80x40'
+        values: '0+800x40'
       - series: 'positions_booking_delay_seconds_count'
-        values: '0+100x40'
+        values: '0+1000x40'
     alert_rule_test:
       - eval_time: 30m
-        alertname: HitToBookingErrorBudgetBurningFast
+        alertname: HitToBookingErrorBudgetBurning
         exp_alerts:
-          - exp_labels: { severity: critical, objective: hit_to_booking }
+          - exp_labels: { severity: critical, objective: hit_to_booking, sloth_id: money-path-hit-to-booking, sloth_service: money-path, sloth_slo: hit-to-booking, sloth_severity: page }
             exp_annotations:
-              summary: "Executed trades take more than 5 s to reach the desk positions: 2 % of the 30-day error budget of the 99.9 % objective spent within an hour"
-      - eval_time: 30m
-        alertname: HitToBookingErrorBudgetBurningSlowly
-        exp_alerts:
-          - exp_labels: { severity: warning, objective: hit_to_booking }
+              summary: "Executed trades take more than 5 s to reach the desk positions"
+              title: "(page) money-path hit-to-booking SLO error budget burn rate is too fast."
+          - exp_labels: { severity: warning, objective: hit_to_booking, sloth_id: money-path-hit-to-booking, sloth_service: money-path, sloth_slo: hit-to-booking, sloth_severity: ticket }
             exp_annotations:
-              summary: "Executed trades take more than 5 s to reach the desk positions: 5 % of the 30-day error budget of the 99.9 % objective spent within six hours"
+              summary: "Executed trades take more than 5 s to reach the desk positions"
+              title: "(ticket) money-path hit-to-booking SLO error budget burn rate is too fast."
 
-  - name: a tenth of requests refreshed late burns the budget slowly but pages nobody
+  - name: a twentieth of requests refreshed late for hours warns and pages nobody
     interval: 1m
     input_series:
       - series: 'quoting_refresh_delay_seconds_bucket{le="0.025"}'
-        values: '0+90x40'
+        values: '0+950x180'
       - series: 'quoting_refresh_delay_seconds_count'
-        values: '0+100x40'
+        values: '0+1000x180'
     promql_expr_test:
-      - expr: round(service_objective:request_to_quote:error_ratio_rate5m, 0.001)
-        eval_time: 30m
+      - expr: round(slo:sli_error:ratio_rate5m{sloth_slo="request-to-quote"}, 0.001)
+        eval_time: 180m
         exp_samples:
-          - labels: '{}'
-            value: 0.1
+          - labels: '{sloth_id="money-path-request-to-quote", sloth_service="money-path", sloth_slo="request-to-quote", sloth_window="5m"}'
+            value: 0.05
     alert_rule_test:
-      - eval_time: 30m
-        alertname: RequestToQuoteErrorBudgetBurningFast
-        exp_alerts: []
-      - eval_time: 30m
-        alertname: RequestToQuoteErrorBudgetBurningSlowly
+      - eval_time: 180m
+        alertname: RequestToQuoteErrorBudgetBurning
         exp_alerts:
-          - exp_labels: { severity: warning, objective: request_to_quote }
+          - exp_labels: { severity: warning, objective: request_to_quote, sloth_id: money-path-request-to-quote, sloth_service: money-path, sloth_slo: request-to-quote, sloth_severity: ticket }
             exp_annotations:
-              summary: "Requests for stream take more than 25 ms to follow a revaluation of their chain: 5 % of the 30-day error budget of the 99 % objective spent within six hours"
+              summary: "Requests for stream take more than 25 ms to follow a revaluation of their chain"
+              title: "(ticket) money-path request-to-quote SLO error budget burn rate is too fast."
+
+  - name: a budget that would not last its thirty days is told although no hour looks bad
+    interval: 1m
+    input_series:
+      - series: 'quoting_refresh_delay_seconds_bucket{le="0.025"}'
+        values: '0+985x5760'
+      - series: 'quoting_refresh_delay_seconds_count'
+        values: '0+1000x5760'
+    alert_rule_test:
+      - eval_time: 5760m
+        alertname: RequestToQuoteErrorBudgetBurning
+        exp_alerts:
+          - exp_labels: { severity: warning, objective: request_to_quote, sloth_id: money-path-request-to-quote, sloth_service: money-path, sloth_slo: request-to-quote, sloth_severity: ticket }
+            exp_annotations:
+              summary: "Requests for stream take more than 25 ms to follow a revaluation of their chain"
+              title: "(ticket) money-path request-to-quote SLO error budget burn rate is too fast."
+
+  - name: half of the budget spent at an even pace alerts nobody
+    interval: 1m
+    input_series:
+      - series: 'quoting_refresh_delay_seconds_bucket{le="0.025"}'
+        values: '0+995x1440'
+      - series: 'quoting_refresh_delay_seconds_count'
+        values: '0+1000x1440'
+    alert_rule_test:
+      - eval_time: 1440m
+        alertname: RequestToQuoteErrorBudgetBurning
+        exp_alerts: []
 
   - name: a fresh spot for every revaluation spends nothing
     interval: 1m
     input_series:
       - series: 'pricing_spot_age_seconds_bucket{le="1"}'
-        values: '0+100x40'
+        values: '0+1000x40'
       - series: 'pricing_spot_age_seconds_count'
-        values: '0+100x40'
+        values: '0+1000x40'
     alert_rule_test:
       - eval_time: 30m
-        alertname: TickToDeskErrorBudgetBurningFast
-        exp_alerts: []
-      - eval_time: 30m
-        alertname: TickToDeskErrorBudgetBurningSlowly
+        alertname: TickToDeskErrorBudgetBurning
         exp_alerts: []

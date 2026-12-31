@@ -1,0 +1,104 @@
+language: en-US
+tone_instructions: "Be brief and concrete: name the input or the state that fails, then the fix. No praise, no summary of the change."
+reviews:
+  profile: quiet
+  high_level_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  auto_review:
+    ignore_usernames:
+      - "renovate[bot]"
+      - "github-actions[bot]"
+    ignore_title_keywords:
+      - "chore(main): release"
+  auto_approvals:
+    enabled: false
+  pre_merge_checks:
+    title:
+      mode: "off"
+    description:
+      mode: "off"
+    issue_assessment:
+      mode: "off"
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+  path_filters:
+    - "!**/packages.lock.json"
+    - "!**/package-lock.json"
+    - "!**/*.lock"
+    - "!**/*.generated.ts"
+    - "!**/Persistence/Migrations/*.Designer.cs"
+    - "!**/Persistence/Migrations/*ModelSnapshot.cs"
+    - "!web/stories-visual/references/**"
+    - "!web/e2e/visual.spec.ts-snapshots/**"
+    - "!CHANGELOG.md"
+  path_instructions:
+    - path: "**/*"
+      instructions: >-
+        CLAUDE.md and docs/pitfalls.md hold the rules of the project and win over AGENTS.md. The code carries no comment, by rule:
+        never ask for a comment, a docstring or an XML summary. Style, formatting, naming, test coverage and known vulnerabilities
+        are already checked by the pipeline: report only what can give a wrong price, a wrong risk, a lost or repeated trade, a
+        leak of data or access, a race, or a failure a user would see.
+    - path: "src/**/*.cs"
+      instructions: >-
+        Every service runs several active replicas: look for state kept in one pod, and for handlers that a message delivered twice
+        or late would break. Executable prices stay decimal from end to end. A grain is reentrant: look for state read before an
+        await and trusted after it. Time comes from the injected TimeProvider.
+    - path: "web/**/*.{ts,tsx}"
+      instructions: >-
+        The desk reads time through useDeskClock, numbers through useDeskFormatters and texts through the messages files. An answer
+        that comes back to an effect checks that the effect is still current. A client never sees what only the desk may know.
+    - path: "deploy/**"
+      instructions: >-
+        Renders are reproducible: no lookup, no random value, no secret in a chart. A new caller of a service needs its network
+        policy, and a new setting a test of the chart.
+  tools:
+    actionlint:
+      enabled: false
+    biome:
+      enabled: false
+    buf:
+      enabled: false
+    clippy:
+      enabled: false
+    gitleaks:
+      enabled: false
+    languagetool:
+      enabled: false
+    markdownlint:
+      enabled: false
+    oasdiff:
+      enabled: false
+    opengrep:
+      enabled: false
+    osvScanner:
+      enabled: false
+    semgrep:
+      enabled: false
+    shellcheck:
+      enabled: false
+    squawk:
+      enabled: false
+    trivy:
+      enabled: false
+    zizmor:
+      enabled: false
+chat:
+  art: false
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - "docs/pitfalls.md"
+      - "docs/decisions/*.md"

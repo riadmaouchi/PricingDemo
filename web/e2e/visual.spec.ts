@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const theme of themes) {
-  test(`every view of the ${theme} theme looks as recorded`, async ({ page }) => {
+  test(`every view of the ${theme} theme looks as recorded`, { tag: "@workstation" }, async ({ page }) => {
     await page.evaluate((chosen) => window.localStorage.setItem("pricing-desk.theme", chosen), theme);
     await page.reload();
     await expect(page.getByTestId("spot-price")).toHaveText(/\d/);

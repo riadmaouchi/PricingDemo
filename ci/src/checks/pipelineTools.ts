@@ -44,6 +44,7 @@ export function ciModuleWorkspace(pipeline: Pipeline): Container {
     .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", pipeline.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
     .withFile("/workspace/api/messages.json", pipeline.source.file("api/messages.json"))
     .withDirectory("/workspace/.github/workflows", pipeline.source.directory(".github/workflows"))
+    .withDirectory("/workspace/.github/actions", pipeline.source.directory(".github/actions"))
     .withFile("/workspace/deploy/helmfile.yaml.gotmpl", pipeline.source.file("deploy/helmfile.yaml.gotmpl"))
     .withFile("/workspace/renovate.json", pipeline.source.file("renovate.json"))
     .withWorkdir("/workspace/ci");

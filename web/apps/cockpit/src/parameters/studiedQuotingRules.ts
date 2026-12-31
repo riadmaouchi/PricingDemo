@@ -1,32 +1,15 @@
 import { GatewayRequestError, readFromGateway, submitToGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import type { AutoPricingRulesMessage } from "@pricing/desk-kit/wire/deskWire.generated";
+import type * as Wire from "@pricing/desk-kit/wire/quotingBacktester.generated";
 import {
   type ComparedQuotingRule,
-  type ComparedQuotingRules,
   halfSpreadWithoutARuleInTicks,
   settingsUnderSpreadChanges,
 } from "./quotingRulesComparisons";
 
-export type StudiedDay = {
-  day: string;
-  recordedRequests: number;
-  withoutATrade: number;
-  withoutAMarket: number;
-  partsTooBusyToReplay: number;
-  isUnanswered: boolean;
-  settings: ComparedQuotingRules[];
-};
+export type StudiedDay = Wire.StudiedDayResponse;
 
-export type QuotingRulesStudy = {
-  id: string;
-  underlyingSymbol: string;
-  askedAt: string;
-  firstDay: string;
-  lastDay: string;
-  isFinished: boolean;
-  days: StudiedDay[];
-  settings: { rules: ComparedQuotingRule[]; total: ComparedQuotingRules }[];
-};
+export type QuotingRulesStudy = Wire.QuotingRulesStudyResponse;
 
 export type QuotingRulesStudyRequest = {
   underlyingSymbol: string;
@@ -98,7 +81,7 @@ export function studyRefreshOf(studies: readonly Pick<QuotingRulesStudy, "isFini
   return studies?.[0]?.isFinished === false ? studyRefreshInMilliseconds : false;
 }
 
-export function spreadChangeOf(rules: readonly ComparedQuotingRule[]): number {
+export function spreadChangeOf(rules: readonly Pick<ComparedQuotingRule, "halfSpreadInTicks">[]): number {
   const ofEveryRequest = rules.at(-1);
   return ofEveryRequest === undefined ? 0 : ofEveryRequest.halfSpreadInTicks - halfSpreadWithoutARuleInTicks;
 }

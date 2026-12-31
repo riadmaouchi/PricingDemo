@@ -604,6 +604,15 @@
         "type": "object",
         "properties": {
           "action": {
+            "enum": [
+              "PullPrice",
+              "HaltDesk",
+              "WidenSpread",
+              "NarrowSpread",
+              "ResumePrice",
+              "ShiftVolatility",
+              "ChangeDeskMarks"
+            ],
             "type": "string"
           },
           "proposed": {
@@ -697,9 +706,24 @@
         "type": "object",
         "properties": {
           "action": {
+            "enum": [
+              "PullPrice",
+              "HaltDesk",
+              "WidenSpread",
+              "NarrowSpread",
+              "ResumePrice",
+              "ShiftVolatility",
+              "ChangeDeskMarks"
+            ],
             "type": "string"
           },
           "autonomy": {
+            "enum": [
+              "Off",
+              "Propose",
+              "Bounded",
+              "Auto"
+            ],
             "type": "string"
           },
           "bound": {
@@ -711,6 +735,12 @@
             "format": "double"
           },
           "mostAutonomy": {
+            "enum": [
+              "Off",
+              "Propose",
+              "Bounded",
+              "Auto"
+            ],
             "type": "string"
           },
           "mostBound": {
@@ -779,6 +809,15 @@
           "offeredActions": {
             "type": "array",
             "items": {
+              "enum": [
+                "PullPrice",
+                "HaltDesk",
+                "WidenSpread",
+                "NarrowSpread",
+                "ResumePrice",
+                "ShiftVolatility",
+                "ChangeDeskMarks"
+              ],
               "type": "string"
             }
           },
@@ -1096,6 +1135,15 @@
             "format": "uuid"
           },
           "action": {
+            "enum": [
+              "PullPrice",
+              "HaltDesk",
+              "WidenSpread",
+              "NarrowSpread",
+              "ResumePrice",
+              "ShiftVolatility",
+              "ChangeDeskMarks"
+            ],
             "type": "string"
           },
           "requestId": {
@@ -1118,6 +1166,15 @@
             "type": "string"
           },
           "status": {
+            "enum": [
+              "Waiting",
+              "Approved",
+              "Rejected",
+              "Expired",
+              "OutOfDate",
+              "Done",
+              "RefusedByTheDesk"
+            ],
             "type": "string"
           },
           "ranAlone": {

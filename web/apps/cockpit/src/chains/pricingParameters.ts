@@ -1,48 +1,28 @@
 import { invokeOnOptionChainHub, optionChainConnection } from "@pricing/desk-kit/chains/optionChainHub";
 import { type GatewayRequestError, readFromGateway, replaceOnGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
+import type { Refined } from "@pricing/desk-kit/wire/deskWire";
 import type * as Wire from "@pricing/desk-kit/wire/deskWire.generated";
+import type * as Api from "@pricing/desk-kit/wire/pricingParametersApi.generated";
 import { useQuery } from "@tanstack/react-query";
 
 export type PricingInputs = Wire.PricingInputsMessage;
 
-export type UnderlyingPricingParameters = {
-  underlyingSymbol: string;
-  volatility: number;
-  riskFreeRate: number;
-  dividendYield: number;
-  version: number;
-  updatedAt: string;
-  forcesVolatility: boolean;
-  forcesCarry: boolean;
-  origin: "Trader" | "Calibration";
-  changedBy: string;
-  expiryHolds?: ExpiryPricingHold[] | null;
-};
+export type UnderlyingPricingParameters = Refined<
+  Api.UnderlyingPricingParametersDescription,
+  { origin: "Trader" | "Calibration" }
+>;
 
-export type ExpiryPricingHold = {
-  expiryDate: string;
-  volatility: number | null;
-  riskFreeRate: number | null;
-  dividendYield: number | null;
-};
+export type ExpiryPricingHold = Api.ExpiryPricingHoldDescription;
 
 export type ExpiryHoldChange = Omit<ExpiryPricingHold, "expiryDate"> & {
   expectedVersion: number;
   reason: string | null;
 };
 
-export type PricingParametersRevision = {
-  version: number;
-  volatility: number;
-  riskFreeRate: number;
-  dividendYield: number;
-  forcesVolatility: boolean;
-  forcesCarry: boolean;
-  origin: "Trader" | "Calibration";
-  changedBy: string;
-  changedAt: string;
-  reason?: string | null;
-};
+export type PricingParametersRevision = Refined<
+  Api.PricingParametersRevisionDescription,
+  { origin: "Trader" | "Calibration" }
+>;
 
 export type PricingParametersDraft = {
   volatilityPercent: string;

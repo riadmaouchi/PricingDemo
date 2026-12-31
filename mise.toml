@@ -178,6 +178,10 @@ description = "Open the component kit of the desk in Storybook on port 6006: eve
 dir = "web"
 run = "npm run storybook"
 
+[tasks."desk:api-types"]
+description = "Write again the types of the answers the desk reads, from the OpenAPI documents of api/"
+run = "npm --prefix eng ci --ignore-scripts --no-audit --no-fund && node eng/generateApiTypesCommand.ts"
+
 [tasks."desk:e2e"]
 description = "Drive the deployed desk in Chromium and WebKit: sign-in, live chain, autocomplete, themes, favourites (installs the browsers the pinned Playwright expects first)"
 dir = "web"

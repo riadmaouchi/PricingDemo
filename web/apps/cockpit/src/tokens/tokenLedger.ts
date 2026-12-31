@@ -1,53 +1,42 @@
 import { GatewayRequestError, readFromGateway, replaceOnGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
+import type * as Wire from "@pricing/desk-kit/wire/tokenLedgerApi.generated";
 import { queryOptions } from "@tanstack/react-query";
 
-export type ReserveAudit = {
-  isBalanced: boolean;
-  reserveDollars: number;
-  tokensInCirculation: number;
-  tokensHeldByAccounts: number;
-  dollarsAwaitingIssuance: number;
-  tokensGap: number;
-  reserveGap: number;
-};
+export type ReserveAudit = Pick<
+  Wire.ReserveAuditResponse,
+  | "isBalanced"
+  | "reserveDollars"
+  | "tokensInCirculation"
+  | "tokensHeldByAccounts"
+  | "dollarsAwaitingIssuance"
+  | "tokensGap"
+  | "reserveGap"
+>;
 
-export type SettlementOpening = {
-  referenceToken: string;
-  peg: "Unknown" | "Held" | "Strained" | "Lost";
-  isOpen: boolean;
-};
+export type SettlementOpening = Wire.SettlementOpeningResponse;
 
-export type WaitingTrade = {
-  tradeId: string;
-  buyer: string;
-  seller: string;
-  underlyingSymbol: string;
-  expiryDate: string;
-  strike: number;
-  right: string;
-  quantity: number;
-  premium: number;
-  tradedAt: string;
-};
+export type WaitingTrade = Pick<
+  Wire.TradeSettlementResponse,
+  | "tradeId"
+  | "buyer"
+  | "seller"
+  | "underlyingSymbol"
+  | "expiryDate"
+  | "strike"
+  | "right"
+  | "quantity"
+  | "premium"
+  | "tradedAt"
+>;
 
-export type MarginCall = { accountId: string; tokensMissing: number; dueAt: string; isOverdue: boolean };
+export type MarginCall = Pick<Wire.MarginCallResponse, "accountId" | "tokensMissing" | "dueAt" | "isOverdue">;
 
-export type IssuanceRequest = {
-  movementId: string;
-  account: string;
-  amount: number;
-  requestedBy: string;
-  requestedAt: string;
-  youMayApprove: boolean;
-};
+export type IssuanceRequest = Pick<
+  Wire.IssuanceRequestResponse,
+  "movementId" | "account" | "amount" | "requestedBy" | "requestedAt" | "youMayApprove"
+>;
 
-export type AccountFreeze = {
-  accountId: string;
-  reason: string;
-  frozenBy: string;
-  frozenAt: string;
-  youMayLift: boolean;
-};
+export type AccountFreeze = Wire.AccountFreezeResponse;
 
 export type DeskLedger = {
   reserve: ReserveAudit;
@@ -58,20 +47,9 @@ export type DeskLedger = {
   freezes: AccountFreeze[];
 };
 
-export type TokenAccount = {
-  accountId: string;
-  balance: number;
-  dollarsAwaitingIssuance: number;
-  pledged: number;
-  freeze: AccountFreeze | null;
-};
+export type TokenAccount = Wire.TokenAccountResponse;
 
-export type AccountMargin = {
-  isMeasured: boolean;
-  required: number | null;
-  haircut: number;
-  tokensMissing: number | null;
-};
+export type AccountMargin = Pick<Wire.ClientMarginResponse, "isMeasured" | "required" | "haircut" | "tokensMissing">;
 
 export type AccountReading = { account: TokenAccount; margin: AccountMargin };
 

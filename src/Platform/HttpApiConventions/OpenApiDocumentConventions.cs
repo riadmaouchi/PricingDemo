@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OpenApi;
@@ -82,5 +83,16 @@ public static class OpenApiDocumentConventions
             Description = description,
             Content = new Dictionary<string, IOpenApiMediaType> { [ProblemJsonMediaType] = new OpenApiMediaType() },
         };
+    }
+
+    public static void DescribeWords(OpenApiSchema schema, OpenApiSchemaTransformerContext context)
+    {
+        if (context.JsonPropertyInfo?.AttributeProvider?.GetCustomAttributes(typeof(DocumentedWordsAttribute), false) is not [DocumentedWordsAttribute documented])
+        {
+            return;
+        }
+
+        var described = schema.Items as OpenApiSchema ?? schema;
+        described.Enum = [.. documented.Words.Select(word => JsonValue.Create(word))];
     }
 }

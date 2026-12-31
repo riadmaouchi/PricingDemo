@@ -1,3 +1,5 @@
+import type * as Wire from "../wire/instrumentsApi.generated";
+
 export type ProviderSection = "listings" | "spot" | "volatility" | "rates";
 
 export type MarketDataProvider = {
@@ -43,15 +45,7 @@ export function providersOf(section: ProviderSection): MarketDataProvider[] {
   return marketDataProviders.filter((provider) => provider.sections.includes(section));
 }
 
-export type OptionChainReconciliationSummary = {
-  listedChains: number;
-  revisedChains: number;
-  addedContracts: number;
-  listedOnVenues: number;
-  revisedListings: number;
-  delistedListings: number;
-  unavailableVenues: string[];
-};
+export type OptionChainReconciliationSummary = Wire.OptionChainReconciliationSummary;
 
 export type CalibrationOutcome = {
   underlyingSymbol: string;

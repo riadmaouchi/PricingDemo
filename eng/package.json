@@ -10,7 +10,9 @@
   },
   "devDependencies": {
     "@openzeppelin/contracts": "5.6.1",
-    "solc": "0.8.36"
+    "openapi-typescript": "7.13.0",
+    "solc": "0.8.36",
+    "typescript": "5.9.3"
   },
   "overrides": {
     "tmp": "0.2.7"

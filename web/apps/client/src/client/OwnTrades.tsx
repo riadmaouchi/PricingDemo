@@ -21,35 +21,13 @@ import { OwnTokenAccount } from "./OwnTokenAccount";
 import { portfolioOf } from "./portfolio";
 import { RequestLine } from "./RequestLine";
 import "./OwnTrades.css";
+import type * as Wire from "@pricing/desk-kit/wire/requestHistoryApi.generated";
 
 addPortfolioMessages();
 
-export type OwnRequestLeg = {
-  optionId: string;
-  underlyingSymbol: string;
-  expiryDate: string;
-  strike: number;
-  right: string;
-  ratio: number;
-  direction: string;
-};
+export type OwnRequestLeg = Wire.ArchivedLegResponse;
 
-export type OwnRequest = {
-  requestId: string;
-  strategyName: string;
-  underlyingSymbol: string;
-  legs: OwnRequestLeg[];
-  quantity: number;
-  requestedAt: string;
-  settledAt: string;
-  outcome: string;
-  tradeId: string | null;
-  tradeSide: string | null;
-  tradePrice: number | null;
-  rejectionReason: string | null;
-  screenMidAtTrade?: number | null | undefined;
-  tradedAt?: string | null | undefined;
-};
+export type OwnRequest = Wire.OwnRequestResponse;
 
 export const ownRequestsPath = "/api/request-history/mine";
 

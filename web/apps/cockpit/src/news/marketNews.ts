@@ -1,26 +1,12 @@
 import { readFromGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
+import type * as Wire from "@pricing/desk-kit/wire/marketNewsApi.generated";
 import { queryOptions } from "@tanstack/react-query";
 
-export type EconomicEventKind =
-  | "CentralBankDecision"
-  | "CentralBankPressConference"
-  | "Inflation"
-  | "Employment"
-  | "GrossDomesticProduct"
-  | "ConsumerSpending";
+export type EconomicEvent = Wire.EconomicEventResponse;
+export type EconomicCalendar = Wire.EconomicCalendarResponse;
 
-export type EconomicEvent = { kind: EconomicEventKind; scheduledAt: string; source: string };
-export type EconomicCalendar = { events: EconomicEvent[]; unavailableKinds: EconomicEventKind[] };
-
-export type VenueAnnouncementKind = "Maintenance" | "Incident" | "Delisting" | "ContractChange";
-export type VenueAnnouncement = {
-  venue: string;
-  kind: VenueAnnouncementKind;
-  title: string;
-  link: string | null;
-  publishedAt: string;
-};
-export type VenueNews = { announcements: VenueAnnouncement[]; unavailableVenues: string[] };
+export type VenueAnnouncement = Wire.VenueAnnouncementResponse;
+export type VenueNews = Wire.VenueNewsResponse;
 
 const calendarHorizonInDays = 92;
 const announcementsPeriodInDays = 7;

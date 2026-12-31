@@ -89,6 +89,19 @@ public sealed class AutoPricingRulesTests
         (pricing.HalfSpreadInTicks - Math.Abs(pricing.SkewInTicks)).ShouldBeGreaterThanOrEqualTo(minimumEdge);
     }
 
+    [Theory]
+    [InlineData(50, true)]
+    [InlineData(-50, true)]
+    [InlineData(51, false)]
+    [InlineData(-51, false)]
+    [InlineData(int.MaxValue, false)]
+    [InlineData(int.MinValue, false)]
+    public void A_skew_stays_within_fifty_ticks_on_either_side(int skew, bool isValid)
+    {
+        new AutomaticPricing(1, skew).IsValid.ShouldBe(isValid);
+        new AutoPricingRules([new AutoPricingRule(null, 0, 1, skew)]).IsValid.ShouldBe(isValid);
+    }
+
     [Fact]
     public void A_minimum_edge_alone_makes_a_rule_with_no_half_spread_valid()
     {

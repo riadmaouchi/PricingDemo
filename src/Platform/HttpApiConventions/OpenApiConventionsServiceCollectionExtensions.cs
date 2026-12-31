@@ -27,6 +27,7 @@ public static class OpenApiConventionsServiceCollectionExtensions
             options.AddOperationTransformer((operation, context, _) =>
             {
                 OpenApiDocumentConventions.DescribeSecurityOfOperation(operation, context);
+                OpenApiDocumentConventions.DescribeUnreadableRequestsOfOperation(operation, context);
                 return Task.CompletedTask;
             });
             options.AddSchemaTransformer((schema, context, _) =>

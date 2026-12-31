@@ -1,3 +1,4 @@
+import { touchesAnApi } from "./changedScenarios.ts";
 import { belongsToThePipeline, changesHowTestsRun, changesTheDesktopCheck, changesTheFormatCheck, groupsOfPipelineChange, type PipelineFiles } from "./pipelineChecks.ts";
 import { type DotnetProject, everyTestProject, testedProjects } from "./testedProjects.ts";
 
@@ -197,7 +198,7 @@ export function plan(
   const pipelineGroupsToRun = new Set(pipelineImpacts.flat());
   const impacts = changedFiles.flatMap((path) => impactOf(path, projects));
   const groups = new Set([...impacts.flatMap((impact) => impact.groups), ...pipelineGroupsToRun, ...meshGroupsOf(changedFiles)]);
-  if (changedFiles.some((path) => startsWithAny(path, simulatedPlatformInputs) && !neverServedByThePlatform.test(path))) {
+  if (changedFiles.some((path) => touchesAnApi(path) || (startsWithAny(path, simulatedPlatformInputs) && !neverServedByThePlatform.test(path)))) {
     groups.add("platform");
   }
   if (changedFiles.some((path) => startsWithAny(path, analysedCode) || sharedDotnetInputs.has(path))) {

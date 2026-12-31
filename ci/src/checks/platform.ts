@@ -15,6 +15,9 @@ const k3sImage = "rancher/k3s:v1.34.1-k3s1@sha256:5e0707cfd1239b358ef73f3254bc3e
 const craneImage = "gcr.io/go-containerregistry/crane:v0.22.1@sha256:1f968817b95790bed063f71175aa6b8ff879fa17064020415f3e18bb6e6a36e1";
 const simulatedPlatformImageTag = "local";
 const simulatedPlatformHost = "pricing.localtest.me";
+const uvImage = "ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9";
+const schemathesisVersion = "4.36.5";
+const schemathesisDependenciesUntil = "2026-12-28T00:00:00Z";
 const calibratedByATrader = "npx playwright test --project chromium --grep @calibration --retries 0 --reporter list";
 
 export async function helmInstallTest(pipeline: Pipeline): Promise<string> {
@@ -24,7 +27,7 @@ export async function helmInstallTest(pipeline: Pipeline): Promise<string> {
 export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, smokeTestPasses = 2, scenarios: string | null = null): Promise<string> {
   const [{ installed, images }, browser] = await Promise.all([
     installedPlatform(pipeline, "pricing-simulated-platform", ciImages, ciImagesUsername, ciImagesToken),
-    traderBrowser(pipeline).sync(),
+    withTheApiDocuments(pipeline, traderBrowser(pipeline)).sync(),
   ]);
   const tested = await signedIntoTheClusterOf(installed, browser)
     .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport([calibratedByATrader, smokeTests(smokeTestPasses), ...(scenarios ? [scenarios] : [])].join(" && ")))], { expect: ReturnType.Any })
@@ -76,6 +79,15 @@ function signedIntoTheClusterOf(installed: Container, browser: Container): Conta
     .withFile("/usr/local/bin/kubectl", installed.file("/usr/local/bin/kubectl"), { permissions: 0o755 })
     .withFile("/root/.kube/config", installed.file("/root/.kube/config"))
     .withEnvVariable("KUBECONFIG", "/root/.kube/config");
+}
+
+function withTheApiDocuments(pipeline: Pipeline, browser: Container): Container {
+  return browser
+    .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+    .withEnvVariable("UV_TOOL_BIN_DIR", "/usr/local/bin")
+    .withExec(["uv", "tool", "install", "--python", "3.13", "--exclude-newer", schemathesisDependenciesUntil, `schemathesis==${schemathesisVersion}`])
+    .withDirectory("/workspace/eng", pipeline.source.directory("eng"), { exclude: ["node_modules"] })
+    .withDirectory("/workspace/api", pipeline.source.directory("api"));
 }
 
 function traderBrowser(pipeline: Pipeline): Container {

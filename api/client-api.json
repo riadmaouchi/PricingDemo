@@ -150,6 +150,12 @@
             "content": {
               "application/problem+json": { }
             }
+          },
+          "400": {
+            "description": "A value of the request cannot be read.",
+            "content": {
+              "application/problem+json": { }
+            }
           }
         },
         "security": [
@@ -237,6 +243,18 @@
             "content": {
               "application/problem+json": { }
             }
+          },
+          "415": {
+            "description": "The body is not in a documented media type.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "404": {
+            "description": "The address names nothing: one of its parts does not have the expected form.",
+            "content": {
+              "application/problem+json": { }
+            }
           }
         },
         "security": [
@@ -302,6 +320,12 @@
             "content": {
               "application/problem+json": { }
             }
+          },
+          "400": {
+            "description": "A value of the request cannot be read.",
+            "content": {
+              "application/problem+json": { }
+            }
           }
         },
         "security": [
@@ -357,6 +381,12 @@
           },
           "429": {
             "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "400": {
+            "description": "A value of the request cannot be read.",
             "content": {
               "application/problem+json": { }
             }
@@ -448,6 +478,12 @@
             "content": {
               "application/problem+json": { }
             }
+          },
+          "400": {
+            "description": "A value of the request cannot be read.",
+            "content": {
+              "application/problem+json": { }
+            }
           }
         },
         "security": [
@@ -532,6 +568,12 @@
           },
           "429": {
             "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "415": {
+            "description": "The body is not in a documented media type.",
             "content": {
               "application/problem+json": { }
             }
@@ -671,6 +713,18 @@
             "content": {
               "application/problem+json": { }
             }
+          },
+          "415": {
+            "description": "The body is not in a documented media type.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "404": {
+            "description": "The address names nothing: one of its parts does not have the expected form.",
+            "content": {
+              "application/problem+json": { }
+            }
           }
         },
         "security": [
@@ -736,6 +790,12 @@
             "content": {
               "application/problem+json": { }
             }
+          },
+          "400": {
+            "description": "A value of the request cannot be read.",
+            "content": {
+              "application/problem+json": { }
+            }
           }
         },
         "security": [
@@ -798,6 +858,12 @@
           },
           "429": {
             "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "400": {
+            "description": "A value of the request cannot be read.",
             "content": {
               "application/problem+json": { }
             }

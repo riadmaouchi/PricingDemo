@@ -18,7 +18,7 @@ builder.Services.AddConventionalOpenApi(
     "Reference data of listed option contracts, browsable by chain and by keyset pagination.",
     InstrumentsApiScopes.All);
 builder.Services.AddProblemDetails();
-builder.Services.AddGrpc();
+builder.Services.AddGrpc(options => options.IgnoreUnknownServices = true);
 builder.Services.AddGrpcHealthChecks();
 if (!BuildTimeDocumentGeneration.IsRunning)
 {

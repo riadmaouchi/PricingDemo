@@ -1,7 +1,7 @@
 export type components = {
     schemas: {
         CalibrateUnderlyingPricingParametersRequest: {
-            underlyingSymbols: string[];
+            underlyingSymbols: null | string[];
         };
         CalibrationOutcomeResponse: {
             underlyingSymbol: string;

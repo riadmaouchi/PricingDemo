@@ -48,6 +48,7 @@ dotnet run --project src/Platform/AppHost -- --Messaging:Transport=RabbitMq
 dotnet format PricingDemo.slnx --verify-no-changes         # whitespace, style, import order, analyzers
 dotnet jb inspectcode PricingDemo.slnx --no-build --severity=WARNING --format=Sarif --output=.local/inspection/report.sarif
 node eng/addMigrationCommand.ts Instruments <MigrationName>
+DESK_URL=https://… node eng/apiConformanceCommand.ts   # ask the APIs generated requests against their documents; it writes random values, only on a platform it may spoil
 mise run desk:api-types   # regenerate the types of the REST answers from api/
 UPDATE_DESK_WIRE=1 dotnet test tests/Gateway.Tests -- --filter-class "*DeskWireTypesTests"   # regenerate the desk wire types
 ```

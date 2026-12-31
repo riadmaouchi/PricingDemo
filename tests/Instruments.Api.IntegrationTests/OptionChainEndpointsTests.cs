@@ -54,6 +54,14 @@ public sealed class OptionChainEndpointsTests(InstrumentsApiFactory factory) : I
     }
 
     [Fact]
+    public async Task A_listing_sent_without_a_body_is_refused_as_such_and_not_as_an_unknown_address()
+    {
+        using var response = await ClientWithScopes("instruments.write").PostAsync("/v1/option-chains", null, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.UnsupportedMediaType);
+    }
+
+    [Fact]
     public async Task Listed_chain_is_browsable_and_its_listing_is_published_on_the_bus_through_the_outbox()
     {
         var listingEvent = WaitForChainListedEventAsync("INTEGRATION");

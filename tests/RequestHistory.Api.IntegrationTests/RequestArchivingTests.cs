@@ -143,6 +143,24 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
         tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Theory]
+    [InlineData("/v1/requests/")]
+    [InlineData("/v1/requests/mark-outs")]
+    [InlineData("/v1/requests/client-profits")]
+    public async Task A_period_may_be_given_in_the_time_of_the_reader(string path)
+    {
+        var trader = TraderWithScopes("request-history.read");
+        await PublishAsync(Settled("Accepted", clientId: "client-far"));
+        await RequestsOnceArchivedAsync(trader, "?clientId=client-far", requests => requests.Length == 1);
+        var inNewYork = TimeSpan.FromHours(-5);
+        var period = $"settledFrom={Uri.EscapeDataString(SettledAt.AddDays(-1).ToOffset(inNewYork).ToString("O"))}&settledBefore={Uri.EscapeDataString(SettledAt.AddDays(1).ToOffset(inNewYork).ToString("O"))}";
+
+        var answer = await trader.GetAsync(new Uri($"{path}?{period}", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        answer.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("client-far");
+    }
+
     [Fact]
     public async Task The_desk_reads_what_it_earned_with_each_client_over_a_period_of_at_most_a_month()
     {

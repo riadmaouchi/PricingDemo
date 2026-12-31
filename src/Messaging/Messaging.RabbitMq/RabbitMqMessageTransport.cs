@@ -7,6 +7,8 @@ namespace Messaging.RabbitMq;
 
 public sealed class RabbitMqMessageTransport : IMessageTransport, IAsyncDisposable
 {
+    private const int MostRefusals = 3;
+
     private static readonly CreateChannelOptions WaitingForConfirmations = new(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true);
     private static readonly CreateChannelOptions WithoutConfirmations = new(publisherConfirmationsEnabled: false, publisherConfirmationTrackingEnabled: false);
 
@@ -30,16 +32,11 @@ public sealed class RabbitMqMessageTransport : IMessageTransport, IAsyncDisposab
     public async ValueTask SendAsync(OutgoingMessage message, CancellationToken cancellationToken)
     {
         await EnsureTopicExistsAsync(message.Topic, cancellationToken);
-        var channels = message.Topic.Guarantee == DeliveryGuarantee.Durable ? durableChannels : latestValueChannels;
-        await channels.PublishAsync(
-            async channel => await channel.BasicPublishAsync(
-                RabbitMqTopology.ExchangeOf(message.Topic),
-                RabbitMqTopology.AnyRoutingKey,
-                mandatory: false,
-                RabbitMqMessageProperties.Of(message),
-                message.Payload,
-                cancellationToken),
-            cancellationToken);
+        var refusals = 0;
+        while (!await IsAcceptedAsync(message, isLastAttempt: refusals == MostRefusals - 1, cancellationToken))
+        {
+            refusals++;
+        }
     }
 
     public async IAsyncEnumerable<IncomingMessage> ReceiveAsync(Subscription subscription, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -61,6 +58,28 @@ public sealed class RabbitMqMessageTransport : IMessageTransport, IAsyncDisposab
         if (connection.Current is { IsCompletedSuccessfully: true } opened)
         {
             await (await opened).DisposeAsync();
+        }
+    }
+
+    private async Task<bool> IsAcceptedAsync(OutgoingMessage message, bool isLastAttempt, CancellationToken cancellationToken)
+    {
+        var channels = message.Topic.Guarantee == DeliveryGuarantee.Durable ? durableChannels : latestValueChannels;
+        try
+        {
+            await channels.PublishAsync(
+                async channel => await channel.BasicPublishAsync(
+                    RabbitMqTopology.ExchangeOf(message.Topic),
+                    RabbitMqTopology.AnyRoutingKey,
+                    mandatory: false,
+                    RabbitMqMessageProperties.Of(message),
+                    message.Payload,
+                    cancellationToken),
+                cancellationToken);
+            return true;
+        }
+        catch (PublishException) when (!isLastAttempt)
+        {
+            return false;
         }
     }
 

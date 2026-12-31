@@ -50,31 +50,43 @@ public sealed partial class StreamingVenuePriceSource(
 
             LogConnected(stream.VenueName, underlyings.Length);
             var keepingAlive = KeepAliveAsync(session, options.ApplicationPingInterval, connection.Token);
-            var messageBuffer = new ArrayBufferWriter<byte>(ReceiveBufferSize);
-            while (session.State == WebSocketState.Open)
+            await foreach (var quote in ReadUntilLostAsync(session, followed, options.SilenceTimeout, connection.Token))
             {
-                if (!await TryReceiveWithinSilenceTimeoutAsync(session, messageBuffer, options.SilenceTimeout, timeProvider, connection.Token))
-                {
-                    LogConnectionLost(stream.VenueName);
-                    break;
-                }
-
-                var (spot, trades) = Read(stream, messageBuffer.WrittenSpan);
-                if (spot is { Price: > 0 } tick && followed.Contains(tick.UnderlyingSymbol))
-                {
-                    metrics.RecordVenueQuote(stream.VenueName, tick.UnderlyingSymbol);
-                    yield return new UnderlyingPriceQuote(tick.UnderlyingSymbol, tick.Price, tick.QuotedAt ?? timeProvider.GetUtcNow(), stream.VenueName, TradedQuantity: tick.TradedQuantity);
-                }
-
-                foreach (var trade in trades.Where(trade => trade.Price > 0 && followed.Contains(trade.UnderlyingSymbol)))
-                {
-                    yield return new UnderlyingPriceQuote(trade.UnderlyingSymbol, trade.Price, trade.QuotedAt ?? timeProvider.GetUtcNow(), stream.VenueName, TradedQuantity: trade.TradedQuantity, IsTradeOnly: true);
-                }
+                yield return quote;
             }
 
             await connection.CancelAsync();
             await keepingAlive.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             await Task.Delay(options.ReconnectionDelay, timeProvider, cancellationToken);
+        }
+    }
+
+    private async IAsyncEnumerable<UnderlyingPriceQuote> ReadUntilLostAsync(
+        ClientWebSocket session,
+        HashSet<string> followed,
+        TimeSpan silenceTimeout,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var messageBuffer = new ArrayBufferWriter<byte>(ReceiveBufferSize);
+        while (session.State == WebSocketState.Open)
+        {
+            if (!await TryReceiveWithinSilenceTimeoutAsync(session, messageBuffer, silenceTimeout, timeProvider, cancellationToken))
+            {
+                LogConnectionLost(stream.VenueName);
+                yield break;
+            }
+
+            var (spot, trades) = Read(stream, messageBuffer.WrittenSpan);
+            if (spot is { Price: > 0 } tick && followed.Contains(tick.UnderlyingSymbol))
+            {
+                metrics.RecordVenueQuote(stream.VenueName, tick.UnderlyingSymbol);
+                yield return new UnderlyingPriceQuote(tick.UnderlyingSymbol, tick.Price, tick.QuotedAt ?? timeProvider.GetUtcNow(), stream.VenueName, TradedQuantity: tick.TradedQuantity);
+            }
+
+            foreach (var trade in trades.Where(trade => trade.Price > 0 && followed.Contains(trade.UnderlyingSymbol)))
+            {
+                yield return new UnderlyingPriceQuote(trade.UnderlyingSymbol, trade.Price, trade.QuotedAt ?? timeProvider.GetUtcNow(), stream.VenueName, TradedQuantity: trade.TradedQuantity, IsTradeOnly: true);
+            }
         }
     }
 

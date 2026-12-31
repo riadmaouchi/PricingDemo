@@ -67,7 +67,7 @@ Selected with `Messaging:Transport` (`Nats`, `Redpanda`, `Dapr`, `EventHubs`, `R
 |---|---|---|---|---|---|
 | `LatestValueOnly` | Core pub/sub, queue group when competing | Compacted topic | Component semantics | Event hub with short retention (compaction only on Premium/Dedicated) | Fanout exchange; own queue, or one queue per group, whose prices expire after 5 seconds |
 | `Durable` + `Competing` | JetStream durable pull consumer | Consumer group, offset stored on ack and committed every second | Component `messaging`, `consumerGroup={appID}` | As Redpanda | Quorum queue per group, first filled from the history of the topic |
-| `Durable` + `Broadcast` | JetStream ordered consumer | One group per instance | Component `messaging-broadcast`, `consumerGroup={uuid}` | As Redpanda (Kafka groups are created on demand) | Exclusive queue per instance |
+| `Durable` + `Broadcast` | JetStream ordered consumer | Every partition read by each instance, without a group | Component `messaging-broadcast`, `consumerGroup={uuid}` | As Redpanda | Exclusive queue per instance |
 
 Event hubs are infrastructure (Bicep, emulator configuration): services never create them, and a namespace tier limits their number (Standard 10, emulator 10).
 

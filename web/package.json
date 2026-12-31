@@ -44,7 +44,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-error-boundary": "6.1.7",
-    "react-grid-layout": "2.4.0",
+    "react-grid-layout": "3.1.0",
     "react-i18next": "18.0.5",
     "react-resizable-panels": "4.28.1",
     "regexparam": "3.0.0",

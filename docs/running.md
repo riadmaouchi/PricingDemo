@@ -202,7 +202,7 @@ A 16 GB Mac cannot run the full stack. The `workstation` environment ([`deploy/e
 | Service | URL | Access |
 |---|---|---|
 | Desk | https://pricing.localtest.me:8443 | `trader` / `trader` (password change asked at first sign-in), `trader-webkit` for the WebKit end-to-end tests |
-| Keycloak | https://identity.pricing.localtest.me:8443/admin | `platform-admin`, password printed by `platform:open` |
+| Keycloak | https://identity.pricing.localtest.me:8443/admin | `platform-admin`, password read with the command that `platform:open` prints |
 | Grafana (monitoring on) | https://grafana.pricing.localtest.me:8443 | `admin`, password printed by `platform:open` |
 | Argo CD | `kubectl -n argocd port-forward service/argo-cd-argocd-server 8081:80`, then http://localhost:8081 | `admin`, password printed by `platform:open` |
 | Harbor (`harbor: true`) | `kubectl -n harbor port-forward svc/harbor 8081:80` | `admin` |

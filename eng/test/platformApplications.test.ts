@@ -44,6 +44,16 @@ describe("platform applications", () => {
     assert.deepEqual(mergedInto({ list: [1], keep: 1 }, { list: [2] }), { list: [2], keep: 1 });
   });
 
+  it("merges values without changing what it was given nor what every object inherits", () => {
+    const target = { server: { replicas: 1, port: 80 } };
+
+    const merged = mergedInto(target, JSON.parse('{"server":{"replicas":2},"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}}}'));
+
+    assert.deepEqual(merged.server, { replicas: 2, port: 80 });
+    assert.deepEqual(target, { server: { replicas: 1, port: 80 } });
+    assert.equal(({} as { polluted?: boolean }).polluted, undefined);
+  });
+
   it("fills the two Helm chart proxies with the Argo CD values and the platform applications", () => {
     const manifests = continuousDeliveryManifests({
       manifestsYaml: "kind: HelmChartProxy\nspec:\n  valuesTemplate: ARGO_CD_VALUES\n---\nkind: HelmChartProxy\nspec:\n  valuesTemplate: PLATFORM_APPLICATIONS\n---\nkind: HelmChartProxy\nspec:\n  valuesTemplate: kept\n",

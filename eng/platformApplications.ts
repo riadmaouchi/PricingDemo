@@ -55,19 +55,15 @@ export function platformApplicationsValues(releases: readonly HelmfileRelease[],
 const isValues = (value: unknown): value is Values => value !== null && typeof value === "object" && !Array.isArray(value);
 
 export function mergedInto(target: Values, overrides: Values): Values {
-  for (const [key, value] of Object.entries(overrides)) {
-    const current = target[key];
-    if (isValues(value) && isValues(current)) {
-      mergedInto(current, value);
-    } else {
-      target[key] = value;
-    }
-  }
-  return target;
+  const merged = Object.entries(overrides).map(([key, value]) => {
+    const current = Object.hasOwn(target, key) ? target[key] : undefined;
+    return [key, isValues(value) && isValues(current) ? mergedInto(current, value) : value] as const;
+  });
+  return { ...target, ...Object.fromEntries(merged) };
 }
 
 export function workstationArgoCdValues(argoCdValues: Values, workstationOverrides: Values, deploymentRepository: string): Values {
-  const values = mergedInto(structuredClone(argoCdValues), workstationOverrides);
+  const values = structuredClone(mergedInto(argoCdValues, workstationOverrides));
   const configs = (values.configs ?? {}) as Values;
   values.configs = configs;
   configs.params = { ...((configs.params ?? {}) as Values), "controller.repo.server.timeout.seconds": "600" };

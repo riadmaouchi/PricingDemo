@@ -13,8 +13,8 @@ describe("delivery checkout", () => {
       commit,
       linkedState: { link: `/tmp/pricing-delivery/${commit}/.local`, target: "/work/PricingDemo/.local" },
     });
-    assert.deepEqual(worktreeAddArguments("/work/PricingDemo", checkout), ["-C", "/work/PricingDemo", "worktree", "add", "--detach", "--force", `/tmp/pricing-delivery/${commit}`, commit]);
-    assert.deepEqual(worktreeRemoveArguments("/work/PricingDemo", checkout), ["-C", "/work/PricingDemo", "worktree", "remove", "--force", `/tmp/pricing-delivery/${commit}`]);
+    assert.deepEqual(worktreeAddArguments(checkout), ["worktree", "add", "--detach", "--force", `/tmp/pricing-delivery/${commit}`, commit]);
+    assert.deepEqual(worktreeRemoveArguments(checkout), ["worktree", "remove", "--force", `/tmp/pricing-delivery/${commit}`]);
   });
 
   it("refuses anything that is not a commit", () => {
@@ -40,7 +40,7 @@ describe("delivery checkout", () => {
     assert.throws(() => deliveredCommitOf("--upload-pack=touch /tmp/x", references, commits), /Not a branch, tag or commit/);
     assert.throws(() => deliveredCommitOf("HEAD~2", references, commits), /Not a branch, tag or commit/);
     assert.throws(() => deliveredCommitOf("abc", references, commits), /Not a branch, tag or commit/);
-    assert.deepEqual(referenceListArguments("/work"), ["-C", "/work", "for-each-ref", "--format=%(refname:short) %(objectname) %(*objectname)", "refs/heads", "refs/remotes", "refs/tags"]);
+    assert.deepEqual(referenceListArguments, ["for-each-ref", "--format=%(refname:short) %(objectname) %(*objectname)", "refs/heads", "refs/remotes", "refs/tags"]);
   });
 });
 

@@ -7,7 +7,7 @@ export const isWithin = (skewSeconds: number, maximum: number) => Math.abs(skewS
 export const setClockCommandAt = (hostMilliseconds: number) => `sudo date -u -s @${Math.floor(hostMilliseconds / 1000)} >/dev/null`;
 
 function skewSeconds(): number {
-  const machineSeconds = Number(inMachineOrNothing("date +%s").replace("\r", ""));
+  const machineSeconds = Number(inMachineOrNothing("date +%s").trim());
   return Math.floor(Date.now() / 1000) - machineSeconds;
 }
 

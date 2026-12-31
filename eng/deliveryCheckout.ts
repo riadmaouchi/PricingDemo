@@ -14,17 +14,15 @@ export function deliveryCheckoutOf(repositoryRoot: string, temporaryDirectory: s
   return { directory, commit, linkedState: { link: join(directory, ".local"), target: join(repositoryRoot, ".local") } };
 }
 
-export function worktreeAddArguments(repositoryRoot: string, checkout: DeliveryCheckout): string[] {
-  return ["-C", repositoryRoot, "worktree", "add", "--detach", "--force", checkout.directory, checkout.commit];
+export function worktreeAddArguments(checkout: DeliveryCheckout): string[] {
+  return ["worktree", "add", "--detach", "--force", checkout.directory, checkout.commit];
 }
 
-export function worktreeRemoveArguments(repositoryRoot: string, checkout: DeliveryCheckout): string[] {
-  return ["-C", repositoryRoot, "worktree", "remove", "--force", checkout.directory];
+export function worktreeRemoveArguments(checkout: DeliveryCheckout): string[] {
+  return ["worktree", "remove", "--force", checkout.directory];
 }
 
-export const referenceListArguments = (repositoryRoot: string) => [
-  "-C",
-  repositoryRoot,
+export const referenceListArguments = [
   "for-each-ref",
   "--format=%(refname:short) %(objectname) %(*objectname)",
   "refs/heads",

@@ -18,6 +18,7 @@
 [![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
 [![Security review](https://github.com/riadmaouchi/PricingDemo/actions/workflows/security-review.yml/badge.svg?branch=main)](https://github.com/riadmaouchi/PricingDemo/actions/workflows/security-review.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/riadmaouchi/PricingDemo/badge)](https://scorecard.dev/viewer/?uri=github.com/riadmaouchi/PricingDemo)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19116/badge)](https://www.bestpractices.dev/projects/19116)
 [![Rules proved](https://img.shields.io/endpoint?url=https%3A%2F%2Friadmaouchi.github.io%2FPricingDemo%2Fbadges%2Frules.json)](https://riadmaouchi.github.io/PricingDemo/)
 [![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Friadmaouchi.github.io%2FPricingDemo%2Fbadges%2Fmutation.json&logo=stryker)](docs/quality.md)
 [![Release](https://img.shields.io/github/v/release/riadmaouchi/PricingDemo?sort=semver)](https://github.com/riadmaouchi/PricingDemo/releases)

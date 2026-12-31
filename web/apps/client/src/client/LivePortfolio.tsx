@@ -3,6 +3,7 @@ import { quoteRequestOf } from "@pricing/desk-kit/chains/quoteRequests";
 import { buildStrikeRows } from "@pricing/desk-kit/chains/strikeRows";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import { type ChainSelection, useOptionChainStream } from "@pricing/desk-kit/chains/useOptionChainStream";
+import { signOf } from "@pricing/desk-kit/desk/amountSign";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { chainNameOf } from "@pricing/desk-kit/i18n/optionNames";
 import type { QuotedOptionRequest } from "@pricing/desk-kit/quotes/quoteStreams";
@@ -64,8 +65,6 @@ export function closingRequestOf(line: PortfolioLine, board: TraderBoard | undef
     }
   );
 }
-
-const signOf = (amount: number) => (amount > 0 ? "positive" : amount < 0 ? "negative" : "flat");
 
 type LivePortfolioProps = {
   portfolio: Portfolio;

@@ -9,6 +9,7 @@ import {
   atTheMoneyVolatilityOf,
   changeOverADayOf,
   describeSpotHistory,
+  directionOf,
   sparklineOf,
   useSpotHistory,
 } from "./spotHistory";
@@ -40,7 +41,7 @@ export function UnderlyingHero({
   const prices = [...(history?.Prices ?? []), ...(context.spot === null ? [] : [context.spot])];
   const sparkline = sparklineOf(prices, sparklineWidth, sparklineHeight);
   const atTheMoneyVolatility = atTheMoneyVolatilityOf(rows, context.forward ?? context.spot ?? Number.NaN);
-  const direction = change === null || change.amount === 0 ? "flat" : change.amount > 0 ? "up" : "down";
+  const direction = directionOf(change);
   const figures = [
     ["atTheMoneyVolatility", atTheMoneyVolatility === null ? "—" : formatters.volatility.format(atTheMoneyVolatility)],
     ["forward", context.forward === null ? "—" : formatters.price.format(context.forward)],

@@ -8,7 +8,7 @@ export function priceImprovementOf(
   tradedSide: ClientSide,
   tradedPrice: number,
 ) {
-  if (seen === null || seen.requestId !== requestId || seen.side !== tradedSide || !Number.isFinite(seen.price)) {
+  if (seen?.requestId !== requestId || seen.side !== tradedSide || !Number.isFinite(seen.price)) {
     return null;
   }
   return tradedSide === "Buy" ? seen.price - tradedPrice : tradedPrice - seen.price;

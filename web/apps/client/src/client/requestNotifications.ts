@@ -44,7 +44,7 @@ export function clientNotificationKindOf(
   if (current === null) {
     return null;
   }
-  if (previous === null || previous.RequestId !== current.RequestId) {
+  if (previous?.RequestId !== current.RequestId) {
     return isOpen(current) ? "sent" : null;
   }
   if (isOpen(previous) && !isOpen(current)) {

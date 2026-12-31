@@ -73,9 +73,7 @@ export function PriceRequestBar({ onShowChain, readExpiries = listedExpiriesOf }
       </div>
       <div className="price-request-bar-outcome" aria-live="polite">
         {read && <ReadingNotes read={read} />}
-        {complete && expiries.data && expiries.data.length === 0 && (
-          <p>{t("client.inWords.noUnderlying", { underlying })}</p>
-        )}
+        {complete && expiries.data?.length === 0 && <p>{t("client.inWords.noUnderlying", { underlying })}</p>}
         {complete && expiries.data && expiries.data.length > 0 && expiryDate === null && (
           <p>{t("client.inWords.noExpiry", { underlying })}</p>
         )}

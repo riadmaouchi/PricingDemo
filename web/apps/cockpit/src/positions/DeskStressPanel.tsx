@@ -1,4 +1,5 @@
 import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
+import { signOf } from "@pricing/desk-kit/desk/amountSign";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
 import type { DeskStressMessage } from "@pricing/desk-kit/wire/deskWire.generated";
@@ -25,7 +26,6 @@ function StressGrid({ stress }: Readonly<{ stress: DeskStressMessage }>) {
   const spotMove = (percent: number) => `${percent > 0 ? "+" : ""}${formatters.percent.format(percent / 100)}`;
   const isWorst = (move: StressMove) =>
     move.spotMoveInPercent === worst?.spotMoveInPercent && move.volatilityMoveInPoints === worst.volatilityMoveInPoints;
-  const signOf = (value: number) => (value > 0 ? "positive" : value < 0 ? "negative" : "flat");
   return (
     <>
       <fieldset className="desk-stress-scope" aria-label={t("positions.stress.scope")}>

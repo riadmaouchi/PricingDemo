@@ -1,12 +1,13 @@
 using AppHost;
 using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.JavaScript;
+using Microsoft.Extensions.Configuration;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 var transportKind = builder.Configuration["Messaging:Transport"] ?? "Nats";
-var isTokenOnATestNetwork = bool.TryParse(builder.Configuration["TokenLedger:OnATestNetwork"], out var onATestNetwork) && onATestNetwork;
-var isMarketSimulated = bool.TryParse(builder.Configuration["Market:Simulated"], out var simulated) && simulated;
+var isTokenOnATestNetwork = IsOn(builder.Configuration, "TokenLedger:OnATestNetwork");
+var isMarketSimulated = IsOn(builder.Configuration, "Market:Simulated");
 var messagingTransport = MessagingTransportResources.AddConfiguredTransport(builder, transportKind);
 
 var postgres = builder.AddPostgres("postgres").WithDataVolume().WithPgWeb();
@@ -156,7 +157,7 @@ if (builder.Configuration["MarketData:Alpaca:ApiKeyId"] is { Length: > 0 } alpac
     instrumentsApi.WithEnvironment("Catalogs__Alpaca__ApiKeyId", alpacaKey).WithEnvironment("Catalogs__Alpaca__ApiSecretKey", alpacaSecret);
 }
 
-var isQuotingOnItsOwnSilos = bool.TryParse(builder.Configuration["Silo:QuotingOnItsOwn"], out var quotesApart) && quotesApart;
+var isQuotingOnItsOwnSilos = IsOn(builder.Configuration, "Silo:QuotingOnItsOwn");
 var pricingSilo = SiloPlaying(isQuotingOnItsOwnSilos ? "Pricing" : "PricingAndQuoting", "pricing-silo");
 if (isQuotingOnItsOwnSilos)
 {
@@ -164,7 +165,7 @@ if (isQuotingOnItsOwnSilos)
 }
 
 var foundryResource = builder.Configuration["TraderAgent:FoundryResource"];
-var isAssistantSimulated = bool.TryParse(builder.Configuration["TraderAgent:SimulatesTheModel"], out var simulatesTheModel) && simulatesTheModel;
+var isAssistantSimulated = IsOn(builder.Configuration, "TraderAgent:SimulatesTheModel");
 var isAssistantOffered = isAssistantSimulated || !string.IsNullOrWhiteSpace(foundryResource);
 tokenLedgerApi.WithReference(orleans.AsClient()).WaitFor(pricingSilo);
 
@@ -315,4 +316,6 @@ internal static partial class Program
 internal static partial class Program
 {
     private const string AuthorityVariable = "Authentication__Authority";
+
+    private static bool IsOn(ConfigurationManager configuration, string setting) => bool.TryParse(configuration[setting], out var isOn) && isOn;
 }

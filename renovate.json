@@ -183,6 +183,22 @@
       "enabled": false
     },
     {
+      "description": "A request that only moves Squawk holds no migration for it to read: it is tried by hand on one before it is merged",
+      "matchPackageNames": [
+        "squawk-cli"
+      ],
+      "groupName": "Squawk",
+      "automerge": false
+    },
+    {
+      "description": "Schemathesis is installed with the dependencies published before schemathesisDependenciesUntil (ci/src/checks/platform.ts): the date is moved by hand in the same request",
+      "matchPackageNames": [
+        "schemathesis"
+      ],
+      "groupName": "Schemathesis",
+      "automerge": false
+    },
+    {
       "description": "A minor version of the Solidity compiler changes the language and the compiled contract, which is compiled again by hand",
       "matchPackageNames": [
         "solc"
@@ -288,6 +304,30 @@
         "Image = \"(?<depName>[^:\"]+):(?<currentValue>[^@\"]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Squawk, which reads the SQL of the new migrations",
+      "managerFilePatterns": [
+        "/^ci/src/.+\\.ts$/"
+      ],
+      "matchStrings": [
+        "const squawkVersion = \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "squawk-cli",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "Schemathesis, which plays the documents of the APIs",
+      "managerFilePatterns": [
+        "/^ci/src/.+\\.ts$/"
+      ],
+      "matchStrings": [
+        "const schemathesisVersion = \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "schemathesis",
+      "datasourceTemplate": "pypi"
     }
   ],
   "semanticCommits": "enabled",

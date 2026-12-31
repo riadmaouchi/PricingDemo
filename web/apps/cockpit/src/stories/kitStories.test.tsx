@@ -6,10 +6,22 @@ import * as badges from "./Badge.stories";
 import * as buttons from "./Button.stories";
 import { deskStoriesPreview, storyThemes } from "./deskStoriesPreview";
 import * as inputs from "./Input.stories";
+import * as limits from "./LimitUsages.stories";
+import * as scales from "./PriceScale.stories";
 import * as segmented from "./SegmentedControl.stories";
 import * as states from "./States.stories";
+import * as prices from "./TicketPrices.stories";
 
-const kit = { Button: buttons, Badge: badges, Input: inputs, Segmented: segmented, States: states };
+const kit = {
+  Button: buttons,
+  Badge: badges,
+  Input: inputs,
+  Segmented: segmented,
+  States: states,
+  "Limit usages": limits,
+  "Price scale": scales,
+  "Ticket prices": prices,
+};
 
 type ComposedStory = (props: Record<string, never>) => ReactNode;
 
@@ -22,14 +34,21 @@ function storiesIn(theme: (typeof storyThemes)[number]): [string, ComposedStory]
   );
 }
 
-describe("stories of the kit", () => {
-  it("draws every state of every component of the kit", () => {
+describe("stories of the cockpit", () => {
+  it("draws every state of every component that has a story", () => {
     const names = storiesIn("terminal").map(([name]) => name);
 
     expect(names).toEqual(
-      expect.arrayContaining(["Button/Disabled", "Input/Invalid", "States/Unavailable", "States/Loading"]),
+      expect.arrayContaining([
+        "Button/Disabled",
+        "Input/Invalid",
+        "States/Unavailable",
+        "States/Loading",
+        "Limit usages/CloseAndBeyond",
+        "Ticket prices/Quoted",
+      ]),
     );
-    expect(names.length).toBeGreaterThanOrEqual(19);
+    expect(names.length).toBeGreaterThanOrEqual(28);
   });
 
   it.each(storyThemes)(

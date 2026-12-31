@@ -4,6 +4,7 @@ import { askForAPrice, openTheTicketOfTheCallAtTheMoney, openTheTicketOfThePutAt
 import { buyAtTheAsk, chooseTheTestExpiry, sellAtTheBid } from "../e2e/desk";
 import { test } from "../e2e/people";
 import { deskView, viewSettled } from "../e2e/signIn";
+import { readInEnglish, skipTheGuide } from "./capturedPages";
 
 const screensDirectory = new URL("../../site/src/assets/screens/", import.meta.url);
 const screenFile = (name: string) => fileURLToPath(new URL(`${name}.png`, screensDirectory));
@@ -21,29 +22,10 @@ const cockpitViews = [
   ["operations", "Operations"],
 ] as const;
 
-async function readInEnglish(page: Page, theme: string) {
-  await page.evaluate((chosenTheme) => {
-    window.localStorage.setItem("pricing-desk.language", "en");
-    window.localStorage.setItem("pricing-desk.theme", chosenTheme);
-  }, theme);
-  await page.reload();
-}
-
 async function capture(page: Page, name: string) {
   await viewSettled(page);
   await page.waitForTimeout(pricesSettled);
   await page.screenshot({ path: screenFile(name) });
-}
-
-async function skipTheGuide(client: Page) {
-  const skip = client.getByRole("button", { name: /^(Passer le guide|Skip the guide)$/ });
-  const isShown = await skip.waitFor({ timeout: 5_000 }).then(
-    () => true,
-    () => false,
-  );
-  if (isShown) {
-    await skip.click();
-  }
 }
 
 test("a client trades first, so the screens have something to tell", async ({ client }) => {

@@ -75,7 +75,7 @@ jobs:
             --ci-images-username=github-actions
             --ci-images-token=env:CI_IMAGES_TOKEN
             export --path=site-screens
-      - name: Screens to look at, then to commit in site/src/assets/screens
+      - name: Screens and films to look at, then to commit in site/src/assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-screens

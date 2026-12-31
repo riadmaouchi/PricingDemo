@@ -11,6 +11,7 @@ import { platformImages } from "./imageRecipes.js";
 import type { Pipeline } from "./pipeline.js";
 import { previouslyBuiltImage } from "./publishedImages.js";
 
+const ffmpegImage = "linuxserver/ffmpeg:version-9.1-cli@sha256:03edd818f750c2b144872eac9de11396efec9502fecebe4ad3491c84382dd07d";
 const registryImage = "registry:3.0.0@sha256:6c5666b861f3505b116bb9aa9b25175e71210414bd010d92035ff64018f9457e";
 const k3sImage = "rancher/k3s:v1.34.1-k3s1@sha256:5e0707cfd1239b358ef73f3254bc3eadc027dd30cd5ec6ca41e29e47652a1b8c";
 const craneImage = "gcr.io/go-containerregistry/crane:v0.22.1@sha256:1f968817b95790bed063f71175aa6b8ff879fa17064020415f3e18bb6e6a36e1";
@@ -54,7 +55,20 @@ export async function screensOfTheProjectSite(pipeline: Pipeline, ciImages = "",
   if ((await captured.exitCode()) !== 0) {
     throw new Error(`${await captured.stdout()}\n${await captured.stderr()}`);
   }
-  return captured.directory("/site/src/assets/screens");
+  return dag
+    .directory()
+    .withDirectory("screens", captured.directory("/site/src/assets/screens"))
+    .withDirectory("films", animatedPictures(captured.directory("/site/src/assets/films")));
+}
+
+function animatedPictures(films: Directory): Directory {
+  return dag
+    .container()
+    .from(ffmpegImage)
+    .withDirectory("/films", films)
+    .withWorkdir("/films")
+    .withExec(["sh", "-c", 'set -e; mkdir /animated; for film in *.webm; do ffmpeg -loglevel error -i "$film" -vf fps=8,scale=1000:-2 -loop 0 -quality 80 "/animated/${film%.webm}.webp"; done'])
+    .directory("/animated");
 }
 
 export async function recoveryAndRestoreTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {

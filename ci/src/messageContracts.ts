@@ -18,8 +18,15 @@ export interface MessageContract {
 
 export type MessageContracts = Record<string, MessageContract>;
 
+function writtenTypesOf(schema: MessageSchema): string[] {
+  if (schema.type !== undefined) {
+    return [schema.type].flat();
+  }
+  return schema.enum === undefined ? [] : ["string"];
+}
+
 const typesOf = (schema: MessageSchema): string[] => {
-  const types = schema.type === undefined ? (schema.enum === undefined ? [] : ["string"]) : [schema.type].flat();
+  const types = writtenTypesOf(schema);
   return [...new Set([...types, ...(schema.$ref === undefined ? [] : [schema.$ref]), ...(schema.format === undefined ? [] : [schema.format]), ...(schema.enum?.includes(null) ? ["null"] : [])])].sort((left, right) => left.localeCompare(right));
 };
 
@@ -32,8 +39,10 @@ function breaksBetween(published: MessageSchema, current: MessageSchema, path: s
   }
   const breaks: string[] = [];
   const [knownValues, currentValues] = [valuesOf(published), valuesOf(current)];
-  breaks.push(...currentValues.filter((value) => !knownValues.includes(value)).map((value) => `${path} may now be ${value}, which the readers in place refuse`));
-  breaks.push(...knownValues.filter((value) => !currentValues.includes(value)).map((value) => `${path} may no longer be ${value}, which messages already sent carry`));
+  breaks.push(
+    ...currentValues.filter((value) => !knownValues.includes(value)).map((value) => `${path} may now be ${value}, which the readers in place refuse`),
+    ...knownValues.filter((value) => !currentValues.includes(value)).map((value) => `${path} may no longer be ${value}, which messages already sent carry`),
+  );
   const [knownFields, currentFields] = [published.properties ?? {}, current.properties ?? {}];
   for (const [name, field] of Object.entries(knownFields)) {
     const kept = currentFields[name];

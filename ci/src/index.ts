@@ -27,7 +27,7 @@ import { reportWatches } from "./checks/watches.js";
 import { scenariosAfterTheSmokeTests, smokeTestPassesOf } from "./platformInstall.js";
 import { againWhenADownloadIsRefused } from "./refusedDownloads.js";
 import { mergedSarif } from "./sarifReports.js";
-import { groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
+import { failureTold, groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 
 const checkGroups = ["quality", "concurrency", "mutation", "mutation-pricing-grains", "mutation-quoting-grains", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery", "mesh", "watches"];
 
@@ -137,7 +137,7 @@ export class PricingPlatform {
       }, (seconds) => setTimeout(seconds * 1000));
     } catch (groupError) {
       passed = false;
-      detail = groupError instanceof Error ? groupError.message : String(groupError);
+      detail = failureTold(groupError);
     }
     let reports = dag.directory();
     const outcomes: TestRunOutcome[] = [];

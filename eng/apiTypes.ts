@@ -15,8 +15,8 @@ export const documentsReadByTheDesk = [
 export const typesFileOf = (document: string) => `web/packages/desk-kit/src/wire/${document.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())}.generated.ts`;
 
 const isWrittenAsNumber = (schema: SchemaObject) => {
-  const types = [(schema as { type?: string | string[] }).type ?? []].flat();
-  return types.includes("string") && (types.includes("number") || types.includes("integer"));
+  const types = new Set([(schema as { type?: string | string[] }).type ?? []].flat());
+  return types.has("string") && (types.has("number") || types.has("integer"));
 };
 
 function asNumber(schema: SchemaObject): ts.TypeNode | undefined {
@@ -36,8 +36,8 @@ export async function typesOf(document: string): Promise<string> {
     rootTypesNoSchemaPrefix: true,
     transform: (schema) => asNumber(schema),
   });
-  const emptyDeclarations = ["paths", "webhooks", "$defs", "operations"];
-  const declarations = nodes.filter((node) => ts.isTypeAliasDeclaration(node) && !emptyDeclarations.includes(node.name.text));
+  const emptyDeclarations = new Set(["paths", "webhooks", "$defs", "operations"]);
+  const declarations = nodes.filter((node) => ts.isTypeAliasDeclaration(node) && !emptyDeclarations.has(node.name.text));
   const printer = ts.createPrinter({ removeComments: true });
   const file = ts.createSourceFile("types.ts", "", ts.ScriptTarget.Latest);
   return `${declarations.map((declaration) => printer.printNode(ts.EmitHint.Unspecified, declaration, file)).join("\n")}\n`;

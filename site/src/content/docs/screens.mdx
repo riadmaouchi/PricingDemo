@@ -1,13 +1,32 @@
 ---
 title: Screens
-description: "The trader's cockpit and the client site, captured on the running platform with a live market."
+description: "The trader's cockpit and the client site, captured and filmed on the running platform with a simulated market."
 tableOfContents: false
 ---
 
 import { TabItem, Tabs } from "@astrojs/starlight/components";
+import ScreenFilm from "../../components/ScreenFilm.astro";
 import ScreenGallery from "../../components/ScreenGallery.astro";
 
-Two front doors to one platform (decision 0030): the cockpit, where a trader sees everything the desk knows and prices what clients ask for, and the client site, which shows a client only what a client may see. Both were captured on the workstation platform with the live market of the venues; click a screen to see it at full size.
+Two front doors to one platform (decision 0030): the cockpit, where a trader sees everything the desk knows and prices what clients ask for, and the client site, which shows a client only what a client may see. Both were captured on a platform installed for the occasion, with a simulated market: no price here comes from a venue, which is why the status bar counts no venue. Click a screen to see it at full size.
+
+## Two scenes
+
+<ScreenFilm
+  film="client-buys-an-option"
+  still="client-trade"
+  title="A client asks for a price and buys"
+  caption="The client picks a call, asks for a price on two contracts, watches it refresh, holds the button to buy and reads the confirmation."
+/>
+
+<ScreenFilm
+  film="trader-prices-a-request"
+  still="cockpit-requests-terminal"
+  title="A trader prices a request"
+  caption="The request reaches the inbox, the trader opens it and raises its volatility by half a point: the price the client sees moves with it."
+/>
+
+Close a scene to stop it. A reader who asked their system for less motion sees a still picture instead.
 
 ## The trader's cockpit
 
@@ -15,22 +34,28 @@ Two front doors to one platform (decision 0030): the cockpit, where a trader see
   <TabItem label="Terminal">
     <ScreenGallery
       screens={[
-        { file: "cockpit-chain-terminal", caption: "An option chain valued live: market and model side by side, the smile fitted on the venues, the strike inspected against each venue." },
-        { file: "cockpit-requests-terminal", caption: "The inbox of requests for stream: the oldest deadline first, each price against the desk fair and the screen, one key to act." },
-        { file: "cockpit-positions-terminal", caption: "Desk positions, marked at the market and at the desk fair, with the profit and loss explained by its greeks." },
-        { file: "cockpit-parameters-terminal", caption: "Pricing parameters and desk volatility marks, every change a revision with its author and its reason." },
-        { file: "cockpit-markets-terminal", caption: "The composite spot venue by venue, and which venues answered the last synchronisation." },
+        { file: "cockpit-station-terminal", caption: "The trading station: the requests to answer, the chain, the positions and the ticket on one screen, the price given in volatility first." },
+        { file: "cockpit-requests-terminal", caption: "The inbox of requests for stream: the shortest time left first, each price against the desk fair value and the screen." },
+        { file: "cockpit-chain-terminal", caption: "The whole option chain, the volatility smile above it: market and model side by side, and the detail of the strike chosen." },
+        { file: "cockpit-positions-terminal", caption: "Desk positions: the one-day value at risk, the days and the past crises that would cost the book the most, then the stress scenarios." },
+        { file: "cockpit-review-terminal", caption: "The review: what changed since the last session, the result, the fullest limits and the marks still held." },
+        { file: "cockpit-workspaces-terminal", caption: "A personal workspace: the trader chooses the widgets, their place and their size." },
+        { file: "cockpit-parameters-terminal", caption: "Pricing parameters, desk marks and automatic pricing rules, which can be compared on past requests before they are used." },
+        { file: "cockpit-operations-terminal", caption: "The operations of the desk: past parameters and marks, pricing rules, tokens, reference data and sources." },
       ]}
     />
   </TabItem>
   <TabItem label="Day">
     <ScreenGallery
       screens={[
-        { file: "cockpit-chain-day", caption: "The option chain in the day theme." },
+        { file: "cockpit-station-day", caption: "The trading station in the day theme." },
         { file: "cockpit-requests-day", caption: "The inbox in the day theme." },
+        { file: "cockpit-chain-day", caption: "The option chain in the day theme." },
         { file: "cockpit-positions-day", caption: "Desk positions in the day theme." },
-        { file: "cockpit-parameters-day", caption: "Parameters and marks in the day theme." },
-        { file: "cockpit-markets-day", caption: "Markets in the day theme." },
+        { file: "cockpit-review-day", caption: "The review in the day theme." },
+        { file: "cockpit-workspaces-day", caption: "A personal workspace in the day theme." },
+        { file: "cockpit-parameters-day", caption: "Parameters, marks and rules in the day theme." },
+        { file: "cockpit-operations-day", caption: "The operations of the desk in the day theme." },
       ]}
     />
   </TabItem>
@@ -41,9 +66,9 @@ Two front doors to one platform (decision 0030): the cockpit, where a trader see
 <ScreenGallery
   columns={2}
   screens={[
-    { file: "client-trade", caption: "Trade: the chain of an underlying, a ticket that streams an executable price, and the trade confirmed against the price clicked." },
-    { file: "client-portfolio", caption: "Portfolio: positions as cards, the value and the profit of the day, the expiries ahead." },
-    { file: "client-markets", caption: "Markets: every underlying as a card with its move over a day." },
-    { file: "client-phone", caption: "The same site on a phone: every section fits the screen." },
+    { file: "client-simple", caption: "Simple mode: the client aims at a price on a date and compares three ways to trade it, with the cost, the possible loss and the chance of profit." },
+    { file: "client-trade", caption: "Expert mode: the whole chain with indicative prices, and a ticket to ask for an executable one." },
+    { file: "client-portfolio", caption: "Portfolio: the value, the profit and loss, the next expiry, and what a move of the market would change." },
+    { file: "client-phone", caption: "The same site on a phone." },
   ]}
 />

@@ -39,7 +39,8 @@ export function compiledContract(source: string, name: string): string {
   if (contract === undefined || errors.length > 0) {
     throw new Error(errors.map(({ formattedMessage }) => formattedMessage).join("\n") || `${file} holds no contract named ${name}`);
   }
-  return `${JSON.stringify({ abi: contract.abi, bytecode: `0x${contract.evm.bytecode.object}` }, null, 2)}\n`;
+  const bytecode = `0x${contract.evm.bytecode.object}`;
+  return `${JSON.stringify({ abi: contract.abi, bytecode }, null, 2)}\n`;
 }
 
 function importedSource(path: string): { contents: string } | { error: string } {

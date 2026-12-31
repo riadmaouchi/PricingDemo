@@ -2,6 +2,7 @@ language: en-US
 tone_instructions: "Be brief and concrete: name the input or the state that fails, then the fix. No praise, no summary of the change."
 reviews:
   profile: quiet
+  enable_prompt_for_ai_agents: false
   high_level_summary: false
   sequence_diagrams: false
   estimate_code_review_effort: false
@@ -11,13 +12,13 @@ reviews:
   suggested_reviewers: false
   in_progress_fortune: false
   auto_review:
-    ignore_usernames:
-      - "renovate[bot]"
-      - "github-actions[bot]"
-    ignore_title_keywords:
-      - "chore(main): release"
+    enabled: true
+    drafts: true
+    auto_pause_after_reviewed_commits: 0
+    base_branches:
+      - ".*"
   auto_approvals:
-    enabled: false
+    enabled: true
   pre_merge_checks:
     title:
       mode: "off"

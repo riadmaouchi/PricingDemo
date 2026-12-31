@@ -657,22 +657,29 @@ describe("quote ticket", () => {
     await waitFor(() => expect(client.accept).toHaveBeenCalledWith("request-1", 1, "Sell", "3590"));
   });
 
-  it("tells on the receipt what the client saved against the price it clicked", async () => {
-    const { client, push } = await streaming();
+  it.each([
+    ["3612", "improvedBy", 3, "1"],
+    ["3615", "atSeenPrice", 0, "0"],
+    ["3617", "worseBy", 2, "-1"],
+  ] as const)(
+    "tells on the receipt how a trade at %s stands against the price clicked",
+    async (tradePrice, text, gap, sign) => {
+      const { client, push } = await streaming();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
-    );
-    await waitFor(() => expect(client.accept).toHaveBeenCalledWith("request-1", 1, "Buy", "3615"));
-    push(quoteStream({ Status: "Accepted", TradeSide: "Buy", TradePrice: "3612" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
+      );
+      await waitFor(() => expect(client.accept).toHaveBeenCalledWith("request-1", 1, "Buy", "3615"));
+      push(quoteStream({ Status: "Accepted", TradeSide: "Buy", TradePrice: tradePrice }));
 
-    const saved = await screen.findByText(i18next.t("quotes.receipt.againstSeen"));
-    expect(saved.nextElementSibling).toHaveTextContent(
-      i18next.t("quotes.receipt.improvedBy", { amount: formatters.price.format(3) }).replace(/\s/g, " "),
-      { normalizeWhitespace: true },
-    );
-    expect(saved.nextElementSibling).toHaveAttribute("data-improvement", "1");
-  });
+      const saved = await screen.findByText(i18next.t("quotes.receipt.againstSeen"));
+      expect(saved.nextElementSibling).toHaveTextContent(
+        i18next.t(`quotes.receipt.${text}`, { amount: formatters.price.format(gap) }).replace(/\s/g, " "),
+        { normalizeWhitespace: true },
+      );
+      expect(saved.nextElementSibling).toHaveAttribute("data-improvement", sign);
+    },
+  );
 
   it("tells on the receipt where the trade stands against the screen mid it was priced against", async () => {
     const { push } = await streaming();

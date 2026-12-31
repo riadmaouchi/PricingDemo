@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import type { DeskView } from "./TopBar";
 
 export function widgetTitleOf(t: TFunction, kind: WidgetKind): string {
-  return `${t(`workspaces.widgets.${kind}`)} · ${t("brand")}`;
+  return [t(`workspaces.widgets.${kind}`), t("brand")].join(" · ");
 }
 
 export function panelTitleOf(t: TFunction, view: DeskView, selection: ChainSelection | null): string {

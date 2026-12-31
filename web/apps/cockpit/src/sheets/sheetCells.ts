@@ -60,10 +60,14 @@ export function rowWithCellTyped(row: SheetRow, cell: TypedCell, text: string, l
     case "side":
       return { ...row, side: choiceTyped(typed, row.side, sideWords) };
     case "volatility":
-      return { ...row, volatility: amountTyped(typed.replace(/\s*%$/, ""), language) };
+      return { ...row, volatility: amountTyped(withoutPercentSign(typed), language) };
     default:
       return { ...row, [cell]: amountTyped(typed, language) };
   }
+}
+
+function withoutPercentSign(typed: string): string {
+  return typed.endsWith("%") ? typed.slice(0, -1).trimEnd() : typed;
 }
 
 function amountTyped(typed: string, language: DeskLanguage): string {

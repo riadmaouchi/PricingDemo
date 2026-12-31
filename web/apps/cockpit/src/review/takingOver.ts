@@ -7,8 +7,13 @@ import type {
 } from "@pricing/desk-kit/wire/deskWire.generated";
 import { type DeskResult, deskResultOf, type UnderlyingResult } from "../analysis/deskResult";
 import { mostRequestsAnalysed, type SettledRequest } from "../analysis/settledRequests";
-import type { VenueAnnouncement, VenueNews } from "../news/marketNews";
-import { type EconomicCalendar, type EconomicEvent, eventsAheadOf } from "../news/marketNews";
+import {
+  type EconomicCalendar,
+  type EconomicEvent,
+  eventsAheadOf,
+  type VenueAnnouncement,
+  type VenueNews,
+} from "../news/marketNews";
 import { type BookExpiry, bookExpiriesOf } from "../positions/bookRisk";
 import { nearExpiryHorizonInDays } from "../positions/expiryWatch";
 import type { DeskPosition } from "../positions/positionMarks";

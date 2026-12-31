@@ -264,7 +264,7 @@ postgres:
 orleansMembership:
   enabled: true
   connectionSecret: ""
-  image: valkey/valkey:8.1
+  image: valkey/valkey:9.2@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
   storageSize: 1Gi
   resources:
     requests: { cpu: 50m, memory: 64Mi }
@@ -273,7 +273,7 @@ orleansMembership:
 deskState:
   enabled: true
   connectionSecret: ""
-  image: valkey/valkey:8.1
+  image: valkey/valkey:9.2@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
   storageSize: 2Gi
   resources:
     requests: { cpu: 50m, memory: 64Mi }

@@ -87,6 +87,9 @@ function WaitingBoard({ status }: Readonly<{ status: StreamStatus }>) {
   );
 }
 
+const isMarketReliableAt = (board: TraderBoard, now: number) =>
+  !board.IsSpotStale && !board.IsExpired && !isBoardFrozenAt(board, now);
+
 export function OptionChainBoard({
   board,
   status,
@@ -143,8 +146,7 @@ export function OptionChainBoard({
     openQuoteTicket(quoteRequest);
   };
   const chosenOptions = focus === null ? [] : optionsInFocusOn(focus.options, board);
-  const isFrozen = isBoardFrozenAt(board, now);
-  const isMarketReliable = !board.IsSpotStale && !board.IsExpired && !isFrozen;
+  const isMarketReliable = isMarketReliableAt(board, now);
   const expiryLabel = describeExpiry(board.ExpiryDate, formatters.expiry);
   const ticker = (
     <ChainTicker

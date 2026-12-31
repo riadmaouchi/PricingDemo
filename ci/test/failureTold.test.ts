@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { commentBodyOf } from "../src/pullRequestReport.ts";
 import { failureTold, groupSummary } from "../src/testReports.ts";
 
 const failedCommand = (stdout: string, stderr: string, cmd = ["dotnet", "restore", "--locked-mode"]) =>
@@ -16,6 +17,14 @@ describe("what a report says of a failure", () => {
     const summary = groupSummary("contracts", false, failureTold(failedCommand(numberedLines(500, "out"), numberedLines(500, "err"))), []);
     for (const told of ["out 500", "err 500", "exit code 1 of: dotnet restore --locked-mode"]) {
       assert.ok(summary.includes(told), told);
+    }
+  });
+
+  it("keeps the command and the errors in the comment of the pull request when one line is very long", () => {
+    const summary = groupSummary("contracts", false, failureTold(failedCommand("x".repeat(90_000), "no answer")), []);
+    const comment = commentBodyOf({ group: "contracts", passed: false, summary, runUrl: "https://example.com/run" });
+    for (const told of ["no answer", "exit code 1 of: dotnet restore --locked-mode"]) {
+      assert.ok(comment.includes(told), told);
     }
   });
 

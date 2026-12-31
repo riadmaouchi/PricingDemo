@@ -134,6 +134,7 @@ interface FailedCommand {
 
 const longestCommandTold = 300;
 const linesOfEachOutput = 18;
+const charactersOfEachOutput = 10_000;
 
 const isFailedCommand = (failure: unknown): failure is Error & FailedCommand => failure instanceof Error && "cmd" in failure && Array.isArray(failure.cmd) && "exitCode" in failure;
 
@@ -141,7 +142,7 @@ export function failureTold(failure: unknown): string {
   if (!isFailedCommand(failure)) {
     return failure instanceof Error ? failure.message : String(failure);
   }
-  const outputs = [failure.stdout, failure.stderr].map((output) => lastLines(output, linesOfEachOutput).trim()).filter((output) => output !== "");
+  const outputs = [failure.stdout, failure.stderr].map((output) => lastLines(output, linesOfEachOutput).trim().slice(-charactersOfEachOutput)).filter((output) => output !== "");
   const command = failure.cmd.join(" ").replaceAll("\n", " ").slice(0, longestCommandTold);
   return [...outputs, `exit code ${failure.exitCode} of: ${command}`].join("\n");
 }

@@ -329,6 +329,37 @@ describe("the edges of a price request typed in words", () => {
       request({ underlying: "BTC", expiry: { month: 12, day: 25, year: null }, strike: 70_000, right: "Call" }),
       ["30", "jan"],
     ],
+    [
+      "btc dec 25 jan 15 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: 25, year: null }, strike: 70_000, right: "Call" }),
+      ["jan", "15"],
+    ],
+    [
+      "btc dec 25 15jan2027 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: 25, year: null }, strike: 70_000, right: "Call" }),
+      ["15jan2027"],
+    ],
+    [
+      "btc dec jan 15 35 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: null, year: null }, strike: 70_000, right: "Call" }),
+      ["jan", "15", "35"],
+    ],
+    [
+      "btc 25 dec 15 jan 35 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: 25, year: null }, strike: 70_000, right: "Call" }),
+      ["15", "jan", "35"],
+    ],
+    [
+      "x3 btc dec jan 15 35 70k call",
+      request({
+        underlying: "BTC",
+        expiry: { month: 12, day: null, year: null },
+        strike: 70_000,
+        right: "Call",
+        contracts: 3,
+      }),
+      ["jan", "15", "35"],
+    ],
   ])("keeps the first answer of %s and tells the other one was not read", (text, expected, unread) => {
     expect(readPriceRequest(text)).toMatchObject({ request: expected, unread });
   });

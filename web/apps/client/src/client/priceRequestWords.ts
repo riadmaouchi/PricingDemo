@@ -206,14 +206,25 @@ const isDayOfAMonth = (token: string) => /^\d{1,2}$/.test(token) && Number(token
 
 const isYear = (token: string) => /^\d{4}$/.test(token) && isPlausibleYear(Number(token));
 
+const isDayOfTheMonthRead = ({ monthReadAt, request }: Reading, token: string, index: number) =>
+  index - 1 === monthReadAt && request.expiry?.day === null && isDayOfAMonth(token);
+
+const closesAnotherDate = (reading: Reading, token: string, index: number) => {
+  const isDayAt = (position: number) => isDayOfAMonth(reading.tokens[position] ?? "");
+  return (
+    (/^\d{2}$/.test(token) || isYear(token)) &&
+    ((isDayAt(index - 1) && isAnotherDateAt(reading, index - 2)) ||
+      (isDayAt(index - 2) && isAnotherDateAt(reading, index - 1)))
+  );
+};
+
 const isPartOfAnotherDate = (reading: Reading, token: string, index: number) => {
-  if (reading.monthReadAt === null || !(isDayOfAMonth(token) || isYear(token))) {
+  if (reading.monthReadAt === null || isDayOfTheMonthRead(reading, token, index)) {
     return false;
   }
-  const followsADay = isDayOfAMonth(reading.tokens[index - 1] ?? "");
   return (
-    isAnotherDateAt(reading, index - 1) ||
-    (followsADay && isAnotherDateAt(reading, index - 2)) ||
+    closesAnotherDate(reading, token, index) ||
+    ((isDayOfAMonth(token) || isYear(token)) && isAnotherDateAt(reading, index - 1)) ||
     (isDayOfAMonth(token) && isAnotherDateAt(reading, index + 1))
   );
 };

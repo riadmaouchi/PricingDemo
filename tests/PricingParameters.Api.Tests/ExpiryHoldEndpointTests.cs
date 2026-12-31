@@ -43,6 +43,17 @@ public sealed class ExpiryHoldEndpointTests
         problem.ProblemDetails.Errors["parameters"].ShouldBe([nameof(PricingParametersRejection.ExpiryHoldIncomplete)]);
     }
 
+    public static TheoryData<string?[]?> UnnamedUnderlyings => new((string?[]?)null, [null], ["BTC", " "]);
+
+    [Theory]
+    [MemberData(nameof(UnnamedUnderlyings))]
+    public async Task A_calibration_that_names_no_underlying_is_a_validation_problem(string?[]? underlyings)
+    {
+        var answer = await UnderlyingPricingParametersEndpoints.CalibrateFromMarketAsync(new CalibrateUnderlyingPricingParametersRequest(underlyings), null!, TestContext.Current.CancellationToken);
+
+        answer.Result.ShouldBeOfType<ValidationProblem>().ProblemDetails.Errors.ShouldContainKey("underlyingSymbols");
+    }
+
     [Fact]
     public void The_author_is_the_trader_name_then_the_client_then_the_subject()
     {

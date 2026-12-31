@@ -69,6 +69,26 @@ public static class OpenApiDocumentConventions
         AddProblemResponseWhenMissing(operation, StatusCodes.Status429TooManyRequests, "The caller exceeded its rate limit.");
     }
 
+    public static void DescribeUnreadableRequestsOfOperation(OpenApiOperation operation, OpenApiOperationTransformerContext context)
+    {
+        operation.Responses ??= [];
+        var parameters = context.Description.ParameterDescriptions;
+        if (operation.RequestBody is not null || parameters.Any(parameter => parameter.Type != typeof(string)))
+        {
+            AddProblemResponseWhenMissing(operation, StatusCodes.Status400BadRequest, "A value of the request cannot be read.");
+        }
+
+        if (operation.RequestBody is not null)
+        {
+            AddProblemResponseWhenMissing(operation, StatusCodes.Status415UnsupportedMediaType, "The body is not in a documented media type.");
+        }
+
+        if (parameters.Any(parameter => parameter.RouteInfo?.Constraints?.Any() == true))
+        {
+            AddProblemResponseWhenMissing(operation, StatusCodes.Status404NotFound, "The address names nothing: one of its parts does not have the expected form.");
+        }
+    }
+
     private static void AddProblemResponseWhenMissing(OpenApiOperation operation, int statusCode, string description)
     {
         var key = statusCode.ToString(System.Globalization.CultureInfo.InvariantCulture);

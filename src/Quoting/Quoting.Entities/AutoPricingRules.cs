@@ -16,7 +16,8 @@ public sealed record AutoPricingRule(
     public const int MaximumTierLength = 32;
 
     public bool IsValid =>
-        Pricing.IsValid
+        SkewInTicks is >= -AutomaticPricing.MaximumSkewInTicks and <= AutomaticPricing.MaximumSkewInTicks
+        && Pricing.IsValid
         && ClientTiers.IsTierName(ClientTier)
         && MinimumQuantity >= 0
         && MinimumEdgeInTicks >= 0

@@ -140,8 +140,8 @@ public static class BackendForFrontendAuthentication
     {
         if (IsCalledByTheDesk(context.Request.Path))
         {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             context.HandleResponse();
+            return RefusedCalls.AnswerAsync(context.HttpContext, StatusCodes.Status401Unauthorized);
         }
 
         return Task.CompletedTask;
@@ -171,8 +171,7 @@ public static class BackendForFrontendAuthentication
     {
         if (IsCalledByTheDesk(context.Request.Path))
         {
-            context.Response.StatusCode = statusCode;
-            return Task.CompletedTask;
+            return RefusedCalls.AnswerAsync(context.HttpContext, statusCode);
         }
 
         context.Response.Redirect(context.RedirectUri);

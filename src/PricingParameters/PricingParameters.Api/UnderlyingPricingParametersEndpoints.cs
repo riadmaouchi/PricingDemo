@@ -40,12 +40,17 @@ public static class UnderlyingPricingParametersEndpoints
         return endpoints;
     }
 
-    private static async Task<Ok<IReadOnlyList<CalibrationOutcomeResponse>>> CalibrateFromMarketAsync(
+    public static async Task<Results<Ok<IReadOnlyList<CalibrationOutcomeResponse>>, ValidationProblem>> CalibrateFromMarketAsync(
         CalibrateUnderlyingPricingParametersRequest request,
         CalibrateUnderlyingPricingParameters calibrate,
         CancellationToken cancellationToken)
     {
-        var outcomes = await calibrate.ExecuteAsync([.. request.UnderlyingSymbols], cancellationToken);
+        if (request.UnderlyingSymbols is not { } symbols || symbols.Any(string.IsNullOrWhiteSpace))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["underlyingSymbols"] = ["The underlyings to calibrate are named one by one."] });
+        }
+
+        var outcomes = await calibrate.ExecuteAsync([.. symbols.OfType<string>()], cancellationToken);
         return TypedResults.Ok((IReadOnlyList<CalibrationOutcomeResponse>)
         [
             .. outcomes.Select(outcome => new CalibrationOutcomeResponse(

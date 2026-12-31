@@ -104,6 +104,7 @@ public sealed class BackendForFrontendSessionTests
 
         context.Response.StatusCode.ShouldBe(location is null ? status : 302);
         context.Response.Headers.Location.ToString().ShouldBe(location ?? string.Empty);
+        context.Response.ContentType.ShouldBe(location is null ? RefusedCalls.MediaType : null);
     }
 
     [Theory]

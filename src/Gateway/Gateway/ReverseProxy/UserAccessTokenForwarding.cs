@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using Duende.AccessTokenManagement.OpenIdConnect;
+using Gateway.Authentication;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Yarp.ReverseProxy.Transforms;
@@ -37,7 +38,7 @@ public static partial class UserAccessTokenForwarding
 
         LogSessionEnded(context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(UserAccessTokenForwarding)), context.User.FindFirst("sub")?.Value);
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        await RefusedCalls.AnswerAsync(context, StatusCodes.Status401Unauthorized);
     }
 
     private static async Task<string?> ReadUserAccessTokenAsync(HttpContext context)

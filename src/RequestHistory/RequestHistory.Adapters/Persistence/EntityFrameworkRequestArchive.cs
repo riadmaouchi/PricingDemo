@@ -41,12 +41,12 @@ public sealed class EntityFrameworkRequestArchive(RequestHistoryDbContext contex
             requests = requests.Where(request => request.UnderlyingSymbol == underlyingSymbol);
         }
 
-        if (query.SettledFrom is { } settledFrom)
+        if (query.SettledFrom?.ToUniversalTime() is { } settledFrom)
         {
             requests = requests.Where(request => request.SettledAt >= settledFrom);
         }
 
-        if (query.SettledBefore is { } settledBefore)
+        if (query.SettledBefore?.ToUniversalTime() is { } settledBefore)
         {
             requests = requests.Where(request => request.SettledAt < settledBefore);
         }
@@ -57,8 +57,10 @@ public sealed class EntityFrameworkRequestArchive(RequestHistoryDbContext contex
 
     public async IAsyncEnumerable<ArchivedRequest> SettledBetweenAsync(DateTimeOffset from, DateTimeOffset before, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        var start = from.ToUniversalTime();
+        var end = before.ToUniversalTime();
         var records = context.ArchivedRequests.AsNoTracking()
-            .Where(request => request.SettledAt >= from && request.SettledAt < before)
+            .Where(request => request.SettledAt >= start && request.SettledAt < end)
             .OrderBy(request => request.SettledAt)
             .ThenBy(request => request.RequestId)
             .AsAsyncEnumerable();

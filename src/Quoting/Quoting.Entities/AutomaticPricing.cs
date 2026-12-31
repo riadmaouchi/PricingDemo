@@ -12,7 +12,7 @@ public sealed record AutomaticPricing(int HalfSpreadInTicks, int SkewInTicks)
 
     public static readonly AutomaticPricing Default = new(HalfSpreadInTicks: 1, SkewInTicks: 0);
 
-    public bool IsValid => HalfSpreadInTicks >= 1 && Math.Abs(SkewInTicks) <= MaximumSkewInTicks;
+    public bool IsValid => HalfSpreadInTicks >= 1 && SkewInTicks is >= -MaximumSkewInTicks and <= MaximumSkewInTicks;
 
     public AutomaticQuote PricesFor(OptionPricingInputs inputs, decimal quantity, bool isPackage = false)
     {

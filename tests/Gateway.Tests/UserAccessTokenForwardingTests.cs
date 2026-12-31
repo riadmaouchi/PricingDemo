@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Gateway.Authentication;
 using Gateway.ReverseProxy;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -51,6 +52,7 @@ public sealed class UserAccessTokenForwardingTests
 
         reachedTheApi.ShouldBeFalse();
         context.Response.StatusCode.ShouldBe(StatusCodes.Status401Unauthorized);
+        context.Response.ContentType.ShouldBe(RefusedCalls.MediaType);
         await authentication.Received(1).SignOutAsync(context, CookieAuthenticationDefaults.AuthenticationScheme, Arg.Any<AuthenticationProperties?>());
     }
 

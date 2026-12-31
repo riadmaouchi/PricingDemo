@@ -112,5 +112,6 @@ public sealed class FavouriteChainTests
 
         context.Response.StatusCode.ShouldBe(status);
         redirect.Handled.ShouldBe(isHandled);
+        context.Response.ContentType.ShouldBe(isHandled ? RefusedCalls.MediaType : null);
     }
 }

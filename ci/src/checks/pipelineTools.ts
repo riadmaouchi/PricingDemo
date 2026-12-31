@@ -43,5 +43,6 @@ export function ciModuleWorkspace(pipeline: Pipeline): Container {
     .withFile("/workspace/api/messages.json", pipeline.source.file("api/messages.json"))
     .withDirectory("/workspace/.github/workflows", pipeline.source.directory(".github/workflows"))
     .withFile("/workspace/deploy/helmfile.yaml.gotmpl", pipeline.source.file("deploy/helmfile.yaml.gotmpl"))
+    .withFile("/workspace/renovate.json", pipeline.source.file("renovate.json"))
     .withWorkdir("/workspace/ci");
 }

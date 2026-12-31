@@ -17,6 +17,12 @@
   },
   "packageRules": [
     {
+      "matchPackageNames": [
+        "*"
+      ],
+      "semanticCommitType": "deps"
+    },
+    {
       "matchDatasources": [
         "nuget"
       ],
@@ -101,6 +107,61 @@
       "automerge": true
     },
     {
+      "description": "The browsers of the pipeline image are those of the Playwright package: both move together",
+      "matchPackageNames": [
+        "@playwright/test",
+        "mcr.microsoft.com/playwright"
+      ],
+      "groupName": "Playwright"
+    },
+    {
+      "description": "Node is pinned by mise and by the images: both move together",
+      "matchPackageNames": [
+        "node",
+        "docker.io/library/node"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "Node.js (non-major)"
+    },
+    {
+      "description": "Rust is pinned by mise and by an image: both move together",
+      "matchPackageNames": [
+        "rust"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "Rust (non-major)"
+    },
+    {
+      "description": "A new Kubernetes for the cluster of the pipeline is tried alone, so its failure holds no other image back",
+      "matchPackageNames": [
+        "rancher/k3s"
+      ],
+      "groupName": "Kubernetes of the pipeline"
+    },
+    {
+      "description": "A new SDK also needs the runtime checksums of deploy/base-images and the lock files, by hand",
+      "matchPackageNames": [
+        "dotnet-sdk",
+        "dotnet",
+        "mcr.microsoft.com/dotnet/sdk"
+      ],
+      "groupName": ".NET SDK",
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
       "matchDatasources": [
         "nuget"
       ],
@@ -172,7 +233,8 @@
       "matchUpdateTypes": [
         "major"
       ],
-      "automerge": false
+      "automerge": false,
+      "dependencyDashboardApproval": true
     }
   ],
   "schedule": [
@@ -183,9 +245,10 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Images the Dagger pipeline runs",
+      "description": "Images that the pipeline and the workstation tools run",
       "managerFilePatterns": [
-        "/^ci/src/index\\.ts$/"
+        "/^ci/src/.+\\.ts$/",
+        "/^eng/[^/]+\\.ts$/"
       ],
       "matchStrings": [
         "Image = \"(?<depName>[^:\"]+):(?<currentValue>[^@\"]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""

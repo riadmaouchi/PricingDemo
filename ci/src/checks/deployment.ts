@@ -10,7 +10,7 @@ import { scannedWithFindings } from "./scanners.js";
 const kubeconformImage = "ghcr.io/yannh/kubeconform:v0.8.0";
 const prometheusImage = "prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c";
 const slothImage = "ghcr.io/slok/sloth:v0.16.0@sha256:f0f0075b0d45c1cf684e92947508cc1d5bf573925f785f803a439b2306c8b9a5";
-const managedDatabaseImage = "postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5";
+const managedDatabaseImage = "postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const neverReleasedVersion = "99.0.0";
 

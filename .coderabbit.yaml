@@ -2,6 +2,7 @@ language: en-US
 tone_instructions: "Be brief and concrete: name the input or the state that fails, then the fix. No praise, no summary of the change."
 reviews:
   profile: quiet
+  enable_prompt_for_ai_agents: false
   high_level_summary: false
   sequence_diagrams: false
   estimate_code_review_effort: false

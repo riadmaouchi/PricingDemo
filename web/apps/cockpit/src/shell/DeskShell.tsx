@@ -17,11 +17,10 @@ import {
   type SignedInTrader,
   useSignedInTrader,
 } from "@pricing/desk-kit/session/useSignedInTrader";
-import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
 import { isDarkDeskTheme, useDeskTheme } from "@pricing/desk-kit/shell/deskTheme";
 import { SignIn } from "@pricing/desk-kit/shell/SignIn";
 import { useNow } from "@pricing/desk-kit/shell/useNow";
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Redirect, useLocation } from "wouter";
 import { useAssistantStatus } from "../assistant/useAssistantStatus";
@@ -37,12 +36,11 @@ import { ChainTabs } from "./ChainTabs";
 import type { Companion } from "./companions";
 import { DeskRail } from "./DeskRail";
 import { deskLocationOf, deskPathOf } from "./deskPaths";
-import { noShortcutPending, readShortcut } from "./deskShortcuts";
-import { holdKey, isKeyHeld } from "./keysInUse";
 import { SidePanelPicker } from "./SidePanelPicker";
 import { StatusBar } from "./StatusBar";
 import { type DeskView, TopBar } from "./TopBar";
 import { useDeskLayout } from "./useDeskLayout";
+import { useDeskShortcuts } from "./useDeskShortcuts";
 import { useScreenDelays } from "./useScreenDelays";
 
 const UnderlyingPicker = lazy(() =>
@@ -161,32 +159,11 @@ export function DeskShell({
     [navigate, selection, isPanelWindow],
   );
   const desktopAgent = useDesktopAgent();
-  const clock = useDeskClock();
-  const shortcutViews = useRef<readonly DeskView[]>([]);
-  useEffect(() => {
-    let state = noShortcutPending;
-    const followShortcuts = (event: KeyboardEvent) => {
-      if (isKeyHeld(event)) {
-        return;
-      }
-      const read = readShortcut(state, event, clock.now(), shortcutViews.current);
-      state = read.state;
-      if (read.command === null) {
-        return;
-      }
-      event.preventDefault();
-      holdKey(event);
-      if (read.command.kind === "palette") {
-        setIsPaletteOpen(true);
-      } else if (read.command.kind === "shortcuts") {
-        setAreShortcutsShown(true);
-      } else {
-        setView(read.command.view);
-      }
-    };
-    document.addEventListener("keydown", followShortcuts, true);
-    return () => document.removeEventListener("keydown", followShortcuts, true);
-  }, [clock, setView]);
+  const shortcutViews = useDeskShortcuts({
+    onView: setView,
+    onPalette: setIsPaletteOpen,
+    onShortcuts: setAreShortcutsShown,
+  });
   const arrangesPanels = trader.data !== undefined && trader.data !== null && canMakePrices(trader.data);
   const { layout, change: changeLayout } = useDeskLayout(arrangesPanels);
   const offersAssistant = useAssistantStatus(mayAskTheAssistant(trader.data)) !== null;

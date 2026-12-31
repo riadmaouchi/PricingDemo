@@ -1,6 +1,5 @@
 import { useDeskFormatters, useDeskLanguage } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
-import { amountToWire } from "@pricing/desk-kit/quotes/quoteStreams";
 import { useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,12 +10,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { hedgeOrdersQueryKey } from "./HedgeOrders";
-import { hedgeDurationOf, participationRateOf, usualHedgeDurationInMinutes } from "./hedgeOrderProgress";
+import { usualHedgeDurationInMinutes } from "./hedgeOrderProgress";
+import { type HedgeStrategy, hedgeOrderTermsOf } from "./hedgeOrderTerms";
 import "./HedgeOrderLauncher.css";
 
 addCockpitViewMessages();
-
-type HedgeStrategy = "Twap" | "Vwap" | "Pov" | "Resting";
 
 export type HedgeOrderLauncherProps = {
   underlyingSymbol: string;
@@ -42,20 +40,9 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
   const [participation, setParticipation] = useState("10");
   const [isSending, setIsSending] = useState(false);
   const start = async () => {
-    const minutes = hedgeDurationOf(duration);
-    const limitPrice = limit.trim() === "" ? null : amountToWire(limit, language);
-    if (minutes === null || (limit.trim() !== "" && limitPrice === null)) {
-      toast.error(t("riskStrip.hedgeOrderInvalid"));
-      return;
-    }
-    const participationRate = strategy === "Pov" ? participationRateOf(participation, language) : null;
-    if (strategy === "Pov" && participationRate === null) {
-      toast.error(t("riskStrip.hedgeParticipationInvalid"));
-      return;
-    }
-    const shownSize = strategy === "Resting" && shown.trim() !== "" ? amountToWire(shown, language) : null;
-    if (strategy === "Resting" && (limitPrice === null || (shown.trim() !== "" && shownSize === null))) {
-      toast.error(t("riskStrip.hedgeRestingInvalid"));
+    const terms = hedgeOrderTermsOf({ strategy, duration, limit, participation, shown }, language);
+    if (typeof terms === "string") {
+      toast.error(t(`riskStrip.${terms}`));
       return;
     }
     setIsSending(true);
@@ -64,11 +51,7 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
         UnderlyingSymbol: underlyingSymbol,
         Side: side,
         Units: units,
-        Strategy: strategy,
-        DurationInMinutes: minutes,
-        LimitPrice: limitPrice,
-        ParticipationRate: participationRate,
-        ShownSize: shownSize,
+        ...terms,
       });
       if (order.Refusal === null) {
         toast.success(
@@ -76,7 +59,7 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
             strategy: strategy === "Resting" ? t("riskStrip.restHedge") : strategy.toUpperCase(),
             units: formatters.greek.format(Number(units)),
             underlying: underlyingSymbol,
-            minutes,
+            minutes: terms.DurationInMinutes,
           }),
         );
         setIsOpen(false);

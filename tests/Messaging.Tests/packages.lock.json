@@ -4,12 +4,12 @@
     "net11.0": {
       "FsCheck.Xunit.v3": {
         "type": "Direct",
-        "requested": "[3.6.0, )",
-        "resolved": "3.6.0",
-        "contentHash": "rIR16Wi63jv4e5tOGkyyCZ9nMyhZc2CRuWLxIdFrBJ22zuvJ6zzAL/F1b2157J1lV6WGdBjOlGeMDryw4ECBSg==",
+        "requested": "[3.6.1, )",
+        "resolved": "3.6.1",
+        "contentHash": "KGrbutL+PY34ZuaUB5TLQuoqsTc3xv/26tslulMZOfLv26JTFdI/B4YpNTQrLaUBeadOyPri8ah9ReL/lBMS1A==",
         "dependencies": {
           "FSharp.Core": "5.0.2",
-          "FsCheck": "[3.6.0]",
+          "FsCheck": "[3.6.1]",
           "xunit.v3.extensibility.core": "[4.0.0, 5.0.0)"
         }
       },
@@ -39,12 +39,12 @@
       },
       "Microsoft.Testing.Extensions.TrxReport": {
         "type": "Direct",
-        "requested": "[2.5.2, )",
-        "resolved": "2.5.2",
-        "contentHash": "Rk0LrXgGiS9yIOxmT+suGu4+R4F4qsvPhgEjQ+LEbUienq51AnLtLICfcpY0hjt5uon2RRbMPuJiHc6owW0lTA==",
+        "requested": "[2.5.3, )",
+        "resolved": "2.5.3",
+        "contentHash": "g+iSRKedpiZ9Kpkum1wJ3jWTeZhL+V/kmFHFT9IRhWDDZDSNPIlQCwS0kvn4f6NYtLHNUHdZLLqJ8lzi/ZEktg==",
         "dependencies": {
-          "Microsoft.Testing.Extensions.TrxReport.Abstractions": "2.5.2",
-          "Microsoft.Testing.Platform": "[2.5.2, 3.0.0)"
+          "Microsoft.Testing.Extensions.TrxReport.Abstractions": "2.5.3",
+          "Microsoft.Testing.Platform": "[2.5.3, 3.0.0)"
         }
       },
       "NSubstitute": {
@@ -99,8 +99,8 @@
       },
       "FsCheck": {
         "type": "Transitive",
-        "resolved": "3.6.0",
-        "contentHash": "XjZ5sWf/QKLqB9aMKG7FvrT/8Ak2fPo0ygRstindBWZWU8P3EcmvYJ5UkX0daIL4+bZeaiD9ThkftGlIx3ZewQ==",
+        "resolved": "3.6.1",
+        "contentHash": "1L4MdyFQWxsnfIYHt6stPsKMPLqoi5jU89Ag025vo2Koq2Dp8m9GaGCt4dfFQ7hef0O7kaOcetBo3CTYSixMwg==",
         "dependencies": {
           "FSharp.Core": "5.0.2"
         }
@@ -122,13 +122,13 @@
       },
       "MessagePack.Annotations": {
         "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "LdI67sY7F3KK+JsrG02+DP1XFkowaZSoyfL2M88hjm1MOOsjf8amBLAJolV+zxoPUZf3uGbKzq1cMQD8PlpSpA=="
+        "resolved": "3.2.0",
+        "contentHash": "oF0MDwW8w0a9hjgzgyjWksK+Wwq61Ibwodd9iom8FDbQarZwy9TdMH9AQTZCEKuhuYeqCSg1KnaEofjsJr4BlQ=="
       },
       "MessagePackAnalyzer": {
         "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "iNSNatPh6bafRUbkQKlClExjpPpd8hiZgfZsodGf7bheIlkizGbMzsJ2mPui8jOHRe4Ky9eg5ou/fFzI7CT3fg=="
+        "resolved": "3.2.0",
+        "contentHash": "fyIqLUKuhYYk28wLdwlSMZh97e8FP96ePKXZbkwzWDcXlDPY5Te4Fk5AWmm49gwVPEi2pmUoLIpsPdgA2d4yjA=="
       },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
@@ -641,49 +641,49 @@
       "instruments.contracts": {
         "type": "Project",
         "dependencies": {
-          "Google.Protobuf": "[3.37.0, )",
+          "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[0.6.0-dev, )",
-          "NodaTime": "[3.3.7, )"
+          "Messaging": "[1.0.0, )",
+          "NodaTime": "[3.3.9, )"
         }
       },
       "marketdata.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[0.6.0-dev, )"
+          "Messaging": "[1.0.0, )"
         }
       },
       "messaging": {
         "type": "Project",
         "dependencies": {
-          "MessagePack": "[3.1.12, )"
+          "MessagePack": "[3.2.0, )"
         }
       },
       "messaging.eventhubs": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[0.6.0-dev, )"
+          "Messaging.KafkaProtocol": "[1.0.0, )"
         }
       },
       "messaging.kafkaprotocol": {
         "type": "Project",
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
-          "Messaging": "[0.6.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
       "messaging.outbox": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[0.6.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
         }
       },
       "messaging.rabbitmq": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[0.6.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )",
           "RabbitMQ.Client": "[7.3.1, )"
         }
@@ -691,24 +691,24 @@
       "pricingparameters.contracts": {
         "type": "Project",
         "dependencies": {
-          "Google.Protobuf": "[3.37.0, )",
+          "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[0.6.0-dev, )"
+          "Messaging": "[1.0.0, )"
         }
       },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[0.6.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
       "requesthistory.contracts": {
         "type": "Project",
         "dependencies": {
-          "Google.Protobuf": "[3.37.0, )",
+          "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[0.6.0-dev, )"
+          "Messaging": "[1.0.0, )"
         }
       },
       "Confluent.Kafka": {
@@ -722,9 +722,9 @@
       },
       "Google.Protobuf": {
         "type": "CentralTransitive",
-        "requested": "[3.37.0, )",
-        "resolved": "3.37.0",
-        "contentHash": "qyfUWUvKx/W+0PKypLFdM664RTkI8fCQPh3+35UsNTCVMstyhBJMmARhH1SsDLiE0tkovexp10QX6wYIPHarSA=="
+        "requested": "[3.37.1, )",
+        "resolved": "3.37.1",
+        "contentHash": "VqdUbXoLypd3ujQCN4Z06LOlBDMUQT76pLHUhyZDBUdhFRbKUiNljmHyWWUx9MYCLAeenTVoe+mP2jaqnaUsbQ=="
       },
       "Grpc.Core.Api": {
         "type": "CentralTransitive",
@@ -734,12 +734,12 @@
       },
       "MessagePack": {
         "type": "CentralTransitive",
-        "requested": "[3.1.12, )",
-        "resolved": "3.1.12",
-        "contentHash": "m1QEsd59gUj82ji5tEQbZiyjV6y0F7cYfGVhil6pAlNZpyzR7ze9TucMu4lPpi8cZAV8aNl3D9/T9J1HbFz15Q==",
+        "requested": "[3.2.0, )",
+        "resolved": "3.2.0",
+        "contentHash": "yPn/VXUTxXPyno4GrCsTtucZW9eQoVGEBsIOpYxGiabwhOxKcNtYX45l2DNTzAWILAFgQprwMatRO4Mk+hFXqQ==",
         "dependencies": {
-          "MessagePack.Annotations": "3.1.12",
-          "MessagePackAnalyzer": "3.1.12",
+          "MessagePack.Annotations": "3.2.0",
+          "MessagePackAnalyzer": "3.2.0",
           "Microsoft.NET.StringTools": "17.11.4"
         }
       },
@@ -821,9 +821,9 @@
       },
       "NodaTime": {
         "type": "CentralTransitive",
-        "requested": "[3.3.7, )",
-        "resolved": "3.3.7",
-        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
+        "requested": "[3.3.9, )",
+        "resolved": "3.3.9",
+        "contentHash": "m7Ojjtg/95dhIeWe6Jz69xZs8aE7+3LM8c2V5wpChaug+3EO83uhC6cIitA8wqDeyYTauaNUW45p0xO9c8q0DA=="
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
         "type": "CentralTransitive",

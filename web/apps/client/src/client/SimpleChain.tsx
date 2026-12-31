@@ -59,7 +59,8 @@ export function SimpleChain({
     measure: "BidPrice" | "MarkPrice" | "AskPrice" | "TheoreticalValue",
   ) => {
     const values = side === "call" ? row.call : row.put;
-    const value = shownPrice(measure === "MarkPrice" ? (values ? marketMidOf(values) : undefined) : values?.[measure]);
+    const marketMid = values ? marketMidOf(values) : undefined;
+    const value = shownPrice(measure === "MarkPrice" ? marketMid : values?.[measure]);
     const text = value === null ? "—" : formatters.price.format(value);
     if (!canRequestPrices || !isReliable || measure === "MarkPrice") {
       return text;
@@ -87,10 +88,8 @@ export function SimpleChain({
   };
   const showsCalls = sides !== "put";
   const showsPuts = sides !== "call";
-  const columnCount =
-    1 +
-    (showsCalls ? priceMeasures.length + 1 + (showsGreeks ? 2 : 0) : 0) +
-    (showsPuts ? priceMeasures.length + 1 + (showsGreeks ? 2 : 0) : 0);
+  const columnsOfASide = priceMeasures.length + 1 + (showsGreeks ? 2 : 0);
+  const columnCount = 1 + columnsOfASide * [showsCalls, showsPuts].filter(Boolean).length;
   const isPriced = (row: StrikeRow) =>
     priceMeasures.some(
       (measure) =>

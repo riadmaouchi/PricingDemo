@@ -164,12 +164,21 @@ function SentenceOfThePayoff({ sentence, isEstimated }: Readonly<{ sentence: Pay
   const price = (value: number) => formatters.price.format(value);
   const strike = (value: number) => formatters.strike.format(value);
   const profit = sentence.profit;
-  const profitText =
-    profit.kind === "above" || profit.kind === "below"
-      ? t(`quotes.payoff.sentence.profit.${profit.kind}`, { level: strike(profit.level) })
-      : profit.kind === "between" || profit.kind === "outside"
-        ? t(`quotes.payoff.sentence.profit.${profit.kind}`, { low: strike(profit.low), high: strike(profit.high) })
-        : t(`quotes.payoff.sentence.profit.${profit.kind}`);
+  const profitText = () => {
+    switch (profit.kind) {
+      case "above":
+      case "below":
+        return t(`quotes.payoff.sentence.profit.${profit.kind}`, { level: strike(profit.level) });
+      case "between":
+      case "outside":
+        return t(`quotes.payoff.sentence.profit.${profit.kind}`, {
+          low: strike(profit.low),
+          high: strike(profit.high),
+        });
+      default:
+        return t(`quotes.payoff.sentence.profit.${profit.kind}`);
+    }
+  };
   return (
     <ul className="payoff-sentence">
       <li>
@@ -182,7 +191,7 @@ function SentenceOfThePayoff({ sentence, isEstimated }: Readonly<{ sentence: Pay
           ? t("quotes.payoff.sentence.unlimitedLoss")
           : t("quotes.payoff.sentence.mostLoss", { amount: price(sentence.mostLoss) })}
       </li>
-      <li>{profitText}</li>
+      <li>{profitText()}</li>
     </ul>
   );
 }

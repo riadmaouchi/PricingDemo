@@ -82,3 +82,7 @@ jobs:
           path: site-screens
           retention-days: 14
           if-no-files-found: error
+      - name: Every screen and film was taken
+        run: |
+          tail -150 site-screens/report.txt
+          [[ "$(cat site-screens/verdict)" == passed ]]

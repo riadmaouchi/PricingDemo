@@ -31,6 +31,8 @@ describe("cells of the pricing sheet", () => {
     ["quantity", "0,5", "fr", "0.5"],
     ["volatility", "62,5 %", "fr", "62.5"],
     ["volatility", "62.5%", "en", "62.5"],
+    ["volatility", "62.5", "en", "62.5"],
+    ["volatility", "about 60 %", "en", "about 60"],
     ["right", "P", "en", "Put"],
     ["right", "call", "fr", "Call"],
     ["right", "forward", "en", "Call"],

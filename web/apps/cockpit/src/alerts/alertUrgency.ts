@@ -28,7 +28,7 @@ const silentOptionsAfterMilliseconds = 2 * millisecondsPerMinute;
 const eventAnnouncedAheadInMilliseconds = 60 * millisecondsPerMinute;
 const eventImminentInMilliseconds = 10 * millisecondsPerMinute;
 
-const sourcesAnnouncedByTheirOwnScreen: readonly AlertSource[] = ["requests", "personal"];
+const sourcesAnnouncedByTheirOwnScreen: ReadonlySet<AlertSource> = new Set(["requests", "personal"]);
 
 const urgencyOf = (severity: AlertSeverity) => alertSeverities.length - alertSeverities.indexOf(severity);
 
@@ -54,7 +54,7 @@ export function knownAlertsOf(
 export function alertsToAnnounce(known: KnownAlerts, alerts: readonly DeskAlert[]): DeskAlert[] {
   return alerts.filter((alert) => {
     const heldBefore = known.get(alert.source);
-    if (heldBefore === undefined || sourcesAnnouncedByTheirOwnScreen.includes(alert.source)) {
+    if (heldBefore === undefined || sourcesAnnouncedByTheirOwnScreen.has(alert.source)) {
       return false;
     }
     const before = heldBefore.get(alert.key);

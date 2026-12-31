@@ -41,6 +41,14 @@ export function StreamOutcome({
     const tradedAt = tradedAtOf(stream);
     const improvement = priceImprovementOf(seen, stream.RequestId, stream.TradeSide, amountOf(stream.TradePrice));
     const againstMid = tradeAgainstScreenMidOf(stream);
+    const gapShown = (
+      gap: number,
+      none: "atScreenMid" | "atSeenPrice",
+      some: "aboveScreenMid" | "belowScreenMid" | "improvedBy" | "worseBy",
+    ) =>
+      gap === 0
+        ? t(`quotes.receipt.${none}`)
+        : t(`quotes.receipt.${some}`, { amount: formatters.price.format(Math.abs(gap)) });
     return (
       <output className="quote-traded quote-receipt block">
         <strong className="quote-receipt-title">✓ {t("quotes.receipt.title")}</strong>
@@ -55,13 +63,7 @@ export function StreamOutcome({
           {againstMid !== null && (
             <>
               <dt>{t("quotes.receipt.againstScreenMid")}</dt>
-              <dd>
-                {againstMid === 0
-                  ? t("quotes.receipt.atScreenMid")
-                  : t(againstMid > 0 ? "quotes.receipt.aboveScreenMid" : "quotes.receipt.belowScreenMid", {
-                      amount: formatters.price.format(Math.abs(againstMid)),
-                    })}
-              </dd>
+              <dd>{gapShown(againstMid, "atScreenMid", againstMid > 0 ? "aboveScreenMid" : "belowScreenMid")}</dd>
             </>
           )}
           <dt>{t("quotes.receipt.premium")}</dt>
@@ -80,11 +82,7 @@ export function StreamOutcome({
             <>
               <dt>{t("quotes.receipt.againstSeen")}</dt>
               <dd data-improvement={Math.sign(improvement)}>
-                {improvement === 0
-                  ? t("quotes.receipt.atSeenPrice")
-                  : t(improvement > 0 ? "quotes.receipt.improvedBy" : "quotes.receipt.worseBy", {
-                      amount: formatters.price.format(Math.abs(improvement)),
-                    })}
+                {gapShown(improvement, "atSeenPrice", improvement > 0 ? "improvedBy" : "worseBy")}
               </dd>
             </>
           )}

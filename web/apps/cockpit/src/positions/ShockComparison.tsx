@@ -67,6 +67,16 @@ export function ShockComparison({
       t("positions.whatIf.volatilityMove", { move: formatters.volatilityPoints.format(volatilityMovePoints) }),
       ...(daysAhead > 0 ? [t("positions.shocks.days", { count: daysAhead })] : []),
     ].join(" · ");
+  const hedgeProposed = () => {
+    if (hedge === null) {
+      return t("positions.shocks.noHedge");
+    }
+    return t(hedge.underlyingUnits > 0 ? "positions.shocks.buyHedge" : "positions.shocks.sellHedge", {
+      units: formatters.amount.format(Math.abs(hedge.underlyingUnits)),
+      worst: formatters.price.format(worst?.profitAndLoss.total ?? 0),
+      hedged: formatters.price.format(hedge.worstTotal),
+    });
+  };
   const isFull = saved.length >= mostSavedShocks && !saved.some((shock) => shock.name === name.trim());
   return (
     <section className="named-shocks" aria-label={t("positions.shocks.title")}>
@@ -98,15 +108,7 @@ export function ShockComparison({
           </li>
         ))}
       </ul>
-      <p className="named-shocks-hedge">
-        {hedge === null
-          ? t("positions.shocks.noHedge")
-          : t(hedge.underlyingUnits > 0 ? "positions.shocks.buyHedge" : "positions.shocks.sellHedge", {
-              units: formatters.amount.format(Math.abs(hedge.underlyingUnits)),
-              worst: formatters.price.format(worst?.profitAndLoss.total ?? 0),
-              hedged: formatters.price.format(hedge.worstTotal),
-            })}
-      </p>
+      <p className="named-shocks-hedge">{hedgeProposed()}</p>
       <form
         className="named-shocks-save"
         onSubmit={(event) => {

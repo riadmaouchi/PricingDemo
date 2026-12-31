@@ -12,10 +12,14 @@ function HedgesTable({ hedges }: Readonly<{ hedges: StressHedgesMessage }>) {
   const formatters = useDeskFormatters();
   const signed = (units: number) => `${units > 0 ? "+" : ""}${formatters.amount.format(units)}`;
   const traded = (units: number) => (units === 0 ? "—" : signed(units));
-  const optionOf = ({ Option: option, OptionContracts: contracts }: StressHedgeMessage) =>
-    option === null
-      ? "—"
-      : `${signed(contracts)} ${t(option.Right === "Call" ? "positions.stress.hedges.call" : "positions.stress.hedges.put")} ${formatters.strike.format(option.Strike)} ${describeExpiry(option.ExpiryDate, formatters.expiry)}`;
+  const optionOf = ({ Option: option, OptionContracts: contracts }: StressHedgeMessage) => {
+    if (option === null) {
+      return "—";
+    }
+    const right = t(option.Right === "Call" ? "positions.stress.hedges.call" : "positions.stress.hedges.put");
+    const expiry = describeExpiry(option.ExpiryDate, formatters.expiry);
+    return `${signed(contracts)} ${right} ${formatters.strike.format(option.Strike)} ${expiry}`;
+  };
   const rows = [
     { name: "none" as const, hedge: { ...hedges.DeltaOnly, UnderlyingUnits: 0, WorstLoss: hedges.WorstLoss } },
     { name: "deltaOnly" as const, hedge: hedges.DeltaOnly },

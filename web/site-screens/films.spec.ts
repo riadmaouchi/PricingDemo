@@ -38,6 +38,7 @@ test("a trader sees a request arrive and raises its volatility", async ({ trader
     const detail = trader.getByRole("complementary", { name: "Request detail" });
     await trader.waitForTimeout(timeToRead);
     await detail.getByRole("button", { name: "Raise the volatility by 0.5 pt" }).click();
+    await expect(detail).toContainText("Volatility shifted");
   });
 });
 

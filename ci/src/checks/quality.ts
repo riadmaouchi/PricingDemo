@@ -16,7 +16,7 @@ const qualityExclusions = [
   "web/coverage/**",
 ];
 
-const qualityTestInclusions = ["web/e2e/**", "web/browser/**", "web/stories-visual/**", "web/{packages,apps}/*/src/**/*.test.ts", "web/{packages,apps}/*/src/**/*.test.tsx", "web/{packages,apps}/*/src/**/*.testkit.ts", "web/integration/**", "web/testSetup*.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
+const qualityTestInclusions = ["web/e2e/**", "web/site-screens/**", "web/browser/**", "web/stories-visual/**", "web/{packages,apps}/*/src/**/*.test.ts", "web/{packages,apps}/*/src/**/*.test.tsx", "web/{packages,apps}/*/src/**/*.testkit.ts", "web/integration/**", "web/testSetup*.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 function analysedRevisionOf(pullRequest: string, pullRequestBranch: string, pullRequestBase: string, branch: string): string[] {
   if (pullRequest) {

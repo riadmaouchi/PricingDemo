@@ -282,8 +282,63 @@ describe("the edges of a price request typed in words", () => {
     ["btc 70k 500", request({ strike: 70_000, underlying: "BTC" }), ["500"]],
     ["x3 x4 btc", request({ contracts: 3, underlying: "BTC" }), ["x4"]],
     ["btc eth", request({ underlying: "BTC" }), ["eth"]],
+    [
+      "x3 4 lots btc dec 70k call",
+      request({
+        underlying: "BTC",
+        expiry: { month: 12, day: null, year: null },
+        strike: 70_000,
+        right: "Call",
+        contracts: 3,
+      }),
+      ["4"],
+    ],
+    [
+      "5 contracts 10 contracts btc dec 70k call",
+      request({
+        underlying: "BTC",
+        expiry: { month: 12, day: null, year: null },
+        strike: 70_000,
+        right: "Call",
+        contracts: 5,
+      }),
+      ["10"],
+    ],
+    [
+      "btc dec jan 15 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: null, year: null }, strike: 70_000, right: "Call" }),
+      ["jan", "15"],
+    ],
+    [
+      "btc dec jan 2027 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: null, year: null }, strike: 70_000, right: "Call" }),
+      ["jan", "2027"],
+    ],
+    [
+      "btc dec jan 15 2027 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: null, year: null }, strike: 70_000, right: "Call" }),
+      ["jan", "15", "2027"],
+    ],
+    [
+      "btc dec jan 15 27 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: null, year: null }, strike: 70_000, right: "Call" }),
+      ["jan", "15", "27"],
+    ],
+    [
+      "btc 25 dec 30 jan 70k call",
+      request({ underlying: "BTC", expiry: { month: 12, day: 25, year: null }, strike: 70_000, right: "Call" }),
+      ["30", "jan"],
+    ],
   ])("keeps the first answer of %s and tells the other one was not read", (text, expected, unread) => {
     expect(readPriceRequest(text)).toMatchObject({ request: expected, unread });
+  });
+
+  it.each([
+    ["sol call strike 60 5 contracts", 60, 5],
+    ["sol call strike 60", 60, null],
+    ["5 sol call strike 60", 60, 5],
+  ])("reads in %s the number after the word strike as the strike, however small", (text, strike, contracts) => {
+    expect(asked(text)).toEqual(request({ underlying: "SOL", right: "Call", strike, contracts }));
   });
 
   it("ignores repeated spaces and keeps the words it could not read", () => {

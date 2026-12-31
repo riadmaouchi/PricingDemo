@@ -192,16 +192,31 @@ type Reading = {
   request: PriceRequestWords;
   asksForAStrategy: boolean;
   alreadyRead: Set<number>;
+  monthReadAt: number | null;
 };
 
 type ReadToken = (reading: Reading, token: string, index: number) => boolean;
 
 const dateAt = ({ tokens }: Reading, index: number) => dateOf(tokens[index] ?? "");
 
-const followsAMonth = (reading: Reading, index: number) =>
-  dateAt(reading, index - 1) !== null || dateAt(reading, index - 2) !== null;
+const isAnotherDateAt = (reading: Reading, index: number) =>
+  index !== reading.monthReadAt && dateAt(reading, index) !== null;
 
 const isDayOfAMonth = (token: string) => /^\d{1,2}$/.test(token) && Number(token) >= 1 && Number(token) <= 31;
+
+const isYear = (token: string) => /^\d{4}$/.test(token) && isPlausibleYear(Number(token));
+
+const isPartOfAnotherDate = (reading: Reading, token: string, index: number) => {
+  if (reading.monthReadAt === null || !(isDayOfAMonth(token) || isYear(token))) {
+    return false;
+  }
+  const followsADay = isDayOfAMonth(reading.tokens[index - 1] ?? "");
+  return (
+    isAnotherDateAt(reading, index - 1) ||
+    (followsADay && isAnotherDateAt(reading, index - 2)) ||
+    (isDayOfAMonth(token) && isAnotherDateAt(reading, index + 1))
+  );
+};
 
 const readSide: ReadToken = ({ request }, token) => {
   const side = sideOfWord[token];
@@ -227,12 +242,13 @@ const readStrategy: ReadToken = (reading, token) => {
   return isAStrategy;
 };
 
-const readDate: ReadToken = ({ request }, token) => {
+const readDate: ReadToken = (reading, token, index) => {
   const date = dateOf(token);
-  if (date === null || request.expiry !== null) {
+  if (date === null || reading.request.expiry !== null) {
     return false;
   }
-  request.expiry = date;
+  reading.request.expiry = date;
+  reading.monthReadAt = index;
   return true;
 };
 
@@ -256,11 +272,21 @@ const readTimes: ReadToken = ({ request }, token) => {
   return true;
 };
 
-const readContracts: ReadToken = ({ request, tokens }, token, index) => {
-  if (request.contracts !== null || !contractWords.has(tokens[index + 1] ?? "")) {
+const countsContracts = ({ tokens }: Reading, index: number) => contractWords.has(tokens[index + 1] ?? "");
+
+const readContracts: ReadToken = (reading, token, index) => {
+  if (reading.request.contracts !== null || !countsContracts(reading, index)) {
     return false;
   }
-  request.contracts = numberOf(token);
+  reading.request.contracts = numberOf(token);
+  return true;
+};
+
+const readNamedStrike: ReadToken = ({ request, tokens }, token, index) => {
+  if (request.strike !== null || tokens[index - 1] !== "strike") {
+    return false;
+  }
+  request.strike = numberOf(token);
   return true;
 };
 
@@ -270,20 +296,23 @@ const readDayBeforeItsMonth: ReadToken = (reading, token, index) => {
     return false;
   }
   reading.alreadyRead.add(index + 1);
+  reading.monthReadAt = index + 1;
   reading.request.expiry = { ...month, day: Number(token) };
   return true;
 };
 
 const readRestOfTheDate: ReadToken = (reading, token, index) => {
   const { expiry } = reading.request;
-  if (expiry === null || !followsAMonth(reading, index)) {
+  const wordsSinceTheMonth = index - (reading.monthReadAt ?? index);
+  const isBesideTheMonth = wordsSinceTheMonth === 1 || wordsSinceTheMonth === 2;
+  if (expiry === null || !isBesideTheMonth || isPartOfAnotherDate(reading, token, index)) {
     return false;
   }
-  if (expiry.year === null && /^\d{4}$/.test(token) && isPlausibleYear(Number(token))) {
+  if (expiry.year === null && isYear(token)) {
     reading.request.expiry = { ...expiry, year: Number(token) };
     return true;
   }
-  if (expiry.day === null && dateAt(reading, index - 1) !== null && isDayOfAMonth(token)) {
+  if (expiry.day === null && wordsSinceTheMonth === 1 && isDayOfAMonth(token)) {
     reading.request.expiry = { ...expiry, day: Number(token) };
     return true;
   }
@@ -294,8 +323,9 @@ const readRestOfTheDate: ReadToken = (reading, token, index) => {
   return false;
 };
 
-const readBareNumber: ReadToken = ({ request }, token) => {
-  if (request.strike !== null) {
+const readBareNumber: ReadToken = (reading, token, index) => {
+  const { request } = reading;
+  if (request.strike !== null || countsContracts(reading, index) || isPartOfAnotherDate(reading, token, index)) {
     return false;
   }
   const value = numberOf(token);
@@ -307,7 +337,7 @@ const readBareNumber: ReadToken = ({ request }, token) => {
   return true;
 };
 
-const numberReaders = [readContracts, readDayBeforeItsMonth, readRestOfTheDate, readBareNumber];
+const numberReaders = [readNamedStrike, readContracts, readDayBeforeItsMonth, readRestOfTheDate, readBareNumber];
 
 const readNumber: ReadToken = (reading, token, index) =>
   plainNumber.test(token) && numberReaders.some((read) => read(reading, token, index));
@@ -348,6 +378,7 @@ export function readPriceRequest(text: string): ReadRequest {
     request: { side: null, contracts: null, underlying: null, expiry: null, strike: null, right: null },
     asksForAStrategy: false,
     alreadyRead: new Set(),
+    monthReadAt: null,
   };
   const unread = tokens.filter(
     (token, index) => !reading.alreadyRead.has(index) && !tokenReaders.some((read) => read(reading, token, index)),

@@ -34,6 +34,7 @@ Commands run from the repository root unless stated otherwise. Tools come from `
 | `mise run ci:integration [Project]` | Container-backed test projects in Dagger against a Docker engine started inside Dagger, as CI does |
 | `mise run code:inspect [--record]` | InspectCode (the engine of Rider) over the solution, failing when a rule exceeds `eng/code-inspection-baseline.json`; `--record` lowers the baseline |
 | `mise run code:clean` | `dotnet format`, Biome and knip fixes, then `code:inspect` |
+| `mise run objectives:generate` | Writes the rules of the service objectives again from `deploy/observability/service-objectives.yaml` (Sloth) |
 
 ## .NET
 

@@ -124,7 +124,7 @@ metadata:
   labels:
     {{- include "pricing-platform.labels" . | nindent 4 }}
 spec:
-  {{- .Files.Get "files/alerts/service-objectives.yaml" | nindent 2 }}
+  {{- .Files.Get "files/alerts/service-objectives.yaml" | fromYaml | toYaml | nindent 2 }}
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule

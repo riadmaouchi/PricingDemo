@@ -948,7 +948,7 @@
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -975,21 +975,21 @@
           "Microsoft.Extensions.AI": "[11.1.0, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Options.DataAnnotations": "[11.0.1, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "Quoting.Contracts": "[1.0.0, )",
-          "TraderAgent.UseCases": "[1.0.0, )"
+          "Pricing.Contracts": "[0.6.0-dev, )",
+          "Quoting.Contracts": "[0.6.0-dev, )",
+          "TraderAgent.UseCases": "[0.6.0-dev, )"
         }
       },
       "traderagent.api": {
         "type": "Project",
         "dependencies": {
-          "HttpApiConventions": "[1.0.0, )",
+          "HttpApiConventions": "[0.6.0-dev, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "Microsoft.Orleans.Client": "[10.4.2, )",
           "Microsoft.Orleans.Clustering.Redis": "[10.4.2, )",
           "Scalar.AspNetCore": "[3.6.0, )",
-          "ServiceDefaults": "[1.0.0, )",
-          "TraderAgent.Adapters": "[1.0.0, )"
+          "ServiceDefaults": "[0.6.0-dev, )",
+          "TraderAgent.Adapters": "[0.6.0-dev, )"
         }
       },
       "traderagent.entities": {
@@ -998,7 +998,7 @@
       "traderagent.usecases": {
         "type": "Project",
         "dependencies": {
-          "TraderAgent.Entities": "[1.0.0, )"
+          "TraderAgent.Entities": "[0.6.0-dev, )"
         }
       },
       "Anthropic": {

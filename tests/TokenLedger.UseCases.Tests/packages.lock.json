@@ -221,7 +221,7 @@
       "tokenledger.usecases": {
         "type": "Project",
         "dependencies": {
-          "TokenLedger.Entities": "[1.0.0, )"
+          "TokenLedger.Entities": "[0.6.0-dev, )"
         }
       }
     },

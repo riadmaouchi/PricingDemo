@@ -464,7 +464,7 @@
       "pricing.usecases": {
         "type": "Project",
         "dependencies": {
-          "Pricing.Entities": "[1.0.0, )"
+          "Pricing.Entities": "[0.6.0-dev, )"
         }
       },
       "requesthistory.contracts": {
@@ -472,7 +472,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "Google.Protobuf": {

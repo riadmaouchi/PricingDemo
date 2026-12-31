@@ -468,7 +468,7 @@
       "marketdata.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "markethistory.entities": {
@@ -477,7 +477,7 @@
       "markethistory.usecases": {
         "type": "Project",
         "dependencies": {
-          "MarketHistory.Entities": "[1.0.0, )"
+          "MarketHistory.Entities": "[0.6.0-dev, )"
         }
       },
       "messaging": {

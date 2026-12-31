@@ -728,7 +728,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NodaTime": "[3.3.9, )"
         }
       },
@@ -759,13 +759,13 @@
       "positions.usecases": {
         "type": "Project",
         "dependencies": {
-          "Positions.Entities": "[1.0.0, )"
+          "Positions.Entities": "[0.6.0-dev, )"
         }
       },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },

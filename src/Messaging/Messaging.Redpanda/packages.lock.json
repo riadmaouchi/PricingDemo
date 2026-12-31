@@ -194,7 +194,7 @@
         "type": "Project",
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },

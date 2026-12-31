@@ -588,7 +588,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NodaTime": "[3.3.9, )"
         }
       },
@@ -616,12 +616,12 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.2, )",
-          "Instruments.Contracts": "[1.0.0, )",
-          "InternalServices": "[1.0.0, )",
-          "MarketHistory.Contracts": "[1.0.0, )",
-          "Messaging": "[1.0.0, )",
-          "Positions.UseCases": "[1.0.0, )",
-          "Quoting.Contracts": "[1.0.0, )"
+          "Instruments.Contracts": "[0.6.0-dev, )",
+          "InternalServices": "[0.6.0-dev, )",
+          "MarketHistory.Contracts": "[0.6.0-dev, )",
+          "Messaging": "[0.6.0-dev, )",
+          "Positions.UseCases": "[0.6.0-dev, )",
+          "Quoting.Contracts": "[0.6.0-dev, )"
         }
       },
       "positions.entities": {
@@ -630,13 +630,13 @@
       "positions.usecases": {
         "type": "Project",
         "dependencies": {
-          "Positions.Entities": "[1.0.0, )"
+          "Positions.Entities": "[0.6.0-dev, )"
         }
       },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },

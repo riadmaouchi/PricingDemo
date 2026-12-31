@@ -803,7 +803,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NodaTime": "[3.3.9, )"
         }
       },
@@ -818,7 +818,7 @@
       "marketdata.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "markethistory.contracts": {
@@ -853,15 +853,15 @@
         "dependencies": {
           "Duende.AccessTokenManagement": "[4.3.0, )",
           "Grpc.Net.ClientFactory": "[2.85.0, )",
-          "Instruments.Contracts": "[1.0.0, )",
-          "InternalServices": "[1.0.0, )",
-          "MarketData.Contracts": "[1.0.0, )",
-          "MarketHistory.Contracts": "[1.0.0, )",
-          "MarketNews.Contracts": "[1.0.0, )",
+          "Instruments.Contracts": "[0.6.0-dev, )",
+          "InternalServices": "[0.6.0-dev, )",
+          "MarketData.Contracts": "[0.6.0-dev, )",
+          "MarketHistory.Contracts": "[0.6.0-dev, )",
+          "MarketNews.Contracts": "[0.6.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Positions.Contracts": "[1.0.0, )",
-          "Pricing.Grains": "[1.0.0, )",
-          "PricingParameters.Contracts": "[1.0.0, )"
+          "Positions.Contracts": "[0.6.0-dev, )",
+          "Pricing.Grains": "[0.6.0-dev, )",
+          "PricingParameters.Contracts": "[0.6.0-dev, )"
         }
       },
       "pricing.contracts": {
@@ -878,15 +878,15 @@
         "dependencies": {
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "Pricing.UseCases": "[1.0.0, )",
-          "RequestHistory.Contracts": "[1.0.0, )"
+          "Pricing.Contracts": "[0.6.0-dev, )",
+          "Pricing.UseCases": "[0.6.0-dev, )",
+          "RequestHistory.Contracts": "[0.6.0-dev, )"
         }
       },
       "pricing.usecases": {
         "type": "Project",
         "dependencies": {
-          "Pricing.Entities": "[1.0.0, )"
+          "Pricing.Entities": "[0.6.0-dev, )"
         }
       },
       "pricingparameters.contracts": {
@@ -894,7 +894,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "requesthistory.contracts": {
@@ -902,7 +902,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "servicedefaults": {

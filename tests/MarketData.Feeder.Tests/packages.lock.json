@@ -894,7 +894,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NodaTime": "[3.3.9, )"
         }
       },
@@ -910,10 +910,10 @@
         "type": "Project",
         "dependencies": {
           "Aspire.StackExchange.Redis": "[17.0.2, )",
-          "Instruments.Contracts": "[1.0.0, )",
-          "InternalServices": "[1.0.0, )",
-          "MarketData.Contracts": "[1.0.0, )",
-          "MarketData.UseCases": "[1.0.0, )",
+          "Instruments.Contracts": "[0.6.0-dev, )",
+          "InternalServices": "[0.6.0-dev, )",
+          "MarketData.Contracts": "[0.6.0-dev, )",
+          "MarketData.UseCases": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "OpenFeature": "[2.14.2, )"
@@ -922,7 +922,7 @@
       "marketdata.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "marketdata.entities": {
@@ -931,16 +931,16 @@
       "marketdata.feeder": {
         "type": "Project",
         "dependencies": {
-          "FeatureFlags": "[1.0.0, )",
-          "MarketData.Adapters": "[1.0.0, )",
-          "Messaging.Transports": "[1.0.0, )",
-          "ServiceDefaults": "[1.0.0, )"
+          "FeatureFlags": "[0.6.0-dev, )",
+          "MarketData.Adapters": "[0.6.0-dev, )",
+          "Messaging.Transports": "[0.6.0-dev, )",
+          "ServiceDefaults": "[0.6.0-dev, )"
         }
       },
       "marketdata.usecases": {
         "type": "Project",
         "dependencies": {
-          "MarketData.Entities": "[1.0.0, )"
+          "MarketData.Entities": "[0.6.0-dev, )"
         }
       },
       "messaging": {
@@ -954,21 +954,21 @@
         "dependencies": {
           "Dapr.Client": "[1.19.1, )",
           "Dapr.Messaging": "[1.19.1, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
       "messaging.eventhubs": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.6.0-dev, )"
         }
       },
       "messaging.kafkaprotocol": {
         "type": "Project",
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
@@ -976,14 +976,14 @@
         "type": "Project",
         "dependencies": {
           "Aspire.NATS.Net": "[17.0.2, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NATS.Net": "[3.4.1, )"
         }
       },
       "messaging.rabbitmq": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )",
           "RabbitMQ.Client": "[7.3.1, )"
         }
@@ -991,17 +991,17 @@
       "messaging.redpanda": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.6.0-dev, )"
         }
       },
       "messaging.transports": {
         "type": "Project",
         "dependencies": {
-          "Messaging.Dapr": "[1.0.0, )",
-          "Messaging.EventHubs": "[1.0.0, )",
-          "Messaging.Nats": "[1.0.0, )",
-          "Messaging.RabbitMq": "[1.0.0, )",
-          "Messaging.Redpanda": "[1.0.0, )"
+          "Messaging.Dapr": "[0.6.0-dev, )",
+          "Messaging.EventHubs": "[0.6.0-dev, )",
+          "Messaging.Nats": "[0.6.0-dev, )",
+          "Messaging.RabbitMq": "[0.6.0-dev, )",
+          "Messaging.Redpanda": "[0.6.0-dev, )"
         }
       },
       "servicedefaults": {

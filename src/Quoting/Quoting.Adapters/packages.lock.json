@@ -617,7 +617,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NodaTime": "[3.3.9, )"
         }
       },
@@ -667,7 +667,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "quoting.entities": {
@@ -676,7 +676,7 @@
       "quoting.usecases": {
         "type": "Project",
         "dependencies": {
-          "Quoting.Entities": "[1.0.0, )"
+          "Quoting.Entities": "[0.6.0-dev, )"
         }
       },
       "requesthistory.contracts": {
@@ -684,7 +684,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "Duende.AccessTokenManagement": {

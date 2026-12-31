@@ -221,7 +221,7 @@
       "requesthistory.usecases": {
         "type": "Project",
         "dependencies": {
-          "RequestHistory.Entities": "[1.0.0, )"
+          "RequestHistory.Entities": "[0.6.0-dev, )"
         }
       }
     },

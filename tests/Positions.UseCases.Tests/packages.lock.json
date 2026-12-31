@@ -215,7 +215,7 @@
       "positions.usecases": {
         "type": "Project",
         "dependencies": {
-          "Positions.Entities": "[1.0.0, )"
+          "Positions.Entities": "[0.6.0-dev, )"
         }
       }
     },

@@ -245,7 +245,7 @@
       "instruments.usecases": {
         "type": "Project",
         "dependencies": {
-          "Instruments.Entities": "[1.0.0, )"
+          "Instruments.Entities": "[0.6.0-dev, )"
         }
       }
     },

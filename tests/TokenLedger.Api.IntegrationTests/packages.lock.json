@@ -1390,7 +1390,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NodaTime": "[3.3.9, )"
         }
       },
@@ -1413,21 +1413,21 @@
         "dependencies": {
           "Dapr.Client": "[1.19.1, )",
           "Dapr.Messaging": "[1.19.1, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
       "messaging.eventhubs": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.6.0-dev, )"
         }
       },
       "messaging.kafkaprotocol": {
         "type": "Project",
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
@@ -1435,21 +1435,21 @@
         "type": "Project",
         "dependencies": {
           "Aspire.NATS.Net": "[17.0.2, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NATS.Net": "[3.4.1, )"
         }
       },
       "messaging.outbox": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
         }
       },
       "messaging.rabbitmq": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )",
           "RabbitMQ.Client": "[7.3.1, )"
         }
@@ -1457,17 +1457,17 @@
       "messaging.redpanda": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.6.0-dev, )"
         }
       },
       "messaging.transports": {
         "type": "Project",
         "dependencies": {
-          "Messaging.Dapr": "[1.0.0, )",
-          "Messaging.EventHubs": "[1.0.0, )",
-          "Messaging.Nats": "[1.0.0, )",
-          "Messaging.RabbitMq": "[1.0.0, )",
-          "Messaging.Redpanda": "[1.0.0, )"
+          "Messaging.Dapr": "[0.6.0-dev, )",
+          "Messaging.EventHubs": "[0.6.0-dev, )",
+          "Messaging.Nats": "[0.6.0-dev, )",
+          "Messaging.RabbitMq": "[0.6.0-dev, )",
+          "Messaging.Redpanda": "[0.6.0-dev, )"
         }
       },
       "positions.contracts": {
@@ -1486,7 +1486,7 @@
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -1495,7 +1495,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "servicedefaults": {
@@ -1515,32 +1515,32 @@
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.2, )",
           "Grpc.Net.ClientFactory": "[2.85.0, )",
-          "Instruments.Contracts": "[1.0.0, )",
-          "InternalServices": "[1.0.0, )",
-          "Messaging": "[1.0.0, )",
-          "Messaging.Outbox": "[1.0.0, )",
+          "Instruments.Contracts": "[0.6.0-dev, )",
+          "InternalServices": "[0.6.0-dev, )",
+          "Messaging": "[0.6.0-dev, )",
+          "Messaging.Outbox": "[0.6.0-dev, )",
           "Microsoft.Extensions.Options.DataAnnotations": "[11.0.1, )",
           "Nethereum.Web3": "[7.1.0, )",
-          "Positions.Contracts": "[1.0.0, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "Quoting.Contracts": "[1.0.0, )",
-          "RequestHistory.Contracts": "[1.0.0, )",
-          "TokenLedger.UseCases": "[1.0.0, )"
+          "Positions.Contracts": "[0.6.0-dev, )",
+          "Pricing.Contracts": "[0.6.0-dev, )",
+          "Quoting.Contracts": "[0.6.0-dev, )",
+          "RequestHistory.Contracts": "[0.6.0-dev, )",
+          "TokenLedger.UseCases": "[0.6.0-dev, )"
         }
       },
       "tokenledger.api": {
         "type": "Project",
         "dependencies": {
           "Aspire.StackExchange.Redis": "[17.0.2, )",
-          "DatabaseMigrations": "[1.0.0, )",
-          "HttpApiConventions": "[1.0.0, )",
-          "Messaging.Transports": "[1.0.0, )",
+          "DatabaseMigrations": "[0.6.0-dev, )",
+          "HttpApiConventions": "[0.6.0-dev, )",
+          "Messaging.Transports": "[0.6.0-dev, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "Microsoft.Orleans.Client": "[10.4.2, )",
           "Microsoft.Orleans.Clustering.Redis": "[10.4.2, )",
           "Scalar.AspNetCore": "[3.6.0, )",
-          "ServiceDefaults": "[1.0.0, )",
-          "TokenLedger.Adapters": "[1.0.0, )"
+          "ServiceDefaults": "[0.6.0-dev, )",
+          "TokenLedger.Adapters": "[0.6.0-dev, )"
         }
       },
       "tokenledger.entities": {
@@ -1549,7 +1549,7 @@
       "tokenledger.usecases": {
         "type": "Project",
         "dependencies": {
-          "TokenLedger.Entities": "[1.0.0, )"
+          "TokenLedger.Entities": "[0.6.0-dev, )"
         }
       },
       "Aspire.NATS.Net": {

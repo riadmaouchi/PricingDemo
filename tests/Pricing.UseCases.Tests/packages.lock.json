@@ -221,7 +221,7 @@
       "pricing.usecases": {
         "type": "Project",
         "dependencies": {
-          "Pricing.Entities": "[1.0.0, )"
+          "Pricing.Entities": "[0.6.0-dev, )"
         }
       }
     },

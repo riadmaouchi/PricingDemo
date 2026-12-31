@@ -469,7 +469,7 @@
         "dependencies": {
           "AngleSharp": "[1.11.4, )",
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.2, )",
-          "MarketNews.UseCases": "[1.0.0, )",
+          "MarketNews.UseCases": "[0.6.0-dev, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "NodaTime": "[3.3.9, )"
         }
@@ -480,7 +480,7 @@
       "marketnews.usecases": {
         "type": "Project",
         "dependencies": {
-          "MarketNews.Entities": "[1.0.0, )"
+          "MarketNews.Entities": "[0.6.0-dev, )"
         }
       },
       "AngleSharp": {

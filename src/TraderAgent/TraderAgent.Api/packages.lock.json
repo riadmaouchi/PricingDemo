@@ -546,7 +546,7 @@
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -571,9 +571,9 @@
           "Azure.Identity": "[1.21.0, )",
           "Microsoft.Agents.AI": "[1.29.0, )",
           "Microsoft.Extensions.AI": "[11.1.0, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "Quoting.Contracts": "[1.0.0, )",
-          "TraderAgent.UseCases": "[1.0.0, )"
+          "Pricing.Contracts": "[0.6.0-dev, )",
+          "Quoting.Contracts": "[0.6.0-dev, )",
+          "TraderAgent.UseCases": "[0.6.0-dev, )"
         }
       },
       "traderagent.entities": {
@@ -582,7 +582,7 @@
       "traderagent.usecases": {
         "type": "Project",
         "dependencies": {
-          "TraderAgent.Entities": "[1.0.0, )"
+          "TraderAgent.Entities": "[0.6.0-dev, )"
         }
       },
       "Anthropic": {

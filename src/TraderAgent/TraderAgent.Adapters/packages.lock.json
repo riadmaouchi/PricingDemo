@@ -624,7 +624,7 @@
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -634,7 +634,7 @@
       "traderagent.usecases": {
         "type": "Project",
         "dependencies": {
-          "TraderAgent.Entities": "[1.0.0, )"
+          "TraderAgent.Entities": "[0.6.0-dev, )"
         }
       },
       "Google.Protobuf": {

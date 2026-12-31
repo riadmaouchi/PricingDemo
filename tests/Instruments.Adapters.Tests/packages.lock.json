@@ -483,9 +483,9 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.2, )",
-          "Instruments.Contracts": "[1.0.0, )",
-          "Instruments.UseCases": "[1.0.0, )",
-          "Messaging.Outbox": "[1.0.0, )",
+          "Instruments.Contracts": "[0.6.0-dev, )",
+          "Instruments.UseCases": "[0.6.0-dev, )",
+          "Messaging.Outbox": "[0.6.0-dev, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "OpenFeature": "[2.14.2, )"
@@ -496,7 +496,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.1, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NodaTime": "[3.3.9, )"
         }
       },
@@ -506,7 +506,7 @@
       "instruments.usecases": {
         "type": "Project",
         "dependencies": {
-          "Instruments.Entities": "[1.0.0, )"
+          "Instruments.Entities": "[0.6.0-dev, )"
         }
       },
       "messaging": {
@@ -518,7 +518,7 @@
       "messaging.outbox": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
         }
       },

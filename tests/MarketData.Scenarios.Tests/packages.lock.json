@@ -245,7 +245,7 @@
       "marketdata.usecases": {
         "type": "Project",
         "dependencies": {
-          "MarketData.Entities": "[1.0.0, )"
+          "MarketData.Entities": "[0.6.0-dev, )"
         }
       },
       "pricing.entities": {

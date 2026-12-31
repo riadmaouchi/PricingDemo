@@ -29,6 +29,11 @@ public static class OpenApiConventionsServiceCollectionExtensions
                 OpenApiDocumentConventions.DescribeSecurityOfOperation(operation, context);
                 return Task.CompletedTask;
             });
+            options.AddSchemaTransformer((schema, context, _) =>
+            {
+                OpenApiDocumentConventions.DescribeWords(schema, context);
+                return Task.CompletedTask;
+            });
         });
         return services;
     }

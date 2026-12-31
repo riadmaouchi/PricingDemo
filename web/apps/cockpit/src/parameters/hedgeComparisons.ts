@@ -1,6 +1,7 @@
 import { GatewayRequestError, submitToGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import type { DeskLanguage } from "@pricing/desk-kit/i18n/deskLanguage";
 import { amountToWire } from "@pricing/desk-kit/quotes/quoteStreams";
+import type * as Wire from "@pricing/desk-kit/wire/quotingBacktester.generated";
 import { hedgeDurationOf, participationRateOf } from "../quotes/hedgeOrderProgress";
 
 export type HedgeSetting = { strategy: "Twap" | "Vwap" | "Pov"; participationRate: number };
@@ -15,26 +16,9 @@ export type HedgeComparisonRequest = {
   settings: HedgeSetting[];
 };
 
-export type ComparedHedge = HedgeSetting & {
-  followsVolumeProfile: boolean;
-  refusal: string | null;
-  state: string | null;
-  filled: number;
-  averagePrice: number | null;
-  slippageAgainstArrival: number | null;
-  slippageAgainstTimeWeightedPrice: number | null;
-  slippageAgainstVolumeWeightedPrice: number | null;
-};
+export type ComparedHedge = Wire.ComparedHedgeResponse;
 
-export type HedgeComparison = {
-  underlyingSymbol: string;
-  marketSamples: number;
-  arrivalPrice: number | null;
-  periodTimeWeightedPrice: number | null;
-  periodVolumeWeightedPrice: number | null;
-  periodTradedVolume: number;
-  hedges: ComparedHedge[];
-};
+export type HedgeComparison = Wire.HedgeComparisonResponse;
 
 export type HedgeComparisonDraft = {
   underlyingSymbol: string;

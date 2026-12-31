@@ -30,6 +30,8 @@ export function engWorkspace(pipeline: Pipeline): Container {
     .withFile("/workspace/src/Gateway/Gateway/appsettings.json", pipeline.source.file("src/Gateway/Gateway/appsettings.json"))
     .withDirectory("/workspace/src/TokenLedger/TokenLedger.Adapters/Network", pipeline.source.directory("src/TokenLedger/TokenLedger.Adapters/Network"))
     .withDirectory("/workspace/branding", pipeline.source.directory("branding"))
+    .withDirectory("/workspace/api", pipeline.source.directory("api"))
+    .withDirectory("/workspace/web/packages/desk-kit/src/wire", pipeline.source.directory("web/packages/desk-kit/src/wire"))
     .withDirectory("/workspace", pipeline.source, { include: brandAssetCopies })
     .withWorkdir("/workspace");
 }

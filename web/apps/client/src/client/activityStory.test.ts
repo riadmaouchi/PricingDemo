@@ -30,9 +30,15 @@ const request = (overrides: Partial<OwnRequest>): OwnRequest => ({
 
 describe("story of a request", () => {
   it("ends traded, declined, cancelled or expired, anything else as settled", () => {
-    expect(["Traded", "Rejected", "Cancelled", "Expired", "Unknown"].map((outcome) => storyEndOf({ outcome }))).toEqual(
-      ["traded", "declined", "cancelled", "expired", "settled"],
-    );
+    const outcomes = ["Traded", "Rejected", "Cancelled", "Expired", "Unknown"] as OwnRequest["outcome"][];
+
+    expect(outcomes.map((outcome) => storyEndOf({ outcome }))).toEqual([
+      "traded",
+      "declined",
+      "cancelled",
+      "expired",
+      "settled",
+    ]);
   });
 
   it("asks again for a single option until its expiry stops trading", () => {

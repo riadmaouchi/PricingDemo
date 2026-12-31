@@ -21,6 +21,7 @@ const hedge: ComparedHedge = {
   slippageAgainstArrival: 2.5,
   slippageAgainstTimeWeightedPrice: -1.25,
   slippageAgainstVolumeWeightedPrice: null,
+  remaining: [],
 };
 const report: Report = {
   underlyingSymbol: "ETH",

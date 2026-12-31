@@ -1,15 +1,11 @@
 import { readFromGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
+import type * as Wire from "@pricing/desk-kit/wire/traderAgentApi.generated";
 import { useQuery } from "@tanstack/react-query";
 
 export const assistantPath = "/api/trader-agent/assistant";
 export const assistantStatusKey = ["assistant-status"];
 
-export type AssistantStatus = {
-  isOn: boolean;
-  tokensSpentToday: number;
-  dailyTokens: number;
-  secondsBetweenLooks?: number;
-};
+export type AssistantStatus = Wire.AssistantStatusResponse;
 
 export function useAssistantStatus(isTrader: boolean): AssistantStatus | null {
   const status = useQuery({

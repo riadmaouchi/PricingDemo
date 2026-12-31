@@ -579,6 +579,12 @@
             "format": "date-time"
           },
           "outcome": {
+            "enum": [
+              "Traded",
+              "Cancelled",
+              "Expired",
+              "Rejected"
+            ],
             "type": "string"
           },
           "tradeId": {
@@ -832,6 +838,12 @@
             "format": "date-time"
           },
           "outcome": {
+            "enum": [
+              "Traded",
+              "Cancelled",
+              "Expired",
+              "Rejected"
+            ],
             "type": "string"
           },
           "tradeId": {

@@ -1,11 +1,7 @@
 import { readFromGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
+import type * as Wire from "@pricing/desk-kit/wire/requestHistoryApi.generated";
 
-export type ClientMarkOutLine = {
-  clientId: string;
-  horizonInMilliseconds: number;
-  trades: number;
-  deskMarkOut: number;
-};
+export type ClientMarkOutLine = Wire.ClientMarkOutResponse;
 
 export const markOutPeriodInDays = 7;
 

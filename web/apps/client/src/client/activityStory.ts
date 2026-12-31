@@ -4,7 +4,7 @@ import type { OwnRequest } from "./OwnTrades";
 
 export type StoryEnd = "traded" | "declined" | "cancelled" | "expired" | "settled";
 
-const endsByOutcome: Record<string, StoryEnd> = {
+const endsByOutcome: Record<OwnRequest["outcome"], StoryEnd> = {
   Traded: "traded",
   Rejected: "declined",
   Cancelled: "cancelled",

@@ -10,11 +10,11 @@ public sealed record ProposedMarksResponse(string UnderlyingSymbol, DateOnly Exp
 
 public sealed record ProposalResponse(
     Guid Id,
-    string Action,
+    [property: WordsOf<DeskAction>] string Action,
     Guid? RequestId,
     decimal? Value,
     string Why,
-    string Status,
+    [property: WordsOf<ProposalStatus>] string Status,
     bool RanAlone,
     DateTimeOffset ProposedAt,
     DateTimeOffset ExpiresAt,
@@ -36,7 +36,12 @@ public sealed record ProposalResponse(
 
 public sealed record DecisionResponse(string Outcome, ProposalResponse? Proposal);
 
-public sealed record ActionSettingResponse(string Action, string Autonomy, decimal Bound, string MostAutonomy, decimal MostBound)
+public sealed record ActionSettingResponse(
+    [property: WordsOf<DeskAction>] string Action,
+    [property: WordsOf<ActionAutonomy>] string Autonomy,
+    decimal Bound,
+    [property: WordsOf<ActionAutonomy>] string MostAutonomy,
+    decimal MostBound)
 {
     public static ActionSettingResponse Of(DeskAction action, AgentPolicy policy)
     {
@@ -45,7 +50,7 @@ public sealed record ActionSettingResponse(string Action, string Autonomy, decim
     }
 }
 
-public sealed record AssistantActionsResponse(bool IsSwitchedOff, IReadOnlyList<string> OfferedActions, IReadOnlyList<ActionSettingResponse> Settings, IReadOnlyList<ProposalResponse> Proposals);
+public sealed record AssistantActionsResponse(bool IsSwitchedOff, [property: WordsOf<DeskAction>] IReadOnlyList<string> OfferedActions, IReadOnlyList<ActionSettingResponse> Settings, IReadOnlyList<ProposalResponse> Proposals);
 
 public sealed record AssistantSwitchRequest(bool IsSwitchedOff);
 
@@ -60,7 +65,7 @@ public sealed record ActionSettingRequest(string? Action, string? Autonomy, deci
 
 public sealed record AssistantSettingsRequest(IReadOnlyList<ActionSettingRequest?>? Settings);
 
-public sealed record ActionReviewResponse(string Action, int Proposed, int Accepted, int Rejected, int Unanswered, int OutOfDate, int RanAlone)
+public sealed record ActionReviewResponse([property: WordsOf<DeskAction>] string Action, int Proposed, int Accepted, int Rejected, int Unanswered, int OutOfDate, int RanAlone)
 {
     public static ActionReviewResponse Of(ActionReview review) =>
         new(review.Action.ToString(), review.Proposed, review.Accepted, review.Rejected, review.Unanswered, review.OutOfDate, review.RanAlone);

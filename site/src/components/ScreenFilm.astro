@@ -1,0 +1,54 @@
+---
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  film: string;
+  still: string;
+  title: string;
+  caption: string;
+}
+
+const { film, still, title, caption } = Astro.props;
+const films = import.meta.glob<{ default: ImageMetadata }>("../assets/films/*.webp", { eager: true });
+const stills = import.meta.glob<{ default: ImageMetadata }>("../assets/screens/*.png", { eager: true });
+const animated = films[`../assets/films/${film}.webp`]?.default;
+const fixed = stills[`../assets/screens/${still}.png`]?.default;
+if (!animated || !fixed) {
+  throw new Error(`The film ${film} or its still picture ${still} is missing`);
+}
+---
+
+<details class="film not-content" open>
+  <summary>{title}</summary>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset={fixed.src} />
+    <img src={animated.src} width={animated.width} height={animated.height} alt={caption} loading="lazy" />
+  </picture>
+  <p>{caption}</p>
+</details>
+
+<style>
+  .film {
+    margin-block: 1.5rem;
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 0.75rem;
+    border: 1px solid var(--site-card-border);
+    border-radius: 0.75rem;
+  }
+
+  p {
+    margin-top: 0.6rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+</style>

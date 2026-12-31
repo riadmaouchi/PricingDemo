@@ -27,3 +27,14 @@ describe("updates of the images the pipeline runs", () => {
     assert.deepEqual(pinned.filter(({ isSeen }) => !isSeen), []);
   });
 });
+
+describe("PostgreSQL of the managed databases", () => {
+  it("has one major version on Azure, in the client that prepares the roles and in the server they are checked on", () => {
+    const majorIn = (file: string, pattern: RegExp) => pattern.exec(readFileSync(join(repository, file), "utf8"))?.[1];
+    const onAzure = majorIn("deploy/helm/azure-foundations/values.yaml", /^postgresql:\n {2}version: "(\d+)"/m);
+
+    assert.ok(onAzure);
+    assert.equal(majorIn("deploy/helm/pricing-platform/values.yaml", /clientImage: postgres:(\d+)/), onAzure);
+    assert.equal(majorIn("ci/src/checks/deployment.ts", /managedDatabaseImage = "postgres:(\d+)/), onAzure);
+  });
+});

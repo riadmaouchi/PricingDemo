@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           package-manager-cache: false
-          node-version: 26.15.0
+          node-version: 26.15.1
       - name: The title is a Conventional Commits title
         env:
           PULL_REQUEST_TITLE: ${{ github.event.pull_request.title || inputs.title }}

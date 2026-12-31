@@ -178,7 +178,7 @@ function operatorManagedPodLabels(resource: Manifest): Labels[] {
   const name = resource.metadata?.name ?? "";
   const spec = resource.spec ?? {};
   const inherited = field<{ labels?: Labels }>(spec.inheritedMetadata)?.labels ?? {};
-  if (resource.kind === "Cluster" && (resource.apiVersion ?? "").startsWith("postgresql.cnpg.io")) {
+  if (resource.kind === "Cluster" && resource.apiVersion?.split("/")[0] === "postgresql.cnpg.io") {
     return [{ ...inherited, "cnpg.io/cluster": name, "cnpg.io/podRole": "instance", "app.kubernetes.io/name": "postgresql" }];
   }
   if (resource.kind === "Pooler") {

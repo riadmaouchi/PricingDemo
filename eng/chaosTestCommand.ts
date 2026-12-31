@@ -23,7 +23,7 @@ const watcherExitCode = (child: ReturnType<typeof spawn>) => new Promise<number>
 
 let failures = 0;
 try {
-  output(process.execPath, [join(repositoryRoot, "eng", "smokeTestLocalCommand.ts")], { env: { DESK_URL: deskUrl, COOKIE_JAR: cookieJar } });
+  output(process.execPath, [join("eng", "smokeTestLocalCommand.ts")], { cwd: repositoryRoot, env: { DESK_URL: deskUrl, COOKIE_JAR: cookieJar } });
   const sessionCookie = sessionCookieOf(readFileSync(cookieJar, "utf8"));
   for (const experiment of experiments) {
     console.log(`\n▶ ${experiment} (observing ${observationSeconds} s, tolerated gap ${maximumGapSeconds} s)`);

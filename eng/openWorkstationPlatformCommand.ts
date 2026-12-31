@@ -64,9 +64,6 @@ export async function openWorkstationPlatform(): Promise<void> {
     platformSummary({
       publicHost,
       publicHttpsPort,
-      keycloakPassword: secretValue("pricing", "pricing-platform-oidc-clients", "keycloak-admin"),
-      argoCdPassword: secretValue("argocd", "argocd-initial-admin-secret", "password"),
-      grafanaPassword: secretValue("monitoring", "grafana-admin", "admin-password") || secretValue("monitoring", "kube-prometheus-stack-grafana", "admin-password"),
       monitoringOn: existsSync(monitoringFile) && readFileSync(monitoringFile, "utf8").trim() === "on",
       kubeconfig: workloadKubeconfig,
     }),

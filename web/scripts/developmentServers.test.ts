@@ -27,7 +27,9 @@ it("gives each site served from this folder a cache of its own, since vite locks
 });
 
 it("lets a browser on the client site reach the gateway to sign in and out, and serves its page elsewhere", async () => {
-  const gateway = createGateway((request, response) => response.end(`gateway ${request.url}`)).listen(0);
+  const gateway = createGateway((request, response) =>
+    response.setHeader("Content-Type", "text/plain").end(`gateway ${request.url}`),
+  ).listen(0);
   vi.stubEnv("GATEWAY_URL", `http://localhost:${(gateway.address() as AddressInfo).port}`);
   const { plugins, server } = await configurationOf("client");
   const site = await createDevelopmentServer({

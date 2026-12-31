@@ -1,4 +1,4 @@
-FROM docker.io/library/alpine:3.24 AS downloaded
+FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS downloaded
 ARG TARGETARCH
 ARG PROFILER_VERSION=1.6.1
 RUN apk add --no-cache curl \
@@ -17,7 +17,7 @@ RUN apk add --no-cache curl \
  && strip --strip-debug /profiler/*.so \
  && chmod 0444 /profiler/*.so
 
-FROM docker.io/library/busybox:1.37
+FROM docker.io/library/busybox:1.37@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
 COPY --from=downloaded /profiler/ /profiler/
 USER 65532:65532
 ENTRYPOINT ["cp", "-r", "/profiler/.", "/opt/profiler/"]

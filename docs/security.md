@@ -49,7 +49,7 @@ TLS at the edge (Gateway API, cert-manager, HTTPS redirect, HSTS), strict mutual
 
 ## Images
 
-.NET services on `aspnet:11.0-resolute-chiseled-composite` (distroless: no shell nor package manager, non-root, one image per architecture), the desk on `nginx-unprivileged:alpine-slim`, Keycloak as a pre-built optimised image (`kc.sh build`, `start --optimized`) on a read-only filesystem, a patched dependency checked with `sha256sum -c`. No HIGH or CRITICAL CVE at the Trivy scan.
+.NET services on `aspnet:11.0-resolute-chiseled-composite` (distroless: no shell nor package manager, non-root, one image per architecture), the desk on `nginx-unprivileged` (Alpine, slim), every base image pinned by its digest, Keycloak as a pre-built optimised image (`kc.sh build`, `start --optimized`) on a read-only filesystem, a patched dependency checked with `sha256sum -c`. No HIGH or CRITICAL CVE at the Trivy scan.
 
 ## Desk headers
 

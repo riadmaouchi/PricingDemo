@@ -61,16 +61,20 @@ describe("workstation platform", () => {
   });
 
   it("prints the addresses and accounts of the platform, Grafana only when monitoring is on", () => {
-    const access = { publicHost: "pricing.localtest.me", publicHttpsPort: "8443", keycloakPassword: "k", argoCdPassword: "a", grafanaPassword: "", monitoringOn: true, kubeconfig: "/k" };
+    const access = { publicHost: "pricing.localtest.me", publicHttpsPort: "8443", monitoringOn: true, kubeconfig: "/k" };
 
     const summary = platformSummary(access);
 
     assert.match(summary, /Desk UI {10}https:\/\/pricing\.localtest\.me:8443/);
     assert.match(summary, /Client site {6}https:\/\/client\.pricing\.localtest\.me:8443\/client\.html/);
     assert.match(summary, /Client account {3}client \/ client/);
-    assert.match(summary, /platform-admin \/ k/);
-    assert.match(summary, /grafana\.pricing\.localtest\.me:8443 {10}\(admin \/ not generated yet\)/);
-    assert.match(platformSummary({ ...access, monitoringOn: false }), /mise run platform:monitoring on/);
+    assert.match(summary, /\(platform-admin\)/);
+    assert.match(summary, /kubectl -n argocd get secret argocd-initial-admin-secret -o go-template='\{\{index \.data "password" \| base64decode\}\}'/);
+    assert.match(summary, /get secret grafana-admin/);
+    assert.match(summary, /grafana\.pricing\.localtest\.me:8443 {10}\(admin\)/);
+    const withoutMonitoring = platformSummary({ ...access, monitoringOn: false });
+    assert.match(withoutMonitoring, /mise run platform:monitoring on/);
+    assert.doesNotMatch(withoutMonitoring, /grafana-admin/);
   });
 
   it("runs external commands and reads their output", () => {

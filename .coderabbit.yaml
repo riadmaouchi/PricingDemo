@@ -11,11 +11,11 @@ reviews:
   suggested_reviewers: false
   in_progress_fortune: false
   auto_review:
-    ignore_usernames:
-      - "renovate[bot]"
-      - "github-actions[bot]"
-    ignore_title_keywords:
-      - "chore(main): release"
+    enabled: true
+    drafts: true
+    auto_pause_after_reviewed_commits: 0
+    base_branches:
+      - ".*"
   auto_approvals:
     enabled: true
   pre_merge_checks:

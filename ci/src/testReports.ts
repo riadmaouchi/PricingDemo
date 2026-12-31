@@ -124,3 +124,24 @@ export function groupSummary(group: string, passed: boolean, detail: string, out
   }
   return `${lines.join("\n")}\n`;
 }
+
+interface FailedCommand {
+  cmd: string[];
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+}
+
+const longestCommandTold = 300;
+const linesOfEachOutput = 18;
+
+const isFailedCommand = (failure: unknown): failure is Error & FailedCommand => failure instanceof Error && "cmd" in failure && Array.isArray(failure.cmd) && "exitCode" in failure;
+
+export function failureTold(failure: unknown): string {
+  if (!isFailedCommand(failure)) {
+    return failure instanceof Error ? failure.message : String(failure);
+  }
+  const outputs = [failure.stdout, failure.stderr].map((output) => lastLines(output, linesOfEachOutput).trim()).filter((output) => output !== "");
+  const command = failure.cmd.join(" ").replaceAll("\n", " ").slice(0, longestCommandTold);
+  return [...outputs, `exit code ${failure.exitCode} of: ${command}`].join("\n");
+}

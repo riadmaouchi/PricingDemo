@@ -54,6 +54,7 @@ builder.Services.AddSingleton<OptionChainFeeds>();
 builder.Services.AddSingleton<PricingSheetValuation>();
 builder.Services.AddSingleton<TraderStreamingMetrics>();
 builder.Services.AddSingleton<DeskExperienceMetrics>();
+builder.Services.AddActivatedSingleton<BrowserFailureCounts>();
 builder.AddDeskRequestLimits();
 builder.Services.AddSingleton<ISharedTokenBuckets>(services => new ValkeySharedTokenBuckets(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName), services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<IRevokedDeskSessions>(services => new ValkeyRevokedDeskSessions(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
@@ -94,6 +95,7 @@ app.MapSeenGuideEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapWebVitalEndpoints();
 app.MapScreenDelayEndpoints();
+app.MapBrowserFailureEndpoints();
 app.MapDeskEndpointsFor(DeskAudience.Of(app.Configuration));
 if (ClientApiAccess.IsOffered(app.Configuration))
 {

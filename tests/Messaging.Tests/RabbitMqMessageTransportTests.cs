@@ -74,6 +74,28 @@ public sealed class RabbitMqMessageTransportTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_trade_the_broker_refuses_while_a_subscriber_leaves_is_sent_again_until_it_is_confirmed()
+    {
+        broker.RefusedByTheBroker = 2;
+
+        await transport.SendAsync(Message(Trades, "trade-1"), TestContext.Current.CancellationToken);
+
+        broker.Published.ShouldHaveSingleItem().ShouldBe(new Publication(Trades.Name, "trade-1", Confirmed: true));
+        broker.RefusedByTheBroker.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_trade_the_broker_keeps_refusing_reaches_its_caller_after_three_attempts()
+    {
+        broker.RefusedByTheBroker = 4;
+
+        await Should.ThrowAsync<PublishException>(async () => await transport.SendAsync(Message(Trades, "trade-1"), TestContext.Current.CancellationToken));
+
+        broker.Published.ShouldBeEmpty();
+        broker.RefusedByTheBroker.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task A_new_group_copies_the_history_up_to_its_own_mark_before_it_is_said_to_have_caught_up()
     {
         var positions = new Subscription(Trades, "positions", ConsumptionMode.Competing);
@@ -200,6 +222,8 @@ public sealed class RabbitMqMessageTransportTests : IAsyncDisposable
 
         public bool RefuseNextPublication { get; set; }
 
+        public int RefusedByTheBroker { get; set; }
+
         public List<Publication> Published { get; } = [];
 
         public List<ulong> Acknowledged { get; } = [];
@@ -278,6 +302,12 @@ public sealed class RabbitMqMessageTransportTests : IAsyncDisposable
             {
                 RefuseNextPublication = false;
                 throw new InvalidOperationException("refused");
+            }
+
+            if (RefusedByTheBroker > 0)
+            {
+                RefusedByTheBroker--;
+                throw new PublishException(1, isReturn: false);
             }
 
             Published.Add(new Publication(exchange, Encoding.UTF8.GetString(payload.Span), confirms));

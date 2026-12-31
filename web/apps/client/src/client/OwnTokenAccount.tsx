@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { addOwnTokenAccountMessages } from "../i18n/ownTokenAccountMessages";
 import { useOwnTokenAccount } from "./useOwnTokenAccount";
 import "./OwnTokenAccount.css";
+import type * as Wire from "@pricing/desk-kit/wire/tokenLedgerApi.generated";
 
 addOwnTokenAccountMessages();
 
@@ -28,22 +29,7 @@ export type OwnSettlement = {
   settledAt: string | null;
 };
 
-export type OwnTokenAccountReading = {
-  balance: number;
-  dollarsAwaitingIssuance: number;
-  pledged: number;
-  margin: {
-    isMeasured: boolean;
-    required: number | null;
-    collateralValue: number;
-    tokensMissing: number | null;
-    callDueAt: string | null;
-  };
-  settlementsAreOpen: boolean;
-  isFrozen: boolean;
-  movements: OwnMovement[];
-  settlements: OwnSettlement[];
-};
+export type OwnTokenAccountReading = Wire.OwnAccountResponse;
 
 function kindShownOf(movement: OwnMovement) {
   if (movement.kind !== "Transfer") {

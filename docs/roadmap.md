@@ -32,7 +32,6 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 | Index options on a live feed ([#31](https://github.com/riadmaouchi/PricingDemo/issues/31)) | A run while the American market is open |
 | Automatic updates of the desktop cockpit ([Running the platform](running.md)) | The update key of the owner |
 | Windows workstation run live | A Windows machine |
-| Grouped dependency updates | The Renovate application installed on the repository |
 
 ## Kept for later or set aside
 

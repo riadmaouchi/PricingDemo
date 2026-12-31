@@ -29,8 +29,8 @@ describe("the far leg of a calendar", () => {
   it("is the same strike and right on the later chain", () => {
     const laterChain = [
       { optionId: "call-65000", right: 0, strike: 65_000, expiryDate: "2027-01-29" },
-      { optionId: "put-60000", right: 1, strike: "60000", expiryDate: "2027-01-29" },
-      { optionId: "call-60000-jan", right: 0, strike: "60000.000000", expiryDate: "2027-01-29" },
+      { optionId: "put-60000", right: 1, strike: 60_000, expiryDate: "2027-01-29" },
+      { optionId: "call-60000-jan", right: 0, strike: 60_000, expiryDate: "2027-01-29" },
     ];
 
     expect(sameOptionAt(laterChain, christmasCall)).toEqual({ optionId: "call-60000-jan", expiryDate: "2027-01-29" });

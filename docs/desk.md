@@ -113,6 +113,7 @@ sequenceDiagram
 - The snapshot carries the names of the measures (`TraderBoardMeasures`: theoretical value, greeks, bid, ask, sizes, implied volatilities, tick size, model volatility, venues), so adding a measure never breaks the desk.
 - Deltas are computed per trader against what that trader was last sent, with display-precision tolerance.
 - `web/packages/desk-kit/src/wire/deskWire.generated.ts` is generated from the gateway hubs and messages (`UPDATE_DESK_WIRE=1 dotnet test tests/Gateway.Tests -- --filter-class "*DeskWireTypesTests"`); the test fails when the file is stale and checks the names against what the MessagePack protocol really sends. Desk types only narrow wire strings; hub calls go through typed helpers, so a renamed method, argument or field breaks `tsc`.
+- The answers of the REST APIs are typed from their OpenAPI documents: `mise run desk:api-types` writes one file per API beside it (`requestHistoryApi.generated.ts`), and a test of `eng` fails when a document changed without it. A field renamed, or a word that no answer holds, breaks `tsc`. A text written from an enumeration carries `[property: WordsOf<RequestOutcome>]`, which lists its words in the document. The type of an answer is still chosen by hand for each path.
 - Enums travel as strings (`"Snapshot"`, `"Delta"`); amounts of requests for stream travel as invariant strings to stay exact.
 - One SignalR connection per hub is shared by every chain, favourite spot and venue health stream; it stops on `pagehide`.
 

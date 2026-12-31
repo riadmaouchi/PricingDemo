@@ -2,15 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { isStillTrading } from "../chains/expiryCalendar";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskClock } from "../shell/deskClock";
+import type * as Wire from "../wire/instrumentsApi.generated";
 import type { QuotedOptionRequest } from "./quoteStreams";
 import type { LaterExpiryOption } from "./strategies";
 
-export type ListedContract = {
-  optionId: string;
-  right: number;
-  strike: number | string;
-  expiryDate: string;
-};
+export type ListedContract = Pick<Wire.OptionContractDescription, "optionId" | "right" | "strike" | "expiryDate">;
 
 const callRight = 0;
 const putRight = 1;

@@ -1,27 +1,11 @@
 import { submitToGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import type { AutoPricingRuleMessage, AutoPricingRulesMessage } from "@pricing/desk-kit/wire/deskWire.generated";
+import type * as Wire from "@pricing/desk-kit/wire/quotingBacktester.generated";
 import { localInputOf } from "./hedgeComparisons";
 
-export type ComparedQuotingRules = {
-  trades: number;
-  hitRatio: number | null;
-  refusedHits: number;
-  partialFills: number;
-  edgeInDollars: number;
-  markOuts: { horizonInMilliseconds: number; dollars: number }[];
-  peakDollarDelta: number;
-  peakVegaPerVolatilityPoint: number;
-  riskRefusals: Record<string, number>;
-};
+export type ComparedQuotingRules = Wire.ComparedQuotingRulesResponse;
 
-export type QuotingRulesComparison = {
-  underlyingSymbol: string;
-  recordedRequests: number;
-  withoutATrade: number;
-  withoutAMarket: number;
-  replayedRequests: number;
-  settings: ComparedQuotingRules[];
-};
+export type QuotingRulesComparison = Wire.QuotingRulesComparisonResponse;
 
 export type ComparedQuotingRule = {
   underlyingSymbol: string | null;

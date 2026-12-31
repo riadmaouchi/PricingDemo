@@ -1,13 +1,7 @@
 import { readFromGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
+import type * as Wire from "@pricing/desk-kit/wire/requestHistoryApi.generated";
 
-export type ClientProfitLine = {
-  clientId: string;
-  trades: number;
-  measuredTrades: number;
-  marginAtTrade: number;
-  marketMove: number;
-  tradedDollarDelta: number;
-};
+export type ClientProfitLine = Wire.ClientProfitResponse;
 
 export type ProfitRow = {
   name: string;

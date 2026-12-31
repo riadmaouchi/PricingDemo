@@ -41,7 +41,7 @@ public sealed record OptionHoldingResponse(Guid OptionId, string UnderlyingSymbo
         new(holding.Option.OptionId, holding.Option.UnderlyingSymbol, holding.Option.ExpiryDate, holding.Option.Strike, holding.Option.Right, holding.Quantity);
 }
 
-public sealed record SettlementOpeningResponse(string ReferenceToken, string Peg, bool IsOpen)
+public sealed record SettlementOpeningResponse(string ReferenceToken, [property: WordsOf<PegStatus>] string Peg, bool IsOpen)
 {
     public static SettlementOpeningResponse Of(SettlementOpening opening) => new(opening.ReferenceToken, opening.Peg.ToString(), opening.IsOpen);
 }

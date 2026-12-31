@@ -1,3 +1,4 @@
+using HttpApiConventions;
 using RequestHistory.Entities;
 
 namespace RequestHistory.Api;
@@ -28,7 +29,7 @@ public sealed record ArchivedRequestResponse(
     decimal Quantity,
     DateTimeOffset RequestedAt,
     DateTimeOffset SettledAt,
-    string Outcome,
+    [property: WordsOf<RequestOutcome>] string Outcome,
     Guid? TradeId,
     string? TradeSide,
     decimal? TradePrice,
@@ -67,7 +68,7 @@ public sealed record OwnRequestResponse(
     decimal Quantity,
     DateTimeOffset RequestedAt,
     DateTimeOffset SettledAt,
-    string Outcome,
+    [property: WordsOf<RequestOutcome>] string Outcome,
     Guid? TradeId,
     string? TradeSide,
     decimal? TradePrice,

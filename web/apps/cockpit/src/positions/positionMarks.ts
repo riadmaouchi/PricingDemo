@@ -1,19 +1,9 @@
 import { unitsOf } from "@pricing/desk-kit/chains/contractUnits";
 import { isStillTrading } from "@pricing/desk-kit/chains/expiryCalendar";
 import { measureOf, type TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
+import type * as Wire from "@pricing/desk-kit/wire/positionsApi.generated";
 
-export type DeskPosition = {
-  optionId: string;
-  underlyingSymbol: string;
-  expiryDate: string;
-  strike: number;
-  right: "Call" | "Put";
-  netQuantity: number;
-  averageOpenPrice: number;
-  realizedProfitAndLoss: number;
-  tradeCount: number;
-  lastTradedAt: string | null;
-};
+export type DeskPosition = Wire.OptionPositionResponse;
 
 export function deskPositionsPath(underlyingSymbol?: string): string {
   return underlyingSymbol

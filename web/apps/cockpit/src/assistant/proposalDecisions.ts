@@ -1,37 +1,10 @@
-import type { ActionSetting } from "./chosenSettings";
+import type * as Wire from "@pricing/desk-kit/wire/traderAgentApi.generated";
 
-export type ProposedAction =
-  "PullPrice" | "ResumePrice" | "WidenSpread" | "NarrowSpread" | "ShiftVolatility" | "ChangeDeskMarks" | "HaltDesk";
+export type ProposedAction = Wire.ProposalResponse["action"];
 
-export type ProposalStatus =
-  "Waiting" | "Approved" | "Rejected" | "Expired" | "OutOfDate" | "Done" | "RefusedByTheDesk";
+export type AssistantProposal = Wire.ProposalResponse;
 
-export type ProposedMarks = {
-  underlyingSymbol: string;
-  expiryDate: string;
-  atTheMoneyShift: number;
-  skewShift: number;
-};
-
-export type AssistantProposal = {
-  id: string;
-  action: ProposedAction;
-  requestId: string | null;
-  value: number | null;
-  why: string;
-  status: ProposalStatus;
-  ranAlone: boolean;
-  proposedAt: string;
-  expiresAt: string;
-  marks: ProposedMarks | null;
-};
-
-export type AssistantActionsRead = {
-  isSwitchedOff: boolean;
-  offeredActions: string[];
-  settings: ActionSetting[];
-  proposals: AssistantProposal[];
-};
+export type AssistantActionsRead = Wire.AssistantActionsResponse;
 
 const settledShown = 5;
 const whileSomethingHappens = 2_000;

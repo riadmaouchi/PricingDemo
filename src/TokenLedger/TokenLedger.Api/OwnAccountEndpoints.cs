@@ -8,7 +8,7 @@ namespace TokenLedger.Api;
 
 public sealed record OwnMarginResponse(bool IsMeasured, decimal? Required, decimal CollateralValue, decimal? TokensMissing, DateTimeOffset? CallDueAt);
 
-public sealed record OwnMovementResponse(Guid MovementId, string Kind, bool IsReceived, decimal Amount, DateTimeOffset RecordedAt)
+public sealed record OwnMovementResponse(Guid MovementId, [property: WordsOf<MovementKind>] string Kind, bool IsReceived, decimal Amount, DateTimeOffset RecordedAt)
 {
     public static OwnMovementResponse Of(TokenMovement movement, string accountId) =>
         new(movement.MovementId, movement.Kind.ToString(), movement.ToAccount == accountId, movement.Amount, movement.Origin.RequestedAt);

@@ -43,7 +43,7 @@ public sealed class ExpiryHoldEndpointTests
         problem.ProblemDetails.Errors["parameters"].ShouldBe([nameof(PricingParametersRejection.ExpiryHoldIncomplete)]);
     }
 
-    public static TheoryData<string?[]?> UnnamedUnderlyings => new((string?[]?)null, [null], ["BTC", " "]);
+    public static TheoryData<string?[]?> UnnamedUnderlyings => new(null, [null], ["BTC", " "]);
 
     [Theory]
     [MemberData(nameof(UnnamedUnderlyings))]

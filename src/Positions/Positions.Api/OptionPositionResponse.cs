@@ -1,3 +1,4 @@
+using HttpApiConventions;
 using Positions.Entities;
 
 namespace Positions.Api;
@@ -7,7 +8,7 @@ public sealed record OptionPositionResponse(
     string UnderlyingSymbol,
     DateOnly ExpiryDate,
     decimal Strike,
-    string Right,
+    [property: WordsOf<OptionRight>] string Right,
     decimal NetQuantity,
     decimal AverageOpenPrice,
     decimal RealizedProfitAndLoss,

@@ -1,6 +1,7 @@
 import { type Container, dag, type Directory, ReturnType } from "@dagger.io/dagger";
 import { storyReferencesVerdict } from "../storyReferences.js";
 import { groupSummary, lastLines } from "../testReports.js";
+import { everyScenarioIsPlayed, listOfUnplayedScenarios } from "../unplayedScenarios.js";
 import { deskNodeOnDebianImage, playwrightImage } from "./checkTools.js";
 import { deskTested } from "./deskTests.js";
 import { deskBuild, deskPackagesInstalled, webWorkspace } from "./deskWorkspace.js";
@@ -16,6 +17,7 @@ export async function webChecks(pipeline: Pipeline, testedInQuality = false): Pr
   const workspace = webWorkspace(pipeline);
   const outcomes = await Promise.all([
     workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).withExec(["npx", "stryker", "--version"]).stdout(),
+    workspace.withExec(listOfUnplayedScenarios).stdout().then(everyScenarioIsPlayed),
     testedInQuality ? "desk tests run by the quality group" : deskTested(pipeline).then((tested) => tested.stdout()),
     deskBuild(pipeline).withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
     deskStoryReferences(pipeline),

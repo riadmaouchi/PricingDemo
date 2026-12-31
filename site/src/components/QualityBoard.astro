@@ -3,6 +3,10 @@ import history from "../data/history.json";
 import quality from "../data/quality.json";
 import Trend from "./Trend.astro";
 
+const { latestFigures, repositoryScore } = history;
+const answers = latestFigures.filter(({ kind }) => kind === "api-answers");
+const scenarios = latestFigures.find(({ kind }) => kind === "scenarios");
+const requests = answers.reduce((total, { outOf }) => total + (outOf ?? 0), 0);
 const mutation = quality.mutation.filter((tally) => tally.score !== null);
 const budgets = Object.entries(quality.stageBudgets).sort(([, left], [, right]) => right - left);
 const longestBudget = Math.max(1, ...budgets.map(([, minutes]) => minutes));
@@ -22,7 +26,48 @@ const benchmarkName = (benchmark: string) => benchmark.replace(/^Pricing\.Benchm
       <Trend title="Mutation score" explanation="Changes of the code that the tests notice, the whole platform" unit="%" measures={history.mutationScore} />
       <Trend title="Coverage" explanation="Lines and branches the tests run, on the main branch" unit="%" measures={history.coverage} />
       <Trend title="Wait of a pull request" explanation="Median duration of the runs of the day that passed" unit="min" measures={history.pullRequestMinutes} />
+      <Trend title="Weight of the cockpit" explanation="JavaScript a trader downloads before the first screen, compressed" unit="KB" measures={history.cockpitKilobytes} />
     </div>
+  </section>
+
+  <section>
+    <h2>Answers of the APIs</h2>
+    <p class="quality-lead">
+      Every night Schemathesis sends generated requests, valid or not, to each API of an installed platform and compares the answers with its document. {scenarios && `The screens have ${scenarios.value} end-to-end scenarios of their own, played on every change, at night or by hand.`}
+    </p>
+    {
+      answers.length === 0 ? (
+        <p class="quality-empty">No night has measured them yet.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr><th>API</th><th class="quality-number">Requests</th><th class="quality-number">Answered as documented</th></tr>
+          </thead>
+          <tbody>
+            {answers.map((api) => (
+              <tr>
+                <td>{api.name}</td>
+                <td class="quality-number">{api.outOf?.toLocaleString("en")}</td>
+                <td class="quality-number">{api.value.toLocaleString("en")}</td>
+              </tr>
+            ))}
+            <tr>
+              <th>Together, {answers[0].day}</th>
+              <th class="quality-number">{requests.toLocaleString("en")}</th>
+              <th class="quality-number">{answers.reduce((total, { value }) => total + value, 0).toLocaleString("en")}</th>
+            </tr>
+          </tbody>
+        </table>
+      )
+    }
+  </section>
+
+  <section>
+    <h2>Practices of the repository</h2>
+    <p class="quality-lead">
+      {repositoryScore === null ? "OpenSSF Scorecard reads the repository every week; its first score is not published yet." : `OpenSSF Scorecard gives the repository ${repositoryScore.score} out of 10 (${repositoryScore.day}).`}{" "}
+      It reads how the code is protected, not the code itself: reviews, pinned dependencies, permissions of the tokens. <a href="https://scorecard.dev/viewer/?uri=github.com/riadmaouchi/PricingDemo">Every criterion</a>
+    </p>
   </section>
 
   <section>
@@ -112,7 +157,7 @@ const benchmarkName = (benchmark: string) => benchmark.replace(/^Pricing\.Benchm
 
   .quality-trends {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: 0.75rem;
     margin-top: 1rem;
   }
@@ -187,9 +232,13 @@ const benchmarkName = (benchmark: string) => benchmark.replace(/^Pricing\.Benchm
     font-size: var(--sl-text-xs);
   }
 
-  .quality-number {
-    font-family: var(--sl-font-mono);
+  .quality th.quality-number,
+  .quality td.quality-number {
     text-align: right;
+  }
+
+  .quality td.quality-number {
+    font-family: var(--sl-font-mono);
   }
 
   .quality-empty {

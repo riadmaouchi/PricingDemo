@@ -1,12 +1,26 @@
+import type { MeasuredFigure } from "./measuredFigures.ts";
+
 export interface DayMeasure {
   day: string;
   value: number;
+}
+
+export interface LatestFigure extends MeasuredFigure {
+  day: string;
+}
+
+export interface RepositoryScore {
+  score: number;
+  day: string;
 }
 
 export interface QualityHistory {
   mutationScore: DayMeasure[];
   coverage: DayMeasure[];
   pullRequestMinutes: DayMeasure[];
+  cockpitKilobytes: DayMeasure[];
+  latestFigures: LatestFigure[];
+  repositoryScore: RepositoryScore | null;
 }
 
 export interface FinishedRun {
@@ -14,7 +28,7 @@ export interface FinishedRun {
   endedAt: string;
 }
 
-export const emptyHistory: QualityHistory = { mutationScore: [], coverage: [], pullRequestMinutes: [] };
+export const emptyHistory: QualityHistory = { mutationScore: [], coverage: [], pullRequestMinutes: [], cockpitKilobytes: [], latestFigures: [], repositoryScore: null };
 
 const dayOf = (instant: string) => instant.slice(0, 10);
 const oldestFirst = (left: DayMeasure, right: DayMeasure) => left.day.localeCompare(right.day);
@@ -44,16 +58,21 @@ export function medianMinutesOfEachDay(runs: readonly FinishedRun[], medianOf: (
   return [...byDay].map(([day, minutes]) => ({ day, value: roundedToTenth(medianOf(minutes)) })).sort(oldestFirst);
 }
 
-export function publishedMeasuresIn(answer: { status: number; body: string }): DayMeasure[] {
+export function withFiguresOf(day: string, measured: readonly MeasuredFigure[], kept: readonly LatestFigure[]): LatestFigure[] {
+  const measuredKinds = new Set(measured.map(({ kind }) => kind));
+  return [...kept.filter(({ kind }) => !measuredKinds.has(kind)), ...measured.map((figure) => ({ ...figure, day }))];
+}
+
+export function publishedHistoryIn(answer: { status: number; body: string }): QualityHistory {
   if (answer.status === 404) {
-    return [];
+    return emptyHistory;
   }
   if (answer.status !== 200) {
     throw new Error(`the history already published could not be read (${answer.status}): publishing now would lose it`);
   }
-  const measures = (JSON.parse(answer.body) as Partial<QualityHistory>).mutationScore;
-  if (!Array.isArray(measures)) {
+  const published = JSON.parse(answer.body) as Partial<QualityHistory>;
+  if (!Array.isArray(published.mutationScore)) {
     throw new TypeError("the history already published holds no mutation score: publishing now would lose it");
   }
-  return measures;
+  return { ...emptyHistory, ...published };
 }

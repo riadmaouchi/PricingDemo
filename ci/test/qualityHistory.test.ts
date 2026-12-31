@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { median } from "../budget/stageBudget.ts";
-import { lastMeasureOfEachDay, medianMinutesOfEachDay, publishedMeasuresIn, withMeasureOf } from "../src/qualityHistory.ts";
+import { lastMeasureOfEachDay, medianMinutesOfEachDay, emptyHistory, publishedHistoryIn, withFiguresOf, withMeasureOf } from "../src/qualityHistory.ts";
 
 describe("history of the quality measures", () => {
   it("keeps one measure per day, the latest one, oldest day first", () => {
@@ -32,9 +32,23 @@ describe("history of the quality measures", () => {
   });
 
   it("starts empty when nothing was published, and refuses to publish over a history it could not read", () => {
-    assert.deepEqual(publishedMeasuresIn({ status: 404, body: "not found" }), []);
-    assert.deepEqual(publishedMeasuresIn({ status: 200, body: '{"mutationScore":[{"day":"2026-12-30","value":88}]}' }), [{ day: "2026-12-30", value: 88 }]);
-    assert.throws(() => publishedMeasuresIn({ status: 503, body: "" }), /would lose it/);
-    assert.throws(() => publishedMeasuresIn({ status: 200, body: "{}" }), /would lose it/);
+    const firstVersion = '{"mutationScore":[{"day":"2026-12-30","value":88}],"coverage":[],"pullRequestMinutes":[]}';
+
+    assert.deepEqual(publishedHistoryIn({ status: 404, body: "not found" }), emptyHistory);
+    assert.deepEqual(publishedHistoryIn({ status: 200, body: firstVersion }), { ...emptyHistory, mutationScore: [{ day: "2026-12-30", value: 88 }] });
+    assert.throws(() => publishedHistoryIn({ status: 503, body: "" }), /would lose it/);
+    assert.throws(() => publishedHistoryIn({ status: 200, body: "{}" }), /would lose it/);
+  });
+
+  it("keeps the last figures of a check that did not run, and replaces those of a check that did", () => {
+    const answers = (name: string, value: number) => ({ kind: "api-answers" as const, name, value, outOf: value });
+    const scenarios = { kind: "scenarios" as const, name: "end-to-end", value: 67 };
+    const kept = [{ ...answers("removed-api", 3), day: "2026-12-29" }, { ...scenarios, day: "2026-12-29" }];
+
+    assert.deepEqual(withFiguresOf("2026-12-30", [answers("client-api", 9)], kept), [
+      { ...scenarios, day: "2026-12-29" },
+      { ...answers("client-api", 9), day: "2026-12-30" },
+    ]);
+    assert.deepEqual(withFiguresOf("2026-12-30", [], kept), kept);
   });
 });

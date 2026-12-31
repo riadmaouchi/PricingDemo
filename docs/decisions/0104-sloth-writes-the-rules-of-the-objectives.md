@@ -1,6 +1,6 @@
 # 0104. Sloth writes the rules of the service objectives
 
-**Status.** Accepted on 31 December 2026, on trial.
+**Status.** Accepted on 31 December 2026, kept after a trial of Pyrra.
 
 ## Context
 
@@ -26,3 +26,9 @@ The objectives are described once (`deploy/observability/service-objectives.yaml
 - 51 rules are evaluated instead of 18, and a decline at six times the allowed pace is now critical, where it was a warning.
 - Each objective has one alert name with two severities. The metrics are named by Sloth (`slo:…`), and what is left of each budget is recorded.
 - Going back means keeping the generated file and dropping the tool: Prometheus reads ordinary rules.
+
+## Pyrra, tried and set aside
+
+Pyrra 0.10.2 was given the same three objectives on 31 December 2026, on a local Prometheus 3.17.0 with thirty days of simulated history, and the same five failures. It fires on the same four and stays silent on the fifth; a 20 % failure of 40 minutes is told as critical only.
+
+Its screen shows the budget left of each objective without any work, but it is one more service to host, every alert has the same name by default where our alert cards expect one per objective, and it raises a critical alert by default when a measure is absent, which a desk without a trade since its start would receive for nothing. Sloth writes ordinary rules and records the budget left, which a Grafana dashboard can show.

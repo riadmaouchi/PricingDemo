@@ -1,10 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { expect, type Page } from "@playwright/test";
 import { askForAPrice, openTheTicketOfTheCallAtTheMoney } from "../e2e/clientDesk";
-import { holdToTrade } from "../e2e/desk";
+import { buyAtTheAsk } from "../e2e/desk";
 import { test } from "../e2e/people";
 import { deskView, viewSettled } from "../e2e/signIn";
-import { readInEnglish, skipTheGuide } from "./capturedPages";
+import { chooseAnExpiryThatShowsACurve, readInEnglish, skipTheGuide } from "./capturedPages";
 
 const filmsDirectory = new URL("../../site/src/assets/films/", import.meta.url);
 const filmFile = (name: string) => fileURLToPath(new URL(`${name}.webm`, filmsDirectory));
@@ -25,6 +25,7 @@ test("a client asks for a price and buys", async ({ client }) => {
   await client.setViewportSize(filmSize);
   await skipTheGuide(client);
   await readInEnglish(client, "terminal");
+  await chooseAnExpiryThatShowsACurve(client);
   const moneyLine = client.locator("tr.simple-chain-money-line + tr").first();
   await expect(moneyLine).toBeVisible({ timeout: 30_000 });
 
@@ -40,13 +41,13 @@ test("a client asks for a price and buys", async ({ client }) => {
     const buy = ticket.getByRole("button", { name: /^Buy / });
     await expect(buy).toBeEnabled({ timeout: 20_000 });
     await client.waitForTimeout(timeToRead);
-    await holdToTrade(buy);
-    await expect(ticket.getByRole("status")).toBeVisible({ timeout: 10_000 });
+    await buyAtTheAsk(ticket);
   });
 });
 
 test("a trader sees a request arrive and raises its volatility", async ({ trader, client }) => {
   await skipTheGuide(client);
+  await chooseAnExpiryThatShowsACurve(client);
   await trader.setViewportSize(filmSize);
   await readInEnglish(trader, "terminal");
   await deskView(trader, "Requests for stream").click();
@@ -59,10 +60,7 @@ test("a trader sees a request arrive and raises its volatility", async ({ trader
     await trader.waitForTimeout(timeToRead);
     await request.getByRole("button").first().click();
     const detail = trader.getByRole("complementary", { name: "Request detail" });
-    const raise = detail.getByRole("button", { name: "Raise the volatility by 0.5 pt" });
-    for (let step = 0; step < 3; step++) {
-      await raise.click();
-      await trader.waitForTimeout(timeToRead / 2);
-    }
+    await trader.waitForTimeout(timeToRead);
+    await detail.getByRole("button", { name: "Raise the volatility by 0.5 pt" }).click();
   });
 });

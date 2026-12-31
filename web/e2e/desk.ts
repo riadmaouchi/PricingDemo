@@ -39,16 +39,16 @@ export async function holdToTrade(button: Locator) {
 }
 
 export async function buyAtTheAsk(ticket: Locator) {
-  await holdUntilAnswered(ticket, /^Acheter /);
+  await holdUntilAnswered(ticket, /^(Acheter|Buy) /);
 }
 
 export async function sellAtTheBid(ticket: Locator) {
-  await holdUntilAnswered(ticket, /^Vendre /);
+  await holdUntilAnswered(ticket, /^(Vendre|Sell) /);
 }
 
 async function holdUntilAnswered(ticket: Locator, side: RegExp) {
   const receipt = ticket.getByRole("status");
-  const tryAgain = ticket.getByRole("alert").filter({ hasText: /réessayez$/ });
+  const tryAgain = ticket.getByRole("alert").filter({ hasText: /(réessayez|try again)$/ });
   const price = ticket.getByRole("button", { name: side });
   await expect(async () => {
     if ((await receipt.count()) === 0) {

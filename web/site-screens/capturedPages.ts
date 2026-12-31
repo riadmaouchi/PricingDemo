@@ -1,4 +1,6 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+const daysThatShowACurve = 20;
 
 export async function readInEnglish(page: Page, theme: string) {
   await page.evaluate((chosenTheme) => {
@@ -17,4 +19,13 @@ export async function skipTheGuide(client: Page) {
   if (isShown) {
     await skip.click();
   }
+}
+
+export async function chooseAnExpiryThatShowsACurve(page: Page) {
+  const expiries = page.getByRole("navigation", { name: /^(Échéances|Expiries)$/ }).getByRole("radio");
+  await expect(expiries.first()).toBeVisible();
+  const daysAhead = (await expiries.allTextContents()).map((text) => Number(/[JD]-(\d+)/.exec(text)?.[1] ?? 0));
+  const expiry = expiries.nth(daysAhead.findIndex((days) => days >= daysThatShowACurve));
+  await expiry.click();
+  await expect(expiry).toHaveAttribute("aria-checked", "true");
 }

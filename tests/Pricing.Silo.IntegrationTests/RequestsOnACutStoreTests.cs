@@ -17,11 +17,10 @@ public sealed class RequestsOnACutStoreTests : IAsyncLifetime
 
     private sealed class JournalThroughTheProxy : ISiloConfigurator
     {
-        public void Configure(ISiloBuilder silo)
-        {
-            new PricingSiloConfigurator().Configure(silo);
-            silo.AddRedisJournalStorage(journal => journal.ConfigurationOptions = storeOfTheSilo!.ConnectionThroughTheProxy());
-        }
+        public void Configure(ISiloBuilder silo) =>
+            PricingSiloConfigurator.ConfigureWithTheJournalOf(
+                silo,
+                journaled => journaled.AddRedisJournalStorage(journal => journal.ConfigurationOptions = storeOfTheSilo!.ConnectionThroughTheProxy()));
     }
 
     public async ValueTask InitializeAsync()

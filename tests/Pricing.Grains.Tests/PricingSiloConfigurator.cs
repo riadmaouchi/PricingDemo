@@ -22,7 +22,10 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
 
     public static readonly JournalOutagesForTests JournalSharedBySilos = new(new VolatileJournalStorageProvider());
 
-    public void Configure(ISiloBuilder siloBuilder)
+    public void Configure(ISiloBuilder siloBuilder) =>
+        ConfigureWithTheJournalOf(siloBuilder, silo => silo.AddJournalStorage(ProviderConstants.DEFAULT_STORAGE_PROVIDER_NAME, _ => JournalSharedBySilos));
+
+    public static void ConfigureWithTheJournalOf(ISiloBuilder siloBuilder, Action<ISiloBuilder> addJournalStorage)
     {
         siloBuilder.Services.AddKeyedSingleton<TimeProvider>(MarketClock.Key, TestClock.Current);
         siloBuilder.Services.AddPricingGrainServices(new ConfigurationBuilder().Build());
@@ -56,7 +59,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.UseInMemoryReminderService();
         ReminderOutagesForTests.Decorate(siloBuilder.Services);
         siloBuilder.Services.Configure<ReminderOptions>(options => options.MinimumReminderPeriod = TimeSpan.FromSeconds(1));
-        siloBuilder.AddQuoteStreamJournal().AddJournalStorage(ProviderConstants.DEFAULT_STORAGE_PROVIDER_NAME, _ => JournalSharedBySilos);
+        addJournalStorage(siloBuilder.AddQuoteStreamJournal());
         siloBuilder.Services.Configure<QuotingGrainOptions>(options =>
         {
             options.QuoteValidity = TimeSpan.FromSeconds(5);

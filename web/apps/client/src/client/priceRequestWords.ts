@@ -187,114 +187,218 @@ function dateOf(token: string): WordsExpiry | null {
   return { month, day, year };
 }
 
+type Reading = {
+  tokens: readonly string[];
+  request: PriceRequestWords;
+  asksForAStrategy: boolean;
+  alreadyRead: Set<number>;
+  monthReadAt: number | null;
+};
+
+type ReadToken = (reading: Reading, token: string, index: number) => boolean;
+
+const dateAt = ({ tokens }: Reading, index: number) => dateOf(tokens[index] ?? "");
+
+const isAnotherDateAt = (reading: Reading, index: number) =>
+  index !== reading.monthReadAt && dateAt(reading, index) !== null;
+
+const isDayOfAMonth = (token: string) => /^\d{1,2}$/.test(token) && Number(token) >= 1 && Number(token) <= 31;
+
+const isYear = (token: string) => /^\d{4}$/.test(token) && isPlausibleYear(Number(token));
+
+const isDayOfTheMonthRead = ({ monthReadAt, request }: Reading, token: string, index: number) =>
+  index - 1 === monthReadAt && request.expiry?.day === null && isDayOfAMonth(token);
+
+const isYearOfADate = (token: string) => /^\d{2}$/.test(token) || isYear(token);
+
+const numbersOfAnotherDate = (reading: Reading, index: number): number[] => {
+  const date = isAnotherDateAt(reading, index) ? dateAt(reading, index) : null;
+  if (date === null) {
+    return [];
+  }
+  const tokenAt = (position: number) => reading.tokens[position] ?? "";
+  const mayHaveItsDayBefore = date.day === null && isDayOfAMonth(tokenAt(index - 1));
+  const mayHaveItsDayAfter = date.day === null && isDayOfAMonth(tokenAt(index + 1));
+  const yearAt = mayHaveItsDayAfter ? index + 2 : index + 1;
+  return [
+    ...(mayHaveItsDayBefore ? [index - 1] : []),
+    ...(mayHaveItsDayAfter ? [index + 1] : []),
+    ...(date.year === null && isYearOfADate(tokenAt(yearAt)) ? [yearAt] : []),
+  ];
+};
+
+const isPartOfAnotherDate = (reading: Reading, token: string, index: number) =>
+  reading.monthReadAt !== null &&
+  !isDayOfTheMonthRead(reading, token, index) &&
+  [index - 2, index - 1, index + 1].some((position) => numbersOfAnotherDate(reading, position).includes(index));
+
+const readSide: ReadToken = ({ request }, token) => {
+  const side = sideOfWord[token];
+  if (side === undefined || request.side !== null) {
+    return false;
+  }
+  request.side = side;
+  return true;
+};
+
+const readRight: ReadToken = ({ request }, token) => {
+  const right = rightOfWord[token];
+  if (right === undefined || request.right !== null) {
+    return false;
+  }
+  request.right = right;
+  return true;
+};
+
+const readStrategy: ReadToken = (reading, token) => {
+  const isAStrategy = strategyWords.has(token);
+  reading.asksForAStrategy ||= isAStrategy;
+  return isAStrategy;
+};
+
+const readDate: ReadToken = (reading, token, index) => {
+  const date = dateOf(token);
+  if (date === null || reading.request.expiry !== null) {
+    return false;
+  }
+  reading.request.expiry = date;
+  reading.monthReadAt = index;
+  return true;
+};
+
+const readStrikeInLetters: ReadToken = ({ request }, token) => {
+  const thousands = strikeInThousands.exec(token);
+  const [, digits, right] = thousands ?? strikeWithRight.exec(token) ?? [];
+  if (digits === undefined || request.strike !== null) {
+    return false;
+  }
+  request.strike = numberOf(digits) * (thousands ? 1000 : 1);
+  request.right ??= rightOfWord[right ?? ""] ?? null;
+  return true;
+};
+
+const readTimes: ReadToken = ({ request }, token) => {
+  const times = timesContracts.exec(token);
+  if (!times || request.contracts !== null) {
+    return false;
+  }
+  request.contracts = numberOf(times[1] ?? times[2] ?? "1");
+  return true;
+};
+
+const countsContracts = ({ tokens }: Reading, index: number) => contractWords.has(tokens[index + 1] ?? "");
+
+const readContracts: ReadToken = (reading, token, index) => {
+  if (reading.request.contracts !== null || !countsContracts(reading, index)) {
+    return false;
+  }
+  reading.request.contracts = numberOf(token);
+  return true;
+};
+
+const readNamedStrike: ReadToken = ({ request, tokens }, token, index) => {
+  if (request.strike !== null || tokens[index - 1] !== "strike") {
+    return false;
+  }
+  request.strike = numberOf(token);
+  return true;
+};
+
+const readDayBeforeItsMonth: ReadToken = (reading, token, index) => {
+  const month = dateAt(reading, index + 1);
+  if (month === null || month.day !== null || reading.request.expiry !== null || !isDayOfAMonth(token)) {
+    return false;
+  }
+  reading.alreadyRead.add(index + 1);
+  reading.monthReadAt = index + 1;
+  reading.request.expiry = { ...month, day: Number(token) };
+  return true;
+};
+
+const readRestOfTheDate: ReadToken = (reading, token, index) => {
+  const { expiry } = reading.request;
+  const wordsSinceTheMonth = index - (reading.monthReadAt ?? index);
+  const isBesideTheMonth = wordsSinceTheMonth === 1 || wordsSinceTheMonth === 2;
+  if (expiry === null || !isBesideTheMonth || isPartOfAnotherDate(reading, token, index)) {
+    return false;
+  }
+  if (expiry.year === null && isYear(token)) {
+    reading.request.expiry = { ...expiry, year: Number(token) };
+    return true;
+  }
+  if (expiry.day === null && wordsSinceTheMonth === 1 && isDayOfAMonth(token)) {
+    reading.request.expiry = { ...expiry, day: Number(token) };
+    return true;
+  }
+  if (expiry.year === null && expiry.day !== null && /^\d{2}$/.test(token)) {
+    reading.request.expiry = { ...expiry, year: yearOf(token) };
+    return true;
+  }
+  return false;
+};
+
+const readBareNumber: ReadToken = (reading, token, index) => {
+  const { request } = reading;
+  if (request.strike !== null || countsContracts(reading, index) || isPartOfAnotherDate(reading, token, index)) {
+    return false;
+  }
+  const value = numberOf(token);
+  if (value >= 100 || request.contracts !== null) {
+    request.strike = value;
+  } else {
+    request.contracts = value;
+  }
+  return true;
+};
+
+const numberReaders = [readNamedStrike, readContracts, readDayBeforeItsMonth, readRestOfTheDate, readBareNumber];
+
+const readNumber: ReadToken = (reading, token, index) =>
+  plainNumber.test(token) && numberReaders.some((read) => read(reading, token, index));
+
+const readFiller: ReadToken = (_, token) => contractWords.has(token) || fillerWords.has(token);
+
+const saysSomethingElse = (token: string) =>
+  sideOfWord[token] !== undefined || rightOfWord[token] !== undefined || dateOf(token) !== null;
+
+const readUnderlying: ReadToken = ({ request }, token) => {
+  if (request.underlying !== null || !symbol.test(token) || saysSomethingElse(token)) {
+    return false;
+  }
+  request.underlying = token.toUpperCase();
+  return true;
+};
+
+const tokenReaders = [
+  readSide,
+  readRight,
+  readStrategy,
+  readDate,
+  readStrikeInLetters,
+  readTimes,
+  readNumber,
+  readFiller,
+  readUnderlying,
+];
+
+const requiredFields: readonly WordsField[] = ["underlying", "expiry", "strike", "right"];
+
 export function readPriceRequest(text: string): ReadRequest {
   const tokens = normalised(text)
     .split(/[\s;/]+/)
     .filter((token) => token.length > 0);
-  const request: PriceRequestWords = {
-    side: null,
-    contracts: null,
-    underlying: null,
-    expiry: null,
-    strike: null,
-    right: null,
+  const reading: Reading = {
+    tokens,
+    request: { side: null, contracts: null, underlying: null, expiry: null, strike: null, right: null },
+    asksForAStrategy: false,
+    alreadyRead: new Set(),
+    monthReadAt: null,
   };
-  const unread: string[] = [];
-  let asksForAStrategy = false;
-  const isMonthAt = (index: number) => dateOf(tokens[index] ?? "") !== null;
-  const consumed = new Set<number>();
-
-  tokens.forEach((token, index) => {
-    if (consumed.has(index)) {
-      return;
-    }
-    const side = sideOfWord[token];
-    const right = rightOfWord[token];
-    const date = dateOf(token);
-    const thousands = strikeInThousands.exec(token);
-    const withRight = strikeWithRight.exec(token);
-    const times = timesContracts.exec(token);
-    if (side !== undefined && request.side === null) {
-      request.side = side;
-    } else if (right !== undefined && request.right === null) {
-      request.right = right;
-    } else if (strategyWords.has(token)) {
-      asksForAStrategy = true;
-    } else if (date !== null && request.expiry === null) {
-      request.expiry = date;
-    } else if (thousands && request.strike === null) {
-      request.strike = numberOf(thousands[1] ?? "0") * 1000;
-      request.right = request.right ?? (thousands[2] === undefined ? null : (rightOfWord[thousands[2]] ?? null));
-    } else if (withRight && request.strike === null) {
-      request.strike = Number(withRight[1]);
-      request.right = request.right ?? rightOfWord[withRight[2] ?? ""] ?? null;
-    } else if (times && request.contracts === null) {
-      request.contracts = numberOf(times[1] ?? times[2] ?? "1");
-    } else if (plainNumber.test(token)) {
-      readNumber(token, index);
-    } else if (!contractWords.has(token) && !fillerWords.has(token)) {
-      if (symbol.test(token) && request.underlying === null) {
-        request.underlying = token.toUpperCase();
-      } else {
-        unread.push(token);
-      }
-    }
-  });
-
-  function readNumber(token: string, index: number) {
-    const value = numberOf(token);
-    const expiry = request.expiry;
-    const isDay = Number.isInteger(value) && value >= 1 && value <= 31 && token.length <= 2;
-    const afterTheMonth = isMonthAt(index - 1) || isMonthAt(index - 2);
-    if (contractWords.has(tokens[index + 1] ?? "") && request.contracts === null) {
-      request.contracts = value;
-    } else if (isDay && isMonthAt(index + 1) && expiry === null) {
-      const next = dateOf(tokens[index + 1] ?? "");
-      consumed.add(index + 1);
-      request.expiry = next === null ? null : { ...next, day: value };
-    } else if (
-      expiry !== null &&
-      afterTheMonth &&
-      expiry.year === null &&
-      /^\d{4}$/.test(token) &&
-      isPlausibleYear(value)
-    ) {
-      request.expiry = { ...expiry, year: value };
-    } else if (expiry !== null && isMonthAt(index - 1) && isDay && expiry.day === null) {
-      request.expiry = { ...expiry, day: value };
-    } else if (
-      expiry !== null &&
-      afterTheMonth &&
-      expiry.year === null &&
-      expiry.day !== null &&
-      /^\d{2}$/.test(token)
-    ) {
-      request.expiry = { ...expiry, year: yearOf(token) };
-    } else if (value >= 100 && request.strike === null) {
-      request.strike = value;
-    } else if (request.contracts === null && request.strike === null) {
-      request.contracts = value;
-    } else if (request.strike === null) {
-      request.strike = value;
-    } else {
-      unread.push(token);
-    }
-  }
-
-  const missing: WordsField[] = [];
-  if (request.underlying === null) {
-    missing.push("underlying");
-  }
-  if (request.expiry === null) {
-    missing.push("expiry");
-  }
-  if (request.strike === null) {
-    missing.push("strike");
-  }
-  if (request.right === null) {
-    missing.push("right");
-  }
-  return { request, missing, unread, asksForAStrategy };
+  const unread = tokens.filter(
+    (token, index) => !reading.alreadyRead.has(index) && !tokenReaders.some((read) => read(reading, token, index)),
+  );
+  const { request, asksForAStrategy } = reading;
+  return { request, missing: requiredFields.filter((field) => request[field] === null), unread, asksForAStrategy };
 }
 
 export function listedExpiryOf(

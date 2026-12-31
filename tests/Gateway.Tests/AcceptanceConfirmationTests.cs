@@ -9,6 +9,7 @@ public sealed class AcceptanceConfirmationTests
 {
     private static readonly AcceptanceOutcome Unconfirmed = new(false, AcceptanceOutcome.Unconfirmed, null, null);
     private static readonly Guid TradeId = Guid.NewGuid();
+    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(100);
     private static readonly QuoteStreamView Read = new(
         Guid.NewGuid(), "client-1", Guid.NewGuid(), "BTC", new DateOnly(2027, 1, 29), 60_000m, "Call", 1m, "Streaming", "Automatic", 1, 0, null, null, 0, null, 0, 5m, DateTimeOffset.UnixEpoch, null, null, 0, 0, null, null, null, [], "Call", []);
 
@@ -56,7 +57,7 @@ public sealed class AcceptanceConfirmationTests
         var confirmation = ConfirmedAsync(Unconfirmed);
         confirmation.IsCompleted.ShouldBeFalse();
 
-        clock.Advance(TimeSpan.FromMilliseconds(100));
+        clock.Advance(Pause);
 
         (await confirmation).IsAccepted.ShouldBeTrue();
         await stream.Received(2).DescribeAsync();
@@ -69,7 +70,37 @@ public sealed class AcceptanceConfirmationTests
         var confirmation = ConfirmedAsync(Unconfirmed);
 
         clock.Advance(AcceptanceConfirmation.LongestWait);
-        clock.Advance(TimeSpan.FromMilliseconds(100));
+        clock.Advance(Pause);
+
+        (await confirmation.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).ShouldBe(Unconfirmed);
+        await stream.Received(1).DescribeAsync();
+    }
+
+    [Fact]
+    public async Task A_second_reading_waits_only_for_what_is_left_of_the_longest_wait()
+    {
+        stream.DescribeAsync().Returns(_ => throw new IOException("being reloaded"), _ => new TaskCompletionSource<QuoteStreamView>().Task);
+        var confirmation = ConfirmedAsync(Unconfirmed);
+
+        clock.Advance(Pause);
+        clock.Advance(AcceptanceConfirmation.LongestWait - Pause);
+        clock.Advance(Pause);
+
+        (await confirmation.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).ShouldBe(Unconfirmed);
+        await stream.Received(2).DescribeAsync();
+    }
+
+    [Fact]
+    public async Task Nothing_is_read_once_the_longest_wait_is_over()
+    {
+        stream.DescribeAsync().Returns<QuoteStreamView>(_ =>
+        {
+            clock.Advance(AcceptanceConfirmation.LongestWait - Pause);
+            throw new IOException("being reloaded");
+        });
+        var confirmation = ConfirmedAsync(Unconfirmed);
+
+        clock.Advance(Pause);
 
         (await confirmation.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).ShouldBe(Unconfirmed);
         await stream.Received(1).DescribeAsync();

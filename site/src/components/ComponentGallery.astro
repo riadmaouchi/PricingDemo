@@ -1,0 +1,125 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
+interface Props {
+  family: string;
+}
+
+const { family } = Astro.props;
+const themes = ["terminal", "night", "day"] as const;
+type Theme = (typeof themes)[number];
+type Picture = { component: string; state: string; theme: Theme; story: string; image: ImageMetadata };
+
+const references = import.meta.glob<{ default: ImageMetadata }>("../../../web/stories-visual/references/*.png", { eager: true });
+const sentenceOf = (slug: string) => {
+  const words = slug.replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+const pictures = Object.entries(references).flatMap(([path, { default: image }]): Picture[] => {
+  const parts = new RegExp(`/(${family}-(.+?)--(.+))-(${themes.join("|")})\\.png$`).exec(path);
+  if (!parts) {
+    return [];
+  }
+  const [, story = "", component = "", state = "", theme] = parts;
+  return [{ component, state, story, theme: theme as Theme, image }];
+});
+const components = [...Map.groupBy(pictures, (picture) => picture.component)].map(([component, shown]) => ({
+  component,
+  states: [...Map.groupBy(shown, (picture) => picture.state)],
+}));
+const tallestSmallPart = 60;
+const isSmallPart = (shown: Picture[]) => family === "kit" && shown.every(({ image }) => image.height <= tallestSmallPart);
+const storyAddress = (picture: Picture) =>
+  `${import.meta.env.BASE_URL.replace(/\/$/, "")}/kit/?path=/story/${picture.story}&globals=theme:${picture.theme}`;
+---
+
+{
+  components.map(({ component, states }) => (
+    <section class="component not-content">
+      <h3>{sentenceOf(component)}</h3>
+      <div class="states">
+        {states.map(([state, shown]) => (
+          <figure class:list={{ "small-part": isSmallPart(shown) }}>
+            {shown.map((picture) => (
+              <a href={storyAddress(picture)} data-picture-theme={picture.theme}>
+                <Image
+                  src={picture.image}
+                  style={isSmallPart(shown) ? `height: ${picture.image.height}px` : undefined}
+                  alt={`${sentenceOf(component)}, ${sentenceOf(state).toLowerCase()}, ${picture.theme} theme: open it in Storybook`}
+                />
+              </a>
+            ))}
+            <figcaption>{sentenceOf(state)}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  ))
+}
+
+<style>
+  .component {
+    margin-block: 1.5rem;
+    padding: 1rem 1.25rem 1.25rem;
+    border: 1px solid var(--site-card-border);
+    border-radius: 0.75rem;
+    background: var(--site-card);
+  }
+
+  h3 {
+    margin: 0 0 1rem;
+    font-size: var(--sl-text-h5);
+  }
+
+  .states {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1.25rem;
+  }
+
+  figure {
+    margin: 0;
+    max-width: 100%;
+  }
+
+  a {
+    display: none;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    outline-offset: 3px;
+  }
+
+  a:hover {
+    outline: 2px solid var(--sl-color-accent);
+  }
+
+  a img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .small-part {
+    width: 13rem;
+  }
+
+  .small-part img {
+    width: 100%;
+    object-fit: none;
+    object-position: left center;
+  }
+
+  figcaption {
+    margin-top: 0.4rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+
+  :global(:root:has(#gallery-terminal:checked)) a[data-picture-theme="terminal"],
+  :global(:root:has(#gallery-night:checked)) a[data-picture-theme="night"],
+  :global(:root:has(#gallery-day:checked)) a[data-picture-theme="day"] {
+    display: block;
+  }
+</style>

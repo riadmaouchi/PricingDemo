@@ -1,0 +1,72 @@
+---
+const themes = [
+  { name: "terminal", label: "Terminal" },
+  { name: "night", label: "Night" },
+  { name: "day", label: "Day" },
+];
+---
+
+<fieldset class="gallery-theme not-content">
+  <legend>Theme of the pictures</legend>
+  {
+    themes.map(({ name, label }) => (
+      <label>
+        <input type="radio" name="gallery-theme" id={`gallery-${name}`} value={name} checked={name === "terminal"} />
+        {label}
+      </label>
+    ))
+  }
+</fieldset>
+
+<script>
+  const day = document.querySelector<HTMLInputElement>("#gallery-day");
+  if (day && document.documentElement.dataset.theme === "light") {
+    day.checked = true;
+  }
+</script>
+
+<style>
+  .gallery-theme {
+    position: sticky;
+    top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height, 0rem) + 0.5rem);
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    width: fit-content;
+    margin: 0;
+    padding: 0.25rem;
+    border: 1px solid var(--site-card-border);
+    border-radius: 0.75rem;
+    background: var(--sl-color-bg-nav);
+  }
+
+  legend {
+    float: left;
+    padding: 0.35rem 0.75rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+
+  label {
+    padding: 0.35rem 0.75rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    font-size: var(--sl-text-sm);
+  }
+
+  label:has(:checked) {
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-white);
+  }
+
+  label:has(:focus-visible) {
+    outline: 2px solid var(--sl-color-accent);
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>

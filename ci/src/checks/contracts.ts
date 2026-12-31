@@ -1,6 +1,7 @@
 import { type Container, dag, type Directory, type File } from "@dagger.io/dagger";
 import { findingsByFile, generatedSources, inspectedFilesOf, verdictOf } from "../codeInspection.js";
 import { newMigrationsBetween } from "../newMigrations.js";
+import { migrationsReadNote } from "../summaryNotes.js";
 import { compiledWorkspace } from "./dotnetWorkspace.js";
 import { nodeImage } from "./imageVersions.js";
 import { keptReports } from "./keptReports.js";
@@ -117,6 +118,7 @@ export function contractingMigrations(pipeline: Pipeline, baseline: Directory): 
 export async function migrationsHoldNoLongLock(pipeline: Pipeline, baseline: Directory): Promise<string> {
   const added = newMigrationsBetween(await baseline.glob(migrationFiles), await pipeline.source.glob(migrationFiles));
   if (added.length === 0) {
+    keptReports.notes.push(migrationsReadNote(0));
     return "no new migration";
   }
   const scripts = added.map((_, index) => `/migrations/${index}.sql`);
@@ -125,7 +127,7 @@ export async function migrationsHoldNoLongLock(pipeline: Pipeline, baseline: Dir
       workspace.withExec(["dotnet", "ef", "migrations", "script", after, "--project", adapters, "--startup-project", adapters, "--configuration", "Release", "--no-build", "--output", scripts[index] as string]),
     compiledWorkspace(pipeline).withDirectory("/migrations", dag.directory()),
   );
-  return dag
+  const read = await dag
     .container()
     .from(nodeImage)
     .withExec(["npm", "install", "--global", "--ignore-scripts", `squawk-cli@${squawkVersion}`])
@@ -134,4 +136,6 @@ export async function migrationsHoldNoLongLock(pipeline: Pipeline, baseline: Dir
     .withWorkdir("/migrations")
     .withExec(["squawk", "--config", "squawk.toml", ...scripts])
     .stdout();
+  keptReports.notes.push(migrationsReadNote(added.length));
+  return read;
 }

@@ -153,7 +153,7 @@ export class PricingPlatform {
     if (findings) {
       reports = reports.withNewFile("sarif/findings.sarif", findings);
     }
-    return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes, keptReports.flaky));
+    return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes, keptReports.flaky, keptReports.notes));
   }
 
   @func()

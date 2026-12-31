@@ -1,10 +1,12 @@
 import { type Container, dag, type Directory, ReturnType } from "@dagger.io/dagger";
 import { storyReferencesVerdict } from "../storyReferences.js";
+import { scenariosPlayedNote } from "../summaryNotes.js";
 import { groupSummary, lastLines } from "../testReports.js";
-import { everyScenarioIsPlayed, listOfUnplayedScenarios } from "../unplayedScenarios.js";
+import { everyScenarioIsPlayed, listOfScenarios, listOfUnplayedScenarios } from "../unplayedScenarios.js";
 import { deskNodeOnDebianImage, playwrightImage } from "./checkTools.js";
 import { deskTested } from "./deskTests.js";
 import { deskBuild, deskPackagesInstalled, webWorkspace } from "./deskWorkspace.js";
+import { keptReports } from "./keptReports.js";
 import { webImage } from "./imageRecipes.js";
 import { nodeImage } from "./imageVersions.js";
 import type { Pipeline } from "./pipeline.js";
@@ -13,11 +15,18 @@ const k6Image = "grafana/k6:2.4.0";
 let writtenStoryReferences: Directory | undefined;
 let storyReferenceDifferences: Directory | undefined;
 
+async function scenariosCounted(workspace: Container): Promise<string> {
+  const note = scenariosPlayedNote(await workspace.withExec(listOfScenarios).stdout());
+  keptReports.notes.push(note);
+  return note;
+}
+
 export async function webChecks(pipeline: Pipeline, testedInQuality = false): Promise<string> {
   const workspace = webWorkspace(pipeline);
   const outcomes = await Promise.all([
     workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).withExec(["npx", "stryker", "--version"]).stdout(),
     workspace.withExec(listOfUnplayedScenarios).stdout().then(everyScenarioIsPlayed),
+    scenariosCounted(workspace),
     testedInQuality ? "desk tests run by the quality group" : deskTested(pipeline).then((tested) => tested.stdout()),
     deskBuild(pipeline).withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
     deskStoryReferences(pipeline),
@@ -95,7 +104,7 @@ export async function deskChecks(pipeline: Pipeline, testedInQuality = false): P
   if (storyReferenceDifferences) {
     reports = reports.withDirectory("story-differences", storyReferenceDifferences);
   }
-  return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary("desk", passed, detail, []));
+  return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary("desk", passed, detail, [], [], keptReports.notes));
 }
 
 export function webSecurityHeaders(pipeline: Pipeline): Promise<string> {

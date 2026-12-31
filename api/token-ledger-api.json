@@ -1840,6 +1840,14 @@
             "format": "uuid"
           },
           "kind": {
+            "enum": [
+              "Deposit",
+              "Issuance",
+              "Transfer",
+              "Redemption",
+              "Pledge",
+              "PledgeRelease"
+            ],
             "type": "string"
           },
           "isReceived": {
@@ -2043,6 +2051,12 @@
             "type": "string"
           },
           "peg": {
+            "enum": [
+              "Unknown",
+              "Held",
+              "Strained",
+              "Lost"
+            ],
             "type": "string"
           },
           "isOpen": {

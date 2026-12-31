@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { ProposedAction } from "./proposalDecisions";
 import { assistantPath } from "./useAssistantStatus";
 import "./AssistantReview.css";
+import type * as Wire from "@pricing/desk-kit/wire/traderAgentApi.generated";
 
 const daysReviewed = 7;
 
@@ -16,7 +17,7 @@ export type ActionReview = { action: ProposedAction; proposed: number; accepted:
   number
 >;
 
-export type AssistantReviewRead = { tokens: { day: string; tokens: number }[]; actions: ActionReview[] };
+export type AssistantReviewRead = Wire.AssistantReviewResponse;
 
 function ReviewShown({ review }: Readonly<{ review: AssistantReviewRead }>) {
   const { t } = useTranslation();

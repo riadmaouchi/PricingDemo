@@ -1,16 +1,13 @@
 import { unitsOf } from "@pricing/desk-kit/chains/contractUnits";
 import { readFromGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
+import type * as Wire from "@pricing/desk-kit/wire/requestHistoryApi.generated";
 
-export type SettledRequest = {
-  requestId: string;
-  clientId: string;
-  strategyName: string;
-  underlyingSymbol: string;
-  legs: { expiryDate: string }[];
-  quantity: number;
-  settledAt: string;
-  outcome: "Traded" | "Cancelled" | "Expired" | "Rejected";
-  markOuts: { horizonInMilliseconds: number; deskMarkOutPerPackage: number }[];
+export type SettledRequest = Pick<
+  Wire.ArchivedRequestResponse,
+  "requestId" | "clientId" | "strategyName" | "underlyingSymbol" | "quantity" | "settledAt" | "outcome"
+> & {
+  legs: Pick<Wire.ArchivedLegResponse, "expiryDate">[];
+  markOuts: Pick<Wire.ArchivedMarkOutResponse, "horizonInMilliseconds" | "deskMarkOutPerPackage">[];
 };
 
 export type AnalysedRequest = {

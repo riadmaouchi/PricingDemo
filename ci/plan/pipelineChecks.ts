@@ -32,7 +32,7 @@ function resolved(directory: string, relativePath: string): string {
 function filesReadBy(path: string, content: string): string[] {
   const directory = path.split("/").slice(0, -1).join("/");
   const imported = [...content.matchAll(/from "(\.[^"]+)"/g)].map(([, file = ""]) => resolved(directory, file.replace(/\.js$/, ".ts")));
-  const named = [...content.matchAll(/["/](ci\/[A-Za-z0-9./_-]+\.(?:ts|json))"/g)].map(([, file = ""]) => file);
+  const named = [...content.matchAll(/["/](ci\/[A-Za-z0-9./_-]+\.(?:ts|json|toml))"/g)].map(([, file = ""]) => file);
   return [...imported, ...named];
 }
 

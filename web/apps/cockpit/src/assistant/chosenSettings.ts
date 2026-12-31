@@ -1,18 +1,13 @@
 import type { DeskLanguage } from "@pricing/desk-kit/i18n/deskLanguage";
 import { amountToWire } from "@pricing/desk-kit/quotes/quoteStreams";
+import type * as Wire from "@pricing/desk-kit/wire/traderAgentApi.generated";
 import type { ProposedAction } from "./proposalDecisions";
 
 const autonomies = ["Off", "Propose", "Bounded", "Auto"] as const;
 
 export type ActionAutonomy = (typeof autonomies)[number];
 
-export type ActionSetting = {
-  action: ProposedAction;
-  autonomy: ActionAutonomy;
-  bound: number;
-  mostAutonomy: ActionAutonomy;
-  mostBound: number;
-};
+export type ActionSetting = Wire.ActionSettingResponse;
 
 export type SettingChange = { autonomy?: ActionAutonomy; typedBound?: string };
 

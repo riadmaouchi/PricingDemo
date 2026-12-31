@@ -1,9 +1,6 @@
-export type UnderlyingResult = {
-  underlyingSymbol: string;
-  result: number | null;
-  optionsMeasured: number;
-  optionsNotMeasured: number;
-};
+import type * as Wire from "@pricing/desk-kit/wire/positionsApi.generated";
+
+export type UnderlyingResult = Wire.UnderlyingResultResponse;
 
 export type DeskResult = { amount: number | null; optionsMeasured: number; options: number };
 

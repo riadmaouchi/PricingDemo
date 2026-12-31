@@ -11,6 +11,8 @@ public enum ExplorationStrategy
 
 public static class SystematicConcurrencyTesting
 {
+    public const string OneExplorationAtATime = "one exploration at a time";
+
     public const uint IterationsOfAChange = 300;
 
     public static ExplorationStrategy StrategyOf(string? configured) =>
@@ -37,6 +39,7 @@ public static class SystematicConcurrencyTesting
         var report = engine.TestReport;
         report.NumOfFoundBugs.ShouldBe(0, string.Join(Environment.NewLine, report.BugReports));
         report.UncontrolledInvocations.ShouldBeEmpty("Coyote cannot explore interleavings around these calls");
-        (report.NumOfExploredFairPaths + report.NumOfExploredUnfairPaths).ShouldBeGreaterThan(0);
+        var verdict = report.GetVerdict();
+        verdict.Status.ShouldBe(ExplorationStatus.Complete, verdict.ToString());
     }
 }

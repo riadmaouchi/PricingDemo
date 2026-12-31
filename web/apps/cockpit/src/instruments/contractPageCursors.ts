@@ -1,14 +1,12 @@
+import type * as Wire from "@pricing/desk-kit/wire/instrumentsApi.generated";
+
 export const optionRightCodes = { call: 0, put: 1 } as const;
 type OptionRightCode = (typeof optionRightCodes)[keyof typeof optionRightCodes];
 
-export type OptionContractRow = {
-  optionId: string;
-  symbol: string;
-  underlyingSymbol: string;
-  right: OptionRightCode;
-  strike: number;
-  expiryDate: string;
-};
+export type OptionContractRow = Pick<
+  Wire.OptionContractDescription,
+  "optionId" | "symbol" | "underlyingSymbol" | "strike" | "expiryDate"
+> & { right: OptionRightCode };
 
 export type OptionContractPage = { contracts: OptionContractRow[]; nextPageAfterSymbol: string | null };
 

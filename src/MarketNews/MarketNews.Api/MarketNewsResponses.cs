@@ -1,10 +1,11 @@
+using HttpApiConventions;
 using MarketNews.Entities;
 
 namespace MarketNews.Api;
 
-public sealed record EconomicEventResponse(string Kind, DateTimeOffset ScheduledAt, string Source);
+public sealed record EconomicEventResponse([property: WordsOf<EconomicEventKind>] string Kind, DateTimeOffset ScheduledAt, string Source);
 
-public sealed record EconomicCalendarResponse(IReadOnlyList<EconomicEventResponse> Events, IReadOnlyList<string> UnavailableKinds)
+public sealed record EconomicCalendarResponse(IReadOnlyList<EconomicEventResponse> Events, [property: WordsOf<EconomicEventKind>] IReadOnlyList<string> UnavailableKinds)
 {
     public static EconomicCalendarResponse Of(EconomicCalendar calendar) =>
         new(
@@ -12,7 +13,7 @@ public sealed record EconomicCalendarResponse(IReadOnlyList<EconomicEventRespons
             [.. calendar.UnavailableKinds.Select(kind => kind.ToString())]);
 }
 
-public sealed record VenueAnnouncementResponse(string Venue, string Kind, string Title, Uri? Link, DateTimeOffset PublishedAt);
+public sealed record VenueAnnouncementResponse(string Venue, [property: WordsOf<VenueAnnouncementKind>] string Kind, string Title, Uri? Link, DateTimeOffset PublishedAt);
 
 public sealed record VenueNewsResponse(IReadOnlyList<VenueAnnouncementResponse> Announcements, IReadOnlyList<string> UnavailableVenues)
 {

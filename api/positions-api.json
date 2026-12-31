@@ -235,6 +235,10 @@
             "format": "double"
           },
           "right": {
+            "enum": [
+              "Call",
+              "Put"
+            ],
             "type": "string"
           },
           "netQuantity": {

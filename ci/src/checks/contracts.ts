@@ -1,5 +1,6 @@
 import { type Container, dag, type Directory, type File } from "@dagger.io/dagger";
 import { findingsByFile, generatedSources, inspectedFilesOf, verdictOf } from "../codeInspection.js";
+import { newMigrationsBetween } from "../newMigrations.js";
 import { compiledWorkspace } from "./dotnetWorkspace.js";
 import { nodeImage } from "./imageVersions.js";
 import { keptReports } from "./keptReports.js";
@@ -8,6 +9,8 @@ import type { Pipeline } from "./pipeline.js";
 const spectralImage = "stoplight/spectral:6.17.1";
 const oasdiffImage = "tufin/oasdiff:v1.44.0";
 const bufImage = "bufbuild/buf:1.76.0";
+const squawkVersion = "2.77.0";
+const migrationFiles = "src/**/Persistence/Migrations/*.cs";
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "token-ledger-api.json", "request-history-api.json", "trader-agent-api.json", "market-news-api.json", "quoting-backtester.json", "client-api.json"];
 
 const inspectionCache = "/inspection-cache";
@@ -108,5 +111,27 @@ export function contractingMigrations(pipeline: Pipeline, baseline: Directory): 
     .withFile("/checker/src/contractingMigrations.ts", pipeline.source.file("ci/src/contractingMigrations.ts"))
     .withFile("/checker/cli/contractingMigrations.ts", pipeline.source.file("ci/cli/contractingMigrations.ts"))
     .withExec(["node", "/checker/cli/contractingMigrations.ts"])
+    .stdout();
+}
+
+export async function migrationsHoldNoLongLock(pipeline: Pipeline, baseline: Directory): Promise<string> {
+  const added = newMigrationsBetween(await baseline.glob(migrationFiles), await pipeline.source.glob(migrationFiles));
+  if (added.length === 0) {
+    return "no new migration";
+  }
+  const scripts = added.map((_, index) => `/migrations/${index}.sql`);
+  const written = added.reduce(
+    (workspace, { adapters, after }, index) =>
+      workspace.withExec(["dotnet", "ef", "migrations", "script", after, "--project", adapters, "--startup-project", adapters, "--configuration", "Release", "--no-build", "--output", scripts[index] as string]),
+    compiledWorkspace(pipeline).withDirectory("/migrations", dag.directory()),
+  );
+  return dag
+    .container()
+    .from(nodeImage)
+    .withExec(["npm", "install", "--global", "--ignore-scripts", `squawk-cli@${squawkVersion}`])
+    .withDirectory("/migrations", written.directory("/migrations"))
+    .withFile("/migrations/squawk.toml", pipeline.source.file("ci/squawk.toml"))
+    .withWorkdir("/migrations")
+    .withExec(["squawk", "--config", "squawk.toml", ...scripts])
     .stdout();
 }

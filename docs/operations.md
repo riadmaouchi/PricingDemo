@@ -125,6 +125,8 @@ A message no consumer could handle after 20 attempts (about 15 minutes of backof
 | Gateway answers 504 on a new API | The API must be in the `keycloak` ingress edge of `templates/network-policies.yaml` |
 | Migration blocked | `kubectl -n pricing logs job/<service>-migrate-database-<digest>` |
 | Reconciliation failing | `kubectl -n pricing get cronjobs`, then the logs of the last `instruments-api-reconcile-option-chains-*` job |
+| A database is slow | `kubectl -n pricing exec <release>-<database>-db-1 -c postgres -- psql <database> -c "select calls, round(mean_exec_time) as ms, query from pg_stat_statements order by total_exec_time desc limit 10"`: the requests that cost the most since the last restart |
+| A migration fails on `lock timeout` | A request holds the table it changes: the job tries again three times; past that, find the request in `pg_stat_activity` |
 | New database times out | Read the PgBouncer pooler logs for login attempts first |
 | A chain is valued away from the market | **Parameters** of the chain: a forced volatility or carry, desk marks, or a `Parameters` volatility source (too few quoted strikes for a smile, see [desk controls](#desk-controls)) |
 | A client is refused a request (`TooManyOpenStreams`, a risk limit) or the whole desk refuses | `DescribeDesk` (blotter header): open requests per client, limits of `Quoting` ([configuration](configuration.md)), a desk halt and its reason |

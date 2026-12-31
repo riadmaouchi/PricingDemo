@@ -70,7 +70,7 @@ describe("the confirmation of a trade", () => {
   it("exists only for a trade whose terms and instant are known", () => {
     expect(tradeConfirmationOf({ ...spread, outcome: "Rejected" })).toBeNull();
     expect(tradeConfirmationOf({ ...spread, tradeId: null })).toBeNull();
-    expect(tradeConfirmationOf({ ...spread, tradedAt: undefined })).toBeNull();
+    expect(tradeConfirmationOf({ ...spread, tradedAt: null })).toBeNull();
     expect(tradeConfirmationOf({ ...spread, tradePrice: null })).toBeNull();
     expect(tradeConfirmationOf({ ...spread, tradeSide: null })).toBeNull();
     expect(confirmed({ ...spread, tradePrice: 0 }).price).toBe(0);

@@ -49,7 +49,6 @@ describe("execution quality of a client", () => {
       [
         traded({ outcome: "Rejected" }),
         traded({ screenMidAtTrade: null }),
-        traded({ screenMidAtTrade: undefined }),
         traded({ tradePrice: null }),
         traded({ tradeSide: null }),
         traded({ settledAt: "2026-10-01T11:00:00Z" }),

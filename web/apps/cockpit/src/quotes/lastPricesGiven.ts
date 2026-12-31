@@ -1,19 +1,13 @@
 import { readFromGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import type { QuoteStreamMessage } from "@pricing/desk-kit/quotes/quoteStreams";
+import type * as Wire from "@pricing/desk-kit/wire/requestHistoryApi.generated";
 
-type PricedLeg = { optionId: string; ratio: number; direction: string };
+type PricedLeg = Pick<Wire.ArchivedLegResponse, "optionId" | "ratio" | "direction">;
 
-export type RequestPricedBefore = {
-  requestId: string;
-  legs: PricedLeg[];
-  quantity: number;
-  settledAt: string;
-  outcome: "Traded" | "Cancelled" | "Expired" | "Rejected";
-  tradeSide: string | null;
-  tradePrice: number | null;
-  lastBid: number | null;
-  lastAsk: number | null;
-};
+export type RequestPricedBefore = Pick<
+  Wire.ArchivedRequestResponse,
+  "requestId" | "quantity" | "settledAt" | "outcome" | "tradeSide" | "tradePrice" | "lastBid" | "lastAsk"
+> & { legs: PricedLeg[] };
 
 export type PriceGivenOutcome = "bought" | "sold" | "cancelled" | "expired" | "rejected";
 

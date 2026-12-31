@@ -184,6 +184,14 @@
           "unavailableKinds": {
             "type": "array",
             "items": {
+              "enum": [
+                "CentralBankDecision",
+                "CentralBankPressConference",
+                "Inflation",
+                "Employment",
+                "GrossDomesticProduct",
+                "ConsumerSpending"
+              ],
               "type": "string"
             }
           }
@@ -198,6 +206,14 @@
         "type": "object",
         "properties": {
           "kind": {
+            "enum": [
+              "CentralBankDecision",
+              "CentralBankPressConference",
+              "Inflation",
+              "Employment",
+              "GrossDomesticProduct",
+              "ConsumerSpending"
+            ],
             "type": "string"
           },
           "scheduledAt": {
@@ -270,6 +286,12 @@
             "type": "string"
           },
           "kind": {
+            "enum": [
+              "Maintenance",
+              "Incident",
+              "Delisting",
+              "ContractChange"
+            ],
             "type": "string"
           },
           "title": {

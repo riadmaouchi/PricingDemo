@@ -48,6 +48,7 @@ dotnet run --project src/Platform/AppHost -- --Messaging:Transport=RabbitMq
 dotnet format PricingDemo.slnx --verify-no-changes         # whitespace, style, import order, analyzers
 dotnet jb inspectcode PricingDemo.slnx --no-build --severity=WARNING --format=Sarif --output=.local/inspection/report.sarif
 node eng/addMigrationCommand.ts Instruments <MigrationName>
+mise run desk:api-types   # regenerate the types of the REST answers from api/
 UPDATE_DESK_WIRE=1 dotnet test tests/Gateway.Tests -- --filter-class "*DeskWireTypesTests"   # regenerate the desk wire types
 ```
 
@@ -123,6 +124,7 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `code-format` | `dotnet format --verify-no-changes` | yes |
 | `code-inspection` | InspectCode against `eng/code-inspection-baseline.json` | yes |
 | `open-api-lint` | Spectral on the generated OpenAPI documents | yes |
+| `migrations-hold-no-long-lock` | Squawk on the SQL of the migrations the base branch does not have (pull requests) | yes |
 | `open-api-breaking-changes` | oasdiff against the base branch (pull requests) | yes |
 | `proto-lint`, `proto-breaking-changes` | buf | yes |
 | `message-breaking-changes` | The messages of the topics (`api/messages.json`) against the base branch (pull requests) | yes |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextReadIn, proposalsAt, secondsLeft } from "./proposalDecisions";
+import { type AssistantActionsRead, nextReadIn, proposalsAt, secondsLeft } from "./proposalDecisions";
 import { proposal } from "./proposalDecisions.testkit";
 
 const now = Date.parse("2026-12-03T10:00:00Z");
@@ -26,7 +26,7 @@ describe("assistant proposals", () => {
   });
 
   it("reads the proposals often only while one waits or an answer may bring one", () => {
-    const offered = {
+    const offered: AssistantActionsRead = {
       isSwitchedOff: false,
       offeredActions: ["PullPrice"],
       settings: [],

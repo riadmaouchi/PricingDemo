@@ -64,7 +64,7 @@ Any gap raises `BooksOfTheDeskDisagree` (critical) and the service logs its opti
 
 ### Service objectives of the money path
 
-Three objectives over 30 days, in `files/alerts/service-objectives.yaml` (the `<release>-service-objectives` rule):
+Three objectives over 30 days, described in `deploy/observability/service-objectives.yaml`. [Sloth](https://sloth.dev) writes their rules from that description (`mise run objectives:generate`) into `files/alerts/service-objectives.yaml`, the `<release>-service-objectives` rule ([decision 0104](decisions/0104-sloth-writes-the-rules-of-the-objectives.md)):
 
 | Flow | Good event | Objective |
 |---|---|---|
@@ -72,7 +72,16 @@ Three objectives over 30 days, in `files/alerts/service-objectives.yaml` (the `<
 | Request to quote | A request for stream follows a revaluation of its chain within 25 ms (`quoting.refresh_delay`) | 99 % |
 | Hit to booking | An executed trade reaches the desk positions within 5 s (`positions.booking.delay`) | 99.9 % |
 
-Each has its error ratio recorded over 5 min, 30 min, 1 h and 6 h, and two burn-rate alerts: critical when 2 % of the monthly budget goes within an hour (1 h and 5 min both above 14.4 times the budget), warning when 5 % goes within six hours (6 h and 30 min above 6 times). The rules are unit-tested with `promtool` (`deploy/observability/tests`, `serviceObjectiveRules` in the `deployment` group). Latencies of the platform meters in seconds share buckets from 1 ms to 30 s (`PlatformMeters`), so the objectives read exact buckets. Alerts still have no receiver: that waits for an on-call channel on a running staging.
+Each has one alert, `<Flow>ErrorBudgetBurning`, with two severities. The number of times the share of bad events exceeds what the objective allows is read over a long window, and over a short one so that the alert ends with the trouble:
+
+| Severity | Speed | Read over | A steady pace would spend the 30-day budget in |
+|---|---|---|---|
+| critical | 14.4 times | 1 h and 5 min | 2 days |
+| critical | 6 times | 6 h and 30 min | 5 days |
+| warning | 3 times | 1 day and 2 h | 10 days |
+| warning | 1 time | 3 days and 6 h | 30 days |
+
+The `deployment` group writes the rules again and refuses a file that differs from its description, then tests them with `promtool` (`deploy/observability/tests`, `serviceObjectiveRules`). What is left of a budget is recorded too (`slo:period_error_budget_remaining:ratio`), over what Prometheus keeps: 15 days on the shared environments, 6 hours on the workstation, where the slow windows see no further than that. Latencies of the platform meters in seconds share buckets from 1 ms to 30 s (`PlatformMeters`), so the objectives read exact buckets. Alerts still have no receiver: that waits for an on-call channel on a running staging.
 
 ### Continuous profiling (on demand)
 

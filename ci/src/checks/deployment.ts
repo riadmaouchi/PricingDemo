@@ -1,4 +1,4 @@
-import { type Container, dag, type Directory, ReturnType } from "@dagger.io/dagger";
+import { type Container, dag, type Directory, type File, ReturnType } from "@dagger.io/dagger";
 import { chartWithDependencies } from "./charts.js";
 import { helmfileImage, helmImage, trivyImage } from "./checkTools.js";
 import { nodeImage } from "./imageVersions.js";
@@ -9,6 +9,7 @@ import { scannedWithFindings } from "./scanners.js";
 
 const kubeconformImage = "ghcr.io/yannh/kubeconform:v0.8.0";
 const prometheusImage = "prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c";
+const slothImage = "ghcr.io/slok/sloth:v0.16.0@sha256:f0f0075b0d45c1cf684e92947508cc1d5bf573925f785f803a439b2306c8b9a5";
 const managedDatabaseImage = "postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const neverReleasedVersion = "99.0.0";
@@ -54,6 +55,16 @@ export function deploymentChecks(pipeline: Pipeline): Promise<string> {
 
 const alertRules = ["service-objectives", "model-against-the-market", "books-of-the-desk", "books-of-the-token"];
 
+function rulesOfTheObjectives(pipeline: Pipeline): File {
+  return dag
+    .container()
+    .from(slothImage)
+    .withUser("root")
+    .withFile("/objectives.yaml", pipeline.source.file("deploy/observability/service-objectives.yaml"))
+    .withExec(["generate", "--input", "/objectives.yaml", "--out", "/rules.yaml"], { useEntrypoint: true })
+    .file("/rules.yaml");
+}
+
 export function serviceObjectiveRules(pipeline: Pipeline): Promise<string> {
   return dag
     .container()
@@ -62,6 +73,8 @@ export function serviceObjectiveRules(pipeline: Pipeline): Promise<string> {
     .withDirectory("/deploy/observability/tests", pipeline.source.directory("deploy/observability/tests"))
     .withWorkdir("/deploy/observability/tests")
     .withEntrypoint([])
+    .withFile("/generated/service-objectives.yaml", rulesOfTheObjectives(pipeline))
+    .withExec(["diff", "/deploy/helm/pricing-platform/files/alerts/service-objectives.yaml", "/generated/service-objectives.yaml"])
     .withExec(["promtool", "check", "rules", ...alertRules.map((rules) => `/deploy/helm/pricing-platform/files/alerts/${rules}.yaml`)])
     .withExec(["promtool", "test", "rules", ...alertRules.map((rules) => `${rules}_test.yaml`)])
     .stdout();

@@ -31,15 +31,18 @@ flowchart LR
 
 ### Dashboards (folder *Pricing platform*)
 
+Each one is explained with a picture in [the guide of the dashboards](dashboards.md).
+
 | Dashboard | Indicators |
 |---|---|
 | Overview | Requests, 5xx ratio, p99 latency per service, internal gRPC, heap, Gen2 collections, CPU and memory per pod against its limit, throttling, restarts |
 | Pricing engine | Revaluations per second, p99 duration, spot age, watched chains, Orleans activations and messages |
 | Market data | Quotes and failures per venue, composite contributors, publications |
 | Trader streaming | Open streams, snapshot and delta messages, values sent, share of deltas, delay until the price is on screen |
+| Service objectives | Error budget left of each objective, now and over time, speed at which it is spent, share of late events, alerts firing |
 | Trader assistant | Tokens per trader and kind, share of the input read from the cache, proposals accepted, actions by outcome, run without approval, or refused |
 
-A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboards`, delivered in the `pricing-platform-dashboards` ConfigMap.
+A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboards`, delivered in the `pricing-platform-dashboards` ConfigMap, with its picture and its panels in the guide.
 
 ### Alerts (`PrometheusRule`)
 
@@ -83,7 +86,7 @@ Each has one alert, `<Flow>ErrorBudgetBurning`, with two severities. The number 
 | warning | 3 times | 1 day and 2 h | 10 days |
 | warning | 1 time | 3 days and 6 h | 30 days |
 
-The `deployment` group writes the rules again and refuses a file that differs from its description, then tests them with `promtool` (`deploy/observability/tests`, `serviceObjectiveRules`). What is left of a budget is recorded too (`slo:period_error_budget_remaining:ratio`), over what Prometheus keeps: 15 days on the shared environments, 6 hours on the workstation, where the slow windows see no further than that. Latencies of the platform meters in seconds share buckets from 1 ms to 30 s (`PlatformMeters`), so the objectives read exact buckets. Alerts still have no receiver: that waits for an on-call channel on a running staging.
+The `deployment` group writes the rules again and refuses a file that differs from its description, then tests them with `promtool` (`deploy/observability/tests`, `serviceObjectiveRules`). What is left of a budget is recorded too (`slo:period_error_budget_remaining:ratio`) and shown by the *Service objectives* dashboard, over what Prometheus keeps: 15 days on the shared environments, 6 hours on the workstation, where the slow windows see no further than that. Latencies of the platform meters in seconds share buckets from 1 ms to 30 s (`PlatformMeters`), so the objectives read exact buckets. Alerts still have no receiver: that waits for an on-call channel on a running staging.
 
 ### Continuous profiling (on demand)
 

@@ -15,7 +15,7 @@ let storyReferenceDifferences: Directory | undefined;
 export async function webChecks(pipeline: Pipeline, testedInQuality = false): Promise<string> {
   const workspace = webWorkspace(pipeline);
   const outcomes = await Promise.all([
-    workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
+    workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).withExec(["npx", "stryker", "--version"]).stdout(),
     testedInQuality ? "desk tests run by the quality group" : deskTested(pipeline).then((tested) => tested.stdout()),
     deskBuild(pipeline).withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
     deskStoryReferences(pipeline),

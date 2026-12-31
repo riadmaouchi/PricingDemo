@@ -23,6 +23,7 @@ export const publishedGuides: readonly string[] = [
   "azure-setup",
   "operations",
   "alerts",
+  "dashboards",
   "security",
   "quality",
   "benchmarks",
@@ -62,6 +63,8 @@ export function titleAndBodyOf(markdown: string): { title: string; body: string 
   return { title, body };
 }
 
+export const picturesDirectory = "docs/images";
+
 const isExternal = (target: string) => /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("//");
 
 export function linkTargetOf(target: string, document: PublishedDocument, documents: readonly PublishedDocument[], location: SiteLocation): string {
@@ -77,6 +80,9 @@ export function linkTargetOf(target: string, document: PublishedDocument, docume
   }
   if (resolved.startsWith("..")) {
     return target;
+  }
+  if (resolved.startsWith(`${picturesDirectory}/`)) {
+    return `${location.base}${posix.relative("docs", resolved)}`;
   }
   return `https://github.com/${location.repository}/blob/${location.commit}/${resolved}${fragment}`;
 }

@@ -61,7 +61,7 @@ describe("the option chain in a real browser", () => {
 
     rerender(chainOf(strikes));
 
-    await rowOf(60_000);
+    expect((await rowOf(60_000)).getBoundingClientRect().height).toBeGreaterThan(0);
   });
 
   it("moves the inspected row and the forward line while the values of the rows stay the same", async () => {

@@ -1,4 +1,5 @@
 import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
+import { signOf } from "@pricing/desk-kit/desk/amountSign";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
@@ -26,8 +27,6 @@ import "./BookGreeks.css";
 addCockpitViewMessages();
 
 const strongestTintInPercent = 40;
-
-const signOf = (value: number) => (value > 0 ? "positive" : value < 0 ? "negative" : "flat");
 
 function tintOf(cell: GreekCell | null, largest: number): CSSProperties {
   const strength = cell && largest > 0 ? Math.abs(cell.value) / largest : 0;

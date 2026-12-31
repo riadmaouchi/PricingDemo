@@ -1,4 +1,5 @@
 import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
+import { signOf } from "@pricing/desk-kit/desk/amountSign";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,7 +26,6 @@ export function BookRiskLadder({ underlyingSymbol, positions, now }: Readonly<Bo
     volatilityMove,
   );
   const amount = (value: number) => (Number.isFinite(value) ? formatters.amount.format(Math.round(value)) : "—");
-  const signOf = (value: number) => (value > 0 ? "positive" : value < 0 ? "negative" : "flat");
   const percent = new Intl.NumberFormat(formatters.amount.resolvedOptions().locale, {
     style: "percent",
     signDisplay: "exceptZero",

@@ -36,6 +36,13 @@ export function changeOverADayOf(spot: number, priceADayBefore: number | null | 
   return { amount: spot - priceADayBefore, ratio: spot / priceADayBefore - 1 };
 }
 
+export function directionOf(change: SpotChange | null): "up" | "down" | "flat" {
+  if (change === null || change.amount === 0) {
+    return "flat";
+  }
+  return change.amount > 0 ? "up" : "down";
+}
+
 export function sparklineOf(prices: readonly number[], width: number, height: number): string {
   const shown = prices.filter(isPrice);
   if (shown.length < 2) {

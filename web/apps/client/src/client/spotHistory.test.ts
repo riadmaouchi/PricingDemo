@@ -1,6 +1,6 @@
 import type { StrikeRow } from "@pricing/desk-kit/chains/strikeRows";
 import { describe, expect, it } from "vitest";
-import { atTheMoneyVolatilityOf, changeOverADayOf, sparklineOf } from "./spotHistory";
+import { atTheMoneyVolatilityOf, changeOverADayOf, directionOf, sparklineOf } from "./spotHistory";
 
 function rowAt(strike: number, callVolatility: number, putVolatility: number): StrikeRow {
   const side = (volatility: number) => ({ MidImpliedVolatility: volatility }) as StrikeRow["call"];
@@ -8,6 +8,12 @@ function rowAt(strike: number, callVolatility: number, putVolatility: number): S
 }
 
 describe("spot of the last day", () => {
+  it("goes up, down or nowhere, an unknown change showing no direction", () => {
+    expect(
+      [changeOverADayOf(101, 100), changeOverADayOf(99, 100), changeOverADayOf(100, 100), null].map(directionOf),
+    ).toEqual(["up", "down", "flat", "flat"]);
+  });
+
   it("measures the change against the price a day before, in amount and ratio", () => {
     expect(changeOverADayOf(110, 100)).toEqual({ amount: 10, ratio: expect.closeTo(0.1, 12) });
     expect(changeOverADayOf(90, 100)).toEqual({ amount: -10, ratio: expect.closeTo(-0.1, 12) });

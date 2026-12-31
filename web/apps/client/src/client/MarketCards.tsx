@@ -11,7 +11,7 @@ import {
   useAtTheMoneyTerms,
 } from "./atTheMoneyTerms";
 import { PriceAlertsPanel } from "./PriceAlertsPanel";
-import { changeOverADayOf, describeSpotHistory, sparklineOf, useSpotHistory } from "./spotHistory";
+import { changeOverADayOf, describeSpotHistory, directionOf, sparklineOf, useSpotHistory } from "./spotHistory";
 import "./MarketCards.css";
 
 addMarketMessages();
@@ -36,7 +36,7 @@ function MarketCard({ underlyingSymbol, onOpen, readSpotHistory, readTerms }: Re
   const term = termNearestAWeekOf(atTheMoneyTermsOf(terms ?? []));
   const spot = history?.Spot ?? history?.Prices.at(-1) ?? null;
   const change = spot === null ? null : changeOverADayOf(spot, history?.PriceADayBefore);
-  const direction = change === null || change.amount === 0 ? "flat" : change.amount > 0 ? "up" : "down";
+  const direction = directionOf(change);
   const sparkline = sparklineOf(
     [...(history?.Prices ?? []), ...(spot === null ? [] : [spot])],
     sparklineWidth,

@@ -321,12 +321,12 @@
       },
       "CommunityToolkit.Aspire.Hosting.Dapr": {
         "type": "Direct",
-        "requested": "[17.0.1-beta.1137, )",
-        "resolved": "17.0.1-beta.1137",
-        "contentHash": "BqIMiSq79tI/udH3YZOJWeVp1NOhBz0Ygf4mVo15yhUzFvGjlZ2QSgoikt4wF7EutbUAihRvEgRkbTrrJBM96w==",
+        "requested": "[17.0.1-beta.1239, )",
+        "resolved": "17.0.1-beta.1239",
+        "contentHash": "xUMnnahostF6ubddt0l4FxqiDXqvC/BCXfDg2oJU0J5ALEf22WEXM6+Wzc7PKus+tNPQSTqdnwPVLftRMEqcoQ==",
         "dependencies": {
           "Aspire.Hosting": "17.0.0",
-          "YamlDotNet": "18.1.0"
+          "YamlDotNet": "18.1.2"
         }
       },
       "CommunityToolkit.Aspire.Hosting.Flagd": {

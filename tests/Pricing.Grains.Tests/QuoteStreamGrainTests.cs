@@ -54,7 +54,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
             {
                 return await NextViewAsync(stream, isExpected);
             }
-            catch (IOException) when (!timeout.IsCancellationRequested)
+            catch (Exception reloading) when (reloading is IOException or TaskCanceledException && !timeout.IsCancellationRequested)
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
             }
